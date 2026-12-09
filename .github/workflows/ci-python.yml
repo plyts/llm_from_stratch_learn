@@ -33,6 +33,13 @@ jobs:
           key: gpt2-124M-248dfc3911869ec4
       - name: Poids GPT-2 téléchargés si absents du cache, SHA-256 vérifié (tests « poids »)
         run: uv run python scripts/telecharger_gpt2.py
+      - name: Jeu SMS Spam Collection (cache)
+        uses: actions/cache@v4
+        with:
+          path: data/sms
+          key: sms-7d039a24a6083ed9
+      - name: Jeu SMS téléchargé si absent du cache, SHA-256 vérifié (tests « donnees »)
+        run: uv run python scripts/telecharger_sms.py
       - name: Tests CPU (les tests GPU sont exclus par marqueur, jamais supprimés)
         run: uv run pytest -q -m "not gpu"
       - name: Page blanche I-1 exécutée sur la référence (même suite que l'élève)

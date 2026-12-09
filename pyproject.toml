@@ -52,6 +52,7 @@ markers = [
     "gpu: test qui demande un GPU CUDA (exclu de la CI, jamais supprimé)",
     "slow: test long (> 30 s)",
     "poids: demande les poids publiés de GPT-2 (548 Mo, scripts/telecharger_gpt2.py)",
+    "donnees: demande le jeu SMS Spam Collection (478 Ko, scripts/telecharger_sms.py)",
 ]
 addopts = "-m 'not gpu'"
 
