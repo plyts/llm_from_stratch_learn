@@ -1,0 +1,42 @@
+$ PORTE_MASQUER=1 uv run python scripts/demo_porte_reference.py S1-3
+# date 2026-12-09 11:33 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.10GHz, 4 vCPU, 15.7 Gio RAM)
+### 1. Porte S1-3 fermée : élève sans réponse
+SKIP  E1 Lire la table (pas de réponse ou exception)
+SKIP  E2 EmbeddingsGPT (pas de réponse ou exception)
+SKIP  E3 Paramètres d'embedding (pas de réponse ou exception)
+SKIP  E4 Shapes à l'entrée (pas de réponse ou exception)
+SKIP  E5 EmbeddingsGPT bogué (pas de réponse ou exception)
+SKIP  E6 Lignes qui reçoivent un gradient (pas de réponse ou exception)
+SKIP  E7 Explication notée (pas de réponse ou exception)
+SKIP  E8 Cartes Anki J+1 (pas de réponse ou exception)
+
+Fragments gagnés : 0/8 (présentés dans le désordre)
+
+### 2. Porte S1-3 avec les solutions de référence (fragments masqués)
+PASS  E1 Lire la table
+PASS  E2 EmbeddingsGPT
+PASS  E3 Paramètres d'embedding
+PASS  E4 Shapes à l'entrée
+PASS  E5 EmbeddingsGPT bogué
+PASS  E6 Lignes qui reçoivent un gradient
+PASS  E7 Explication notée
+PASS  E8 Cartes Anki J+1
+
+Fragments gagnés : 8/8 (présentés dans le désordre)
+  [Pourquoi des positions] ■■■
+  [Compter les paramètres] ■■■
+  [Gradient creux] ■■■
+  [Une table de vecteurs] ■■■
+  [Le module d'embeddings] ■■■
+  [Déboguer les positions] ■■■
+  [Révision J+1] ■■■
+  [Suivre les shapes] ■■■
+
+Tous les exercices sont réussis. Remets les fragments dans l'ordre logique du module,
+joins-les par des tirets, puis : python porte.py open S1-4 <clé>
+
+### 3. Mauvaise clé pour le bloc suivant
+Le bloc S1-4 n'est pas encore scellé dans le dépôt (pas encore produit).
+Clé : INCORRECTE
+
+# code de retour : 0

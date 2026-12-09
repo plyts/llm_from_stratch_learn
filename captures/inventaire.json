@@ -168,6 +168,18 @@
   "origine": "IA"
  },
  {
+  "id": "CAP-LOCK-S1-3",
+  "fichiers": [
+   "raw/CAP-LOCK-S1-3.txt",
+   "CAP-LOCK-S1-3.png"
+  ],
+  "date": "2026-12-09 11:33",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.10GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "PORTE_MASQUER=1 uv run python scripts/demo_porte_reference.py S1-3",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
   "id": "CAP-S1-001",
   "fichiers": [
    "raw/CAP-S1-001.txt",

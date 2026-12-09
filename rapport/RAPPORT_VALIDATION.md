@@ -154,3 +154,23 @@ départs par contenu, ce qui est faux sur un texte répété (même départ 4104
 travaille désormais sur les positions. (2) Le guide disait « le quart de ta RAM » pour 1 462,6 Mio sur
 8 Gio : c'est environ 18 %, corrigé. Banc d'essai : les mesures de 1 à 2 ms ont été remplacées par des
 mesures d'au moins 1 s.
+
+## Livraison 6 — S1-3 Embeddings (2026-12-09)
+
+| Exigence | Statut de preuve | Preuve / écart |
+|---|---|---|
+| Tests d'abord, état rouge capturé | EXÉCUTÉ ET VÉRIFIÉ | commit aa682aa ; CAP-S1-007 |
+| Lookup, module, gradient creux, sinusoïdes | EXÉCUTÉ ET VÉRIFIÉ | 12 tests (CAP-S1-009), tenseur doré calculé par double boucle |
+| Expériences | EXÉCUTÉ ET VÉRIFIÉ | CAP-S1-008 : écart lookup/one-hot 0 ; 0,27 ms contre 335,78 ms ; 509/50 257 lignes avec gradient |
+| Compte total de GPT-2 124M (124 439 808) | PROPOSÉ | calculé par formule ; vérification sur le vrai module prévue en S1-6 |
+| Banc d'essai en CSV | EXÉCUTÉ ET VÉRIFIÉ | 0,76 à 3,6 millions de tokens/s (CPU de l'IA) ; baisse pour B=8, T=1024 non expliquée (signalé) |
+| Porte S1-3, bloc scellé par la clé S1-2 | EXÉCUTÉ ET VÉRIFIÉ | ci-verify : S1-2 bloc_suivant=OK ; CAP-LOCK-S1-3 ; 40 générations : sorties et gradients = calcul à la main |
+| Guide HTML | EXÉCUTÉ ET VÉRIFIÉ | 12 tests UI PASS (8 pages) ; CAP-UI-S1-3-* dans le bloc |
+| Page blanche, explication, Anki, récitation | PROPOSÉ | à réaliser par l'élève (Phase B) |
+
+Compte rendu QA : 179 tests pytest PASS, 12 tests UI PASS, ruff propre, ci-verify OK. Squelette : échecs
+propres (NotImplementedError).
+
+Compte rendu de l'auditeur : l'expérience 3 comparait d'abord deux phrases qui ne se tokenisent pas
+avec les mêmes tokens (« le » et « le » précédé d'une espace) ; elle ne prouvait rien. Refaite en
+inversant les mêmes identifiants. Le guide précise que 8537 est le token « chat » précédé d'une espace.

@@ -1,5 +1,11 @@
 # Journal des modifications
 
+## [0.7.0] — 2026-12-09
+### Ajouté
+- S1-3 Embeddings : `python/s1/s1_3_embeddings.py` (tests d'abord, 12 tests) : lookup = one-hot @ W, module tokens + positions (init GPT-2 N(0, 0,02)), gradient creux, positions sinusoïdales ; tenseur doré `golden/S1-3`.
+- Expériences et banc d'essai (`benchmarks/results/s1_3_embeddings.csv`).
+- Porte S1-3 (8 exercices, tables entières : jugement exact) ; bloc S1-3 scellé avec la clé de S1-2.
+
 ## [0.6.0] — 2026-12-09
 ### Ajouté
 - S1-2 Données : `python/s1/s1_2_data.py` (tests d'abord, 61 tests) : fenêtre glissante par `unfold` sans copie, Dataset paresseux, DataLoader reproductible (graine), split train/val par position ; tenseur doré `golden/S1-2`.

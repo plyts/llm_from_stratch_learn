@@ -1,0 +1,488 @@
+{
+ "format": 1,
+ "porte": "S1-3",
+ "titre": "S1-3 Embeddings : tokens + positions à l'entrée de GPT-2",
+ "bloc_suivant": "S1-4",
+ "genere_le": "2026-12-09",
+ "exercices": [
+  {
+   "id": "E1",
+   "type": "calcul",
+   "etape": "Une table de vecteurs",
+   "titre": "Lire la table",
+   "enonce": "Table W (6 lignes, 3 colonnes) et identifiants ids. Donne la sortie de l'embedding (4 vecteurs de 3 entiers). `E1 = [[...], [...], [...], [...]]`.",
+   "donnees": {
+    "W": [
+     [
+      0,
+      7,
+      -1
+     ],
+     [
+      8,
+      4,
+      8
+     ],
+     [
+      -2,
+      -4,
+      5
+     ],
+     [
+      7,
+      -1,
+      -3
+     ],
+     [
+      -4,
+      0,
+      -9
+     ],
+     [
+      4,
+      -1,
+      1
+     ]
+    ],
+    "ids": [
+     2,
+     1,
+     0,
+     5
+    ]
+   },
+   "indices": [
+    "Un embedding ne calcule rien : il lit une ligne.",
+    "La ligne 0 est la première ligne de W.",
+    "one_hot(ids) @ W donne exactement la même chose."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "M++PA0D8jr3zgKu+3qFEzQ==",
+    "nonce": "++kYeQkMOWF+UP89",
+    "aad": "S1-3/E1",
+    "ct": "DrjLuql91WYSBJnxq2L4nkF/Co6ShOkLTj0+23yOBoXMxzU4iPLiJsspS1i9vAklBJY4nbUy5QYGkMSUJMOJgE8aRYk="
+   }
+  },
+  {
+   "id": "E2",
+   "type": "code",
+   "etape": "Le module d'embeddings",
+   "titre": "EmbeddingsGPT",
+   "enonce": "Dans `exercises/S1-3/porte_s1_3.py`, écris `class EmbeddingsGPT(torch.nn.Module)` : `__init__(V, ctx, d)` crée `tok_emb` et `pos_emb` (des `nn.Embedding`), `forward(idx)` renvoie tokens + positions de shape (B, T, d) et lève `ValueError` si T > ctx. La porte copie ses propres tables (entières) dans tes deux `nn.Embedding`.",
+   "donnees": {
+    "cas": {
+     "wte": [
+      [
+       4,
+       -2,
+       7
+      ],
+      [
+       4,
+       -9,
+       9
+      ],
+      [
+       -7,
+       7,
+       4
+      ],
+      [
+       3,
+       7,
+       3
+      ],
+      [
+       -1,
+       -6,
+       3
+      ],
+      [
+       0,
+       2,
+       3
+      ],
+      [
+       -6,
+       6,
+       -2
+      ],
+      [
+       5,
+       -8,
+       -3
+      ],
+      [
+       8,
+       9,
+       -5
+      ],
+      [
+       -8,
+       6,
+       2
+      ],
+      [
+       3,
+       -5,
+       -8
+      ]
+     ],
+     "wpe": [
+      [
+       -6,
+       -5,
+       5
+      ],
+      [
+       5,
+       -3,
+       -2
+      ],
+      [
+       2,
+       1,
+       3
+      ],
+      [
+       1,
+       9,
+       9
+      ],
+      [
+       -3,
+       -4,
+       9
+      ],
+      [
+       7,
+       -8,
+       9
+      ],
+      [
+       -2,
+       4,
+       2
+      ]
+     ],
+     "idx": [
+      [
+       3,
+       5,
+       10,
+       7,
+       9,
+       10
+      ],
+      [
+       6,
+       4,
+       1,
+       1,
+       8,
+       9
+      ]
+     ]
+    }
+   },
+   "indices": [
+    "pos = self.pos_emb(torch.arange(T)) a la shape (T, d).",
+    "tok (B, T, d) + pos (T, d) : la diffusion ajoute pos à chaque séquence du batch.",
+    "Teste T > ctx avant de lire la table des positions."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "xQfOrKfE8YiWWmqKc/bdRw==",
+    "nonce": "B7qnHkaLRYnHRKD+",
+    "aad": "S1-3/E2",
+    "ct": "c6kMLsRJ8S3C1X0WD3ZNRkysGlpSRVa5+m6sgnIk/kH8+4NKC5H+cNf93SK/yvSyc4PkSfk7ygiwgChsObn0VeDg8JsLfw=="
+   }
+  },
+  {
+   "id": "E3",
+   "type": "calcul",
+   "etape": "Compter les paramètres",
+   "titre": "Paramètres d'embedding",
+   "enonce": "Pour chaque cas [V, ctx, d], nombre de paramètres de wte + wpe. `E3 = [p1, p2, p3]`.",
+   "donnees": {
+    "cas": [
+     [
+      18572,
+      2048,
+      1024
+     ],
+     [
+      31760,
+      2048,
+      512
+     ],
+     [
+      7023,
+      512,
+      128
+     ]
+    ]
+   },
+   "indices": [
+    "wte a V lignes de d nombres.",
+    "wpe a ctx lignes de d nombres.",
+    "GPT-2 124M : 50257 × 768 + 1024 × 768 = 39 383 808."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "lI7J8bPZsX/C6WXv1qi+RA==",
+    "nonce": "H1frnzy4Gfq0HDB2",
+    "aad": "S1-3/E3",
+    "ct": "qAZ7lSIZNJCQeaX3kev9STQ8vQkBlinhuetLFfSob6+B4j2VfMNonEx+7eeT8ysUWqbhld4yfuEziBmzNPOf/puMAsRG6uLWXHLo"
+   }
+  },
+  {
+   "id": "E4",
+   "type": "calcul",
+   "etape": "Suivre les shapes",
+   "titre": "Shapes à l'entrée",
+   "enonce": "Donne les shapes de idx, tok, pos, x et de la table wte. `E4 = [[..], [..], [..], [..], [..]]`.",
+   "donnees": {
+    "B": 6,
+    "T": 64,
+    "V": 50257,
+    "ctx": 1024,
+    "d": 768
+   },
+   "indices": [
+    "idx contient des entiers : pas de dimension d.",
+    "pos ne dépend pas du batch.",
+    "wte ne dépend ni de B ni de T."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "1GUkHII2uZ85+F/0Lps3yg==",
+    "nonce": "Jo1MS+phjj+6QuV8",
+    "aad": "S1-3/E4",
+    "ct": "BW2hFy4+1TYgCTj0DxrZWSeOXYjaSh4NqFLzH+Nap/ocvPXfovYNAaa/0TZX+I7nS3G3kWnm73Uq3zpRLJ8F3Vk="
+   }
+  },
+  {
+   "id": "E5",
+   "type": "bug",
+   "etape": "Déboguer les positions",
+   "titre": "EmbeddingsGPT bogué",
+   "enonce": "Ce module contient exactement un bug. Copie-le dans `exercises/S1-3/porte_s1_3.py` sous le nom `EmbeddingsBogue`, corrige-le. La porte compare la sortie à la référence.\n\n```python\nclass EmbeddingsBogue(torch.nn.Module):\n    def __init__(self, V, ctx, d):\n        super().__init__()\n        self.context_length = ctx\n        self.tok_emb = torch.nn.Embedding(V, d)\n        self.pos_emb = torch.nn.Embedding(ctx, d)\n\n    def forward(self, idx):\n        B, T = idx.shape\n        tok = self.tok_emb(idx)\n        pos = self.pos_emb(idx)\n        return tok + pos\n```",
+   "donnees": {
+    "code_bogue": "class EmbeddingsGPT(torch.nn.Module):\n    def __init__(self, V, ctx, d):\n        super().__init__()\n        self.context_length = ctx\n        self.tok_emb = torch.nn.Embedding(V, d)\n        self.pos_emb = torch.nn.Embedding(ctx, d)\n\n    def forward(self, idx):\n        B, T = idx.shape\n        tok = self.tok_emb(idx)\n        pos = self.pos_emb(idx)\n        return tok + pos\n",
+    "cas": {
+     "wte": [
+      [
+       -9,
+       2,
+       2
+      ],
+      [
+       8,
+       0,
+       -7
+      ],
+      [
+       -4,
+       8,
+       -5
+      ],
+      [
+       -8,
+       5,
+       -6
+      ],
+      [
+       -7,
+       -1,
+       9
+      ],
+      [
+       -7,
+       0,
+       3
+      ],
+      [
+       2,
+       -2,
+       8
+      ],
+      [
+       8,
+       9,
+       -6
+      ]
+     ],
+     "wpe": [
+      [
+       6,
+       4,
+       7
+      ],
+      [
+       -7,
+       -2,
+       6
+      ],
+      [
+       -4,
+       8,
+       -4
+      ],
+      [
+       0,
+       -2,
+       7
+      ],
+      [
+       -7,
+       1,
+       -7
+      ],
+      [
+       -8,
+       9,
+       -9
+      ]
+     ],
+     "idx": [
+      [
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       5,
+       7,
+       6,
+       3
+      ]
+     ]
+    }
+   },
+   "indices": [
+    "Calcule à la main la sortie de la position 0 du premier exemple.",
+    "Quelle est la shape de pos ? Doit-elle dépendre de idx ?",
+    "La première position s'appelle 0."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "0TIUjnlzctC4bDF7FjNQyA==",
+    "nonce": "SE0A2PYHs9MvKz72",
+    "aad": "S1-3/E5",
+    "ct": "ZUl+/7HmvRkTo4HbSTMTwMvEzNw1gxGDBjyAKJ7wxhX1EZGGJqAZ2jqY/qZVZeb/7ZgRUIy4XrIvYe3wCa1yg8qHJ02xO5h2PaqOuk8f"
+   }
+  },
+  {
+   "id": "E6",
+   "type": "calcul",
+   "etape": "Gradient creux",
+   "titre": "Lignes qui reçoivent un gradient",
+   "enonce": "Batch idx ci-dessous ; perte = somme de toutes les composantes de x = tok + pos. Donne : le nombre de lignes de wte au gradient non nul, la valeur du gradient de chaque composante de la ligne du token le plus fréquent, la valeur du gradient de chaque composante de la ligne 0 de wpe. `E6 = [lignes, g_tok, g_pos0]`.",
+   "donnees": {
+    "idx": [
+     [
+      9,
+      9,
+      8,
+      3,
+      8,
+      3
+     ],
+     [
+      2,
+      5,
+      3,
+      2,
+      5,
+      8
+     ]
+    ]
+   },
+   "indices": [
+    "d(somme)/d(composante) = 1 pour chaque apparition.",
+    "Un token vu k fois accumule k.",
+    "La position 0 est utilisée une fois par séquence du batch."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "OM/nuHZbRa2MWte9SHNRnA==",
+    "nonce": "pV8tagP4KQxRxXr7",
+    "aad": "S1-3/E6",
+    "ct": "pZ9qw778dJtudOkOHTKon/Z9yV6lDadaYZcbGUS2omjAGno8MhWPymIeKXjUkuiM922nt0TEVozaG2muYrK3hx35"
+   }
+  },
+  {
+   "id": "E7",
+   "type": "expliquer",
+   "etape": "Pourquoi des positions",
+   "titre": "Explication notée",
+   "enonce": "Explique au tuteur (10 à 20 lignes) : pourquoi un embedding est une couche linéaire sur un one-hot, et pourquoi on ne la calcule jamais ainsi (expérience 1) ; ce qui se passe sans positions (expérience 3) ; positions apprises contre sinusoïdales (expérience 5) ; pourquoi le gradient est creux (expérience 4). Grille /20 : exactitude 8, pourquoi 6, limites 4, clarté 2. Note ≥ 16 -> jeton `E7 = \"...\"`.",
+   "donnees": {
+    "sel_tuteur": "d7ee4f791f20e634",
+    "note_min": 16
+   },
+   "indices": [
+    "one-hot (4, 256, 50257) en float32 : 196,3 Mio pour lire 1 024 lignes.",
+    "Sans positions, la séquence inversée donnait les mêmes vecteurs.",
+    "Un batch de 2 048 tokens touchait environ 1 % des lignes de wte."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "7dXlqNCSJP53iS2IbKv2dA==",
+    "nonce": "oJR0fyj/ogRaE1GQ",
+    "aad": "S1-3/E7",
+    "ct": "9tcNDluiZltu+/l2NIICb0IBXeHO0Z9MO8bqmydttKdbAmyUf9ItfmrqRblb5DGRlooAZ7RWNhVoPs11aoqOHBDD0djM"
+   }
+  },
+  {
+   "id": "E8",
+   "type": "anki",
+   "etape": "Révision J+1",
+   "titre": "Cartes Anki J+1",
+   "enonce": "Au moins un jour après le début de S1-3, sans notes : `E8 = [r1, r2, r3, r4]`.",
+   "donnees": {
+    "cartes": [
+     "Sans positions, permuter les tokens change-t-il l'ensemble des vecteurs ? (oui/non)",
+     "Un embedding équivaut-il à one-hot @ W ? (oui/non)",
+     "Le token 7 apparaît 3 fois dans le batch, perte = somme des sorties : gradient de chaque composante de la ligne 7 ?",
+     "Paramètres d'embedding de GPT-2 124M (wte + wpe) ?"
+    ],
+    "idx": [
+     6,
+     4,
+     5,
+     3
+    ]
+   },
+   "indices": [
+    "Révise companions/anki/S1-3.csv.",
+    "La réponse attendue est le début du dos de la carte, avant le tiret long.",
+    "Les nombres sans guillemets ni espaces, les mots entre guillemets."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "0yJXHKLcDmiFCjPHno+VlQ==",
+    "nonce": "YGKVZcY9Pqsw5jw7",
+    "aad": "S1-3/E8",
+    "ct": "D3zSSEcdAAL1pW+D1/642NwFydomL7eazpTSDJwOZnUgABshzIBbHhbgsjiPz82q/udVbdLGXBGXC8+wT0QJVF0="
+   }
+  }
+ ],
+ "cle": {
+  "kdf": "pbkdf2-sha256",
+  "iter": 200000,
+  "salt": "0XttbU7jw4ihlFcmFp1dzg==",
+  "hash": "N81+swTN8tVo3/LDRet2LvIsofdYSsihL7Wh6ZmSfj4="
+ }
+}

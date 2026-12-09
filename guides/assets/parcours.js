@@ -58,8 +58,8 @@ window.PARCOURS = [
     "id": "S1-3",
     "titre": "Embeddings tokens + positions",
     "ouvert_par": "S1-2",
-    "produit": false,
-    "fichier": null
+    "produit": true,
+    "fichier": "S1-3.html"
    },
    {
     "id": "S1-4",
