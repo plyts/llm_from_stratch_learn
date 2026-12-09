@@ -564,6 +564,18 @@
   "origine": "IA"
  },
  {
+  "id": "CAP-S2-009",
+  "fichiers": [
+   "raw/CAP-S2-009.txt",
+   "CAP-S2-009.png"
+  ],
+  "date": "2026-12-09 19:13",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "uv run pytest tests/test_s2_3_weights.py -q 2>&1 | tail -4",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
   "id": "CAP-SECOURS-I",
   "fichiers": [
    "raw/CAP-SECOURS-I.txt",
