@@ -16,7 +16,12 @@
       b.setAttribute("aria-pressed", String(t === "dark"));
     }
   }
-  const saved = localStorage.getItem(THEME_KEY);
+  // Stockage tolérant : dans un aperçu blob: ou un visualiseur, localStorage peut être interdit.
+  const store = {
+    get(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { window.localStorage.setItem(k, v); return true; } catch (e) { return false; } },
+  };
+  const saved = store.get(THEME_KEY);
   const initial = saved || (window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
   applyTheme(initial);
 
@@ -45,10 +50,10 @@
 
   /* -------------------------------------------------------------- progrès */
   function loadProgress() {
-    try { return JSON.parse(localStorage.getItem(PROGRESS_KEY)) || { version: 1, modules: {}, cles: {}, secours: [] }; }
+    try { return JSON.parse(store.get(PROGRESS_KEY)) || { version: 1, modules: {}, cles: {}, secours: [] }; }
     catch (e) { return { version: 1, modules: {}, cles: {}, secours: [] }; }
   }
-  function saveProgress(p) { localStorage.setItem(PROGRESS_KEY, JSON.stringify(p, null, 1)); }
+  function saveProgress(p) { store.set(PROGRESS_KEY, JSON.stringify(p, null, 1)); }
   function addDays(iso, n) { const d = new Date(iso + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
   function today() { return new Date().toISOString().slice(0, 10); }
 
@@ -112,7 +117,12 @@
     const ok = await keyMatches(key, gates[gateId].cle);
     if (!ok) { out.innerHTML = '<span class="status error">ERROR</span> Clé incorrecte (essai ' + rec.essais + ")."; return false; }
     rec.ouvert_le = today(); saveProgress(p);
-    const sealed = (window.LOCKED_BLOCKS || {})[blockId];
+    if (!window.LOCKED_BLOCKS) {
+      out.innerHTML = '<span class="status warn">WARN</span> Clé correcte, mais les blocs chiffrés sont introuvables : ouvre <code>index.html</code> depuis le dossier <code>guides/</code> du dépôt (fichier <code>assets/locked-data.js</code>), ou lance <code>python porte.py open ' + blockId + " &lt;clé&gt;</code>.";
+      renderDashboard();
+      return true;
+    }
+    const sealed = window.LOCKED_BLOCKS[blockId];
     if (!sealed) {
       out.innerHTML = '<span class="status pass">PASS</span> Clé correcte. Ce bloc n\'est pas encore produit : il apparaîtra déverrouillé dès sa publication.';
       renderDashboard();
@@ -125,7 +135,10 @@
     if (html) {
       // Aperçu dans le navigateur : <base> pour que assets/ et ../captures/ se résolvent.
       const base = location.href.replace(/[^/]*$/, "");
-      const page = new TextDecoder().decode(files[html]).replace("<head>", '<head><base href="' + base + '">');
+      let page = new TextDecoder().decode(files[html]).replace("<head>", '<head><base href="' + base + '">');
+      // Images contenues dans le bloc : URL blob (un aperçu blob ne peut pas lire file://).
+      page = page.replace(/src="\.\.\/(captures\/[^"]+)"/g, (m, rel) =>
+        files[rel] ? 'src="' + URL.createObjectURL(new Blob([files[rel]], { type: "image/png" })) + '"' : m);
       const url = URL.createObjectURL(new Blob([page], { type: "text/html" }));
       const a = document.createElement("a"); a.href = url; a.target = "_blank"; a.textContent = "Ouvrir " + html;
       out.appendChild(a);
@@ -222,7 +235,7 @@
     const tbtn = document.getElementById("theme-toggle");
     if (tbtn) tbtn.addEventListener("click", () => {
       const t = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
-      localStorage.setItem(THEME_KEY, t); applyTheme(t);
+      store.set(THEME_KEY, t); applyTheme(t);
     });
 
     document.querySelectorAll(".code").forEach((box) => {

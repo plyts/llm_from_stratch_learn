@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "python"))
 
 from portelib import core, parcours  # noqa: E402
+from portelib.pagebuild import inline_assets  # noqa: E402
 
 ASSETS = ROOT / "guides" / "assets"
 
@@ -44,8 +45,9 @@ def render() -> dict[Path, str]:
 EMBED_RE = re.compile(r'(<textarea [^>]*data-embed="([^"]+)"[^>]*>)(.*?)(</textarea>)', re.S)
 
 
-def render_embeds() -> dict[Path, str]:
-    """Insère le contenu des fichiers compagnons dans les <textarea data-embed=...> des guides."""
+def render_embeds(assets: dict[Path, str]) -> dict[Path, str]:
+    """Insère les compagnons dans les <textarea data-embed=...>, puis intègre CSS et JS (page autonome)."""
+    override = {p.name: c for p, c in assets.items()}
     out = {}
     for page in sorted((ROOT / "guides").glob("*.html")):
         src = page.read_text(encoding="utf-8")
@@ -57,14 +59,15 @@ def render_embeds() -> dict[Path, str]:
             ),
             src,
         )
-        out[page] = new
+        out[page] = inline_assets(new, ASSETS, override)
     return out
 
 
 def main() -> int:
     check = "--check" in sys.argv
     stale = []
-    for path, content in {**render(), **render_embeds()}.items():
+    assets = render()
+    for path, content in {**assets, **render_embeds(assets)}.items():
         if check:
             if not path.exists() or path.read_text(encoding="utf-8") != content:
                 stale.append(path.name)

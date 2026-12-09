@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## [0.3.1] — 2026-12-09
+### Corrigé
+- Guides HTML autonomes : CSS et JS intégrés dans chaque page ; styles et scripts actifs même ouverts hors de `guides/` ou en aperçu de bloc déchiffré (ERR-0009). Nouveau test UI « page autonome ».
+
 ## [0.3.0] — 2026-12-09
 ### Ajouté
 - I-3 micrograd : `python/install/i3_micrograd.py` (tests d'abord, 17 tests contre PyTorch float64), `numerical_grad`, cinq expériences.

@@ -3,7 +3,8 @@
 //   node run-ui-tests.mjs --captures   -> tests + captures CAP-UI (clair/sombre, bureau/mobile)
 // Écrit le rapport de contraste mesuré dans captures/raw/CAP-TEST-UI-CONTRAST.txt (si --captures).
 import { chromium, devices } from "playwright";
-import { readFileSync, writeFileSync, readdirSync, existsSync, mkdirSync } from "node:fs";
+import { readFileSync, writeFileSync, readdirSync, existsSync, mkdirSync, mkdtempSync, copyFileSync } from "node:fs";
+import os from "node:os";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
@@ -47,6 +48,39 @@ await test("les pages se chargent sans erreur JS ni image cassée", async () => 
     const broken = await page.$$eval("img[src]", (imgs) => imgs.filter((i) => !(i.complete && i.naturalWidth > 0)).map((i) => i.getAttribute("src")));
     assert(broken.length === 0, `${p}: images cassées ${broken.join(", ")}`);
     assert(page._errors.length === 0, `${p}: erreurs ${page._errors.join(" | ")}`);
+    await ctx.close();
+  }
+});
+
+// Page autonome : styles et JS actifs même hors du dossier guides/ (page téléchargée seule,
+// visualiseur de fichiers) et dans l'aperçu blob: d'un bloc déchiffré (localStorage interdit).
+async function styledAndAlive(page, label) {
+  const font = await page.evaluate(() => getComputedStyle(document.body).fontFamily);
+  assert(!/times/i.test(font) && /system-ui|segoe|roboto|sans/i.test(font), `${label}: CSS non appliqué (police ${font})`);
+  const before = await page.getAttribute("html", "data-theme");
+  await page.click("#theme-toggle");
+  const after = await page.getAttribute("html", "data-theme");
+  assert(before !== after, `${label}: JS inactif (le bouton de thème ne fait rien)`);
+  const errs = page._errors.filter((e) => !/local resource|ERR_FILE_NOT_FOUND|Failed to load resource/.test(e));
+  assert(errs.length === 0, `${label}: erreurs ${errs.join(" | ")}`);
+}
+await test("page autonome : styles et JS actifs hors de guides/ et en aperçu blob", async () => {
+  const tmp = mkdtempSync(path.join(os.tmpdir(), "guide-seul-"));
+  for (const p of PAGES) {
+    copyFileSync(path.join(GUIDES, p), path.join(tmp, p));
+    const { ctx, page } = await newPage();
+    await page.goto("file://" + path.join(tmp, p));
+    await styledAndAlive(page, `${p} seule`);
+    await ctx.close();
+  }
+  for (const p of MODULE_PAGES) {
+    const { ctx, page } = await newPage();
+    await page.goto(url("index.html"));
+    const html = readFileSync(path.join(GUIDES, p), "utf8").replace("<head>", '<head><base href="' + url("") + '">');
+    const blobUrl = await page.evaluate((h) => URL.createObjectURL(new Blob([h], { type: "text/html" })), html);
+    page._errors = [];
+    await page.goto(blobUrl);
+    await styledAndAlive(page, `${p} en aperçu blob`);
     await ctx.close();
   }
 });

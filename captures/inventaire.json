@@ -149,9 +149,9 @@
    "raw/CAP-TEST-UI.txt",
    "CAP-TEST-UI.png"
   ],
-  "date": "2026-12-09 04:58",
+  "date": "2026-12-09 05:30",
   "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
-  "commande": "uv run python scripts/ui_prepare.py && cd tests/ui && GUIDES_DIR=build/ui/guides node run-ui-tests.mjs --captures",
+  "commande": "cd tests/ui && GUIDES_DIR=build/ui/guides node run-ui-tests.mjs 2>&1 | grep -E '^(PASS|ERROR)|PASS,'",
   "statut": "EXÉCUTÉ ET VÉRIFIÉ",
   "origine": "IA"
  },

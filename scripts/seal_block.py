@@ -21,6 +21,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "python"))
 from portelib import core  # noqa: E402
+from portelib.pagebuild import inline_assets  # noqa: E402
 
 EMBED_RE = re.compile(r'(<textarea [^>]*data-embed="([^"]+)"[^>]*>)(.*?)(</textarea>)', re.S)
 
@@ -39,7 +40,13 @@ def main() -> int:
         p = src / rel if (src / rel).exists() else ROOT / rel
         return m.group(1) + html.escape(p.read_text(encoding="utf-8")) + m.group(4)
 
-    guide.write_text(EMBED_RE.sub(embed, text), encoding="utf-8")
+    page = inline_assets(EMBED_RE.sub(embed, text), ROOT / "guides" / "assets")
+    guide.write_text(page, encoding="utf-8")
+    # Captures publiques citées par le guide : jointes au bloc pour que l'aperçu soit complet.
+    for rel in sorted(set(re.findall(r'(?:src|href)="\.\./(captures/[^"]+)"', page))):
+        if (ROOT / rel).exists() and not (src / rel).exists():
+            (src / rel).parent.mkdir(parents=True, exist_ok=True)
+            (src / rel).write_bytes((ROOT / rel).read_bytes())
     for sk in (src / "exercises" / bloc).glob("*.py"):
         spec = importlib.util.spec_from_file_location("squelette", sk)
         spec.loader.exec_module(importlib.util.module_from_spec(spec))  # doit s'importer
