@@ -124,7 +124,56 @@ def gen_s1_3() -> dict[str, bytes]:
     return {"S1-3/embeddings.safetensors": save({"wte": wte, "wpe": wpe, "idx": idx, "out": out})}
 
 
-GENERATORS = {"I-2": gen_i2, "S1-1": gen_s1_1, "S1-2": gen_s1_2, "S1-3": gen_s1_3}
+def gen_s1_4() -> dict[str, bytes]:
+    """Attention causale multi-têtes calculée ligne par ligne, en float64, avec des boucles."""
+    import math
+
+    g = torch.Generator().manual_seed(1404)
+    B, T, C, h, ctx = 2, 5, 8, 2, 6
+    hd = C // h
+    x = torch.randn(B, T, C, generator=g)
+    w_attn = torch.randn(3 * C, C, generator=g) * 0.2
+    b_attn = torch.randn(3 * C, generator=g) * 0.1
+    w_proj = torch.randn(C, C, generator=g) * 0.2
+    b_proj = torch.randn(C, generator=g) * 0.1
+    xd = x.double()
+    out = torch.empty(B, T, C, dtype=torch.float64)
+    for b in range(B):
+        qkv = xd[b] @ w_attn.double().T + b_attn.double()  # (T, 3C)
+        cat = torch.empty(T, C, dtype=torch.float64)
+        for head in range(h):
+            sl = slice(head * hd, (head + 1) * hd)
+            q, k, v = qkv[:, :C][:, sl], qkv[:, C : 2 * C][:, sl], qkv[:, 2 * C :][:, sl]
+            for i in range(T):
+                scores = [float(q[i] @ k[j]) / math.sqrt(hd) for j in range(i + 1)]
+                m = max(scores)
+                e = [math.exp(s - m) for s in scores]
+                z = sum(e)
+                cat[i, sl] = sum((e[j] / z) * v[j] for j in range(i + 1))
+        out[b] = cat @ w_proj.double().T + b_proj.double()
+    return {
+        "S1-4/attention.safetensors": save(
+            {
+                "x": x,
+                "c_attn_w": w_attn,
+                "c_attn_b": b_attn,
+                "c_proj_w": w_proj,
+                "c_proj_b": b_proj,
+                "n_heads": torch.tensor(h),
+                "ctx": torch.tensor(ctx),
+                "out": out.float(),
+            }
+        )
+    }
+
+
+GENERATORS = {
+    "I-2": gen_i2,
+    "S1-1": gen_s1_1,
+    "S1-2": gen_s1_2,
+    "S1-3": gen_s1_3,
+    "S1-4": gen_s1_4,
+}
 
 
 def build() -> dict[str, bytes]:
