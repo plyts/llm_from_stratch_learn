@@ -232,7 +232,81 @@ def gen_s1_5() -> dict[str, bytes]:
     return {"S1-5/block.safetensors": save(tensors)}
 
 
+def gen_s1_6() -> dict[str, bytes]:
+    """GPT complet (2 blocs) calculé en float64 avec les formules écrites à la main ; tête liée à wte."""
+    import math
+
+    g = torch.Generator().manual_seed(1606)
+    V, ctx, C, h, L = 11, 6, 8, 2, 2
+    B, T = 2, 5
+    hd = C // h
+
+    def r(*shape, s=0.3):
+        return torch.randn(*shape, generator=g) * s
+
+    p = {"wte.weight": r(V, C, s=0.5), "wpe.weight": r(ctx, C, s=0.5)}
+    for i in range(L):
+        q = f"h.{i}."
+        p.update(
+            {
+                q + "ln_1.weight": 1 + r(C, s=0.1),
+                q + "ln_1.bias": r(C, s=0.1),
+                q + "attn.c_attn.weight": r(3 * C, C),
+                q + "attn.c_attn.bias": r(3 * C, s=0.1),
+                q + "attn.c_proj.weight": r(C, C),
+                q + "attn.c_proj.bias": r(C, s=0.1),
+                q + "ln_2.weight": 1 + r(C, s=0.1),
+                q + "ln_2.bias": r(C, s=0.1),
+                q + "mlp.c_fc.weight": r(4 * C, C),
+                q + "mlp.c_fc.bias": r(4 * C, s=0.1),
+                q + "mlp.c_proj.weight": r(C, 4 * C),
+                q + "mlp.c_proj.bias": r(C, s=0.1),
+            }
+        )
+    p["ln_f.weight"] = 1 + r(C, s=0.1)
+    p["ln_f.bias"] = r(C, s=0.1)
+    idx = torch.randint(0, V, (B, T), generator=g)
+    P = {k: v.double() for k, v in p.items()}
+
+    def ln(z, name):
+        mu = z.mean(-1, keepdim=True)
+        var = ((z - mu) ** 2).mean(-1, keepdim=True)  # variance biaisée
+        return (z - mu) / torch.sqrt(var + 1e-5) * P[name + ".weight"] + P[name + ".bias"]
+
+    def lin(z, name):
+        return z @ P[name + ".weight"].T + P[name + ".bias"]
+
+    def attn(z, q):  # z (T, C)
+        qkv = lin(z, q + "attn.c_attn")
+        cat = torch.empty(T, C, dtype=torch.float64)
+        for head in range(h):
+            sl = slice(head * hd, (head + 1) * hd)
+            qq, k, v = qkv[:, :C][:, sl], qkv[:, C : 2 * C][:, sl], qkv[:, 2 * C :][:, sl]
+            for i in range(T):
+                sc = [float(qq[i] @ k[j]) / math.sqrt(hd) for j in range(i + 1)]
+                m = max(sc)
+                e = [math.exp(s - m) for s in sc]
+                cat[i, sl] = sum((e[j] / sum(e)) * v[j] for j in range(i + 1))
+        return lin(cat, q + "attn.c_proj")
+
+    def gelu(z):
+        return 0.5 * z * (1 + torch.tanh(math.sqrt(2 / math.pi) * (z + 0.044715 * z**3)))
+
+    out = torch.empty(B, T, V, dtype=torch.float64)
+    for b in range(B):
+        z = torch.stack([P["wte.weight"][int(idx[b, t])] + P["wpe.weight"][t] for t in range(T)])
+        for i in range(L):
+            q = f"h.{i}."
+            z = z + attn(ln(z, q + "ln_1"), q)
+            z = z + lin(gelu(lin(ln(z, q + "ln_2"), q + "mlp.c_fc")), q + "mlp.c_proj")
+        out[b] = ln(z, "ln_f") @ P["wte.weight"].T  # tête liée : mêmes poids que wte
+    tensors = {f"p.{k}": v for k, v in p.items()}
+    tensors.update({"idx": idx, "cfg": torch.tensor([V, ctx, C, h, L]), "out": out.float()})
+    return {"S1-6/gpt.safetensors": save(tensors)}
+
+
 GENERATORS = {
+    "S1-6": gen_s1_6,
     "S1-5": gen_s1_5,
     "I-2": gen_i2,
     "S1-1": gen_s1_1,
