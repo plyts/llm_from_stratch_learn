@@ -1,0 +1,6 @@
+$ uv run pytest tests/test_s1_3_embeddings.py -q 2>&1 | tail -3
+# date 2026-12-09 11:31 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.10GHz, 4 vCPU, 15.7 Gio RAM)
+............                                                             [100%]
+12 passed in 1.09s
+
+# code de retour : 0

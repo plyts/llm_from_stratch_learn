@@ -1,0 +1,41 @@
+$ uv run python python/s1/s1_3_experiences.py --bench
+# date 2026-12-09 11:31 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.10GHz, 4 vCPU, 15.7 Gio RAM)
+
+## 1. Lookup = one-hot @ W (table de GPT-2 : 50257 x 768, B = 4, T = 256)
+  shapes : ids (4, 256) -> (4, 256, 768) ; écart max = 0.000e+00
+  lookup        :     0.27 ms
+  one-hot @ W   :   335.78 ms ; one-hot float32 = 4 x 256 x 50257 x 4 octets = 196.3 Mio
+
+## 2. Shapes à l'entrée de GPT-2 (B = 4, T = 256)
+  idx (4, 256) -> tok (4, 256, 768) + pos (256, 768) -> x (4, 256, 768)
+  paramètres d'embedding : 39,383,808 (wte 38,597,376 + wpe 786,432)
+  GPT-2 124M par la formule : 124,439,808 ; part des embeddings = 31.6%
+  wte en float32 : 147.2 Mio
+
+## 3. Sans positions, l'ordre des tokens disparaît
+  séquence 1 : ['Le', ' chat', ' man', 'ge', ' la', ' sour', 'is']
+  séquence 2 : ['is', ' sour', ' la', 'ge', ' man', ' chat', 'Le'] (mêmes tokens, autre ordre)
+  tokens seuls : mêmes vecteurs à l'ordre près = True
+  tokens + positions : mêmes vecteurs à l'ordre près = False
+
+## 4. Gradient creux : seules les lignes vues reçoivent un gradient
+  batch (8, 256) = 2048 tokens, 509 distincts ; lignes de wte avec gradient : 509 / 50257 (1.01%)
+  tokens les plus fréquents du batch : ' ' x462, '\n' x105, '.' x48
+
+## 5. Positions sinusoïdales (Transformer original) : similarité avec la position 0
+  cos(PE[0], PE[  0]) = 1.000
+  cos(PE[0], PE[  1]) = 0.973
+  cos(PE[0], PE[  2]) = 0.906
+  cos(PE[0], PE[  4]) = 0.769
+  cos(PE[0], PE[  8]) = 0.723
+  cos(PE[0], PE[ 16]) = 0.632
+  cos(PE[0], PE[ 64]) = 0.486
+  cos(PE[0], PE[256]) = 0.340
+
+## 6. Banc d'essai : forward des embeddings GPT-2 (CPU, float32)
+  B=1 T=1024 :  3069 passes en 1.000 s -> 3,142,071 tokens/s ; sortie 3.0 Mio
+  B=8 T= 256 :  1757 passes en 1.001 s -> 3,596,513 tokens/s ; sortie 6.0 Mio
+  B=8 T=1024 :    93 passes en 1.005 s -> 757,999 tokens/s ; sortie 24.0 Mio
+  écrit : benchmarks/results/s1_3_embeddings.csv
+
+# code de retour : 0

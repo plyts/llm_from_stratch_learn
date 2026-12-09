@@ -1,0 +1,4 @@
+date,machine,B,T,passes,secondes,tokens_par_s,sortie_mio
+2026-12-09 11:31,"IA cloud Linux CPU 4 vCPU, Python 3.12.13",1,1024,3069,1.000,3142071,3.0
+2026-12-09 11:31,"IA cloud Linux CPU 4 vCPU, Python 3.12.13",8,256,1757,1.001,3596513,6.0
+2026-12-09 11:31,"IA cloud Linux CPU 4 vCPU, Python 3.12.13",8,1024,93,1.005,757999,24.0
