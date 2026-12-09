@@ -576,6 +576,18 @@
   "origine": "IA"
  },
  {
+  "id": "CAP-S2-010",
+  "fichiers": [
+   "raw/CAP-S2-010.txt",
+   "CAP-S2-010.png"
+  ],
+  "date": "2026-12-09 19:26",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "uv run python python/s2/s2_3_experiences.py --bench 2>&1 | grep -v '^\\[transformers\\]'",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
   "id": "CAP-SECOURS-I",
   "fichiers": [
    "raw/CAP-SECOURS-I.txt",

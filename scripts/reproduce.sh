@@ -11,6 +11,8 @@ uv run python scripts/check_env.py
 echo "== 3. Lint"
 uv run ruff check .
 uv run ruff format --check .
+echo "== 3b. Poids publiés de GPT-2 124M (548 Mo, SHA-256 vérifié ; rien si déjà présents)"
+uv run python scripts/telecharger_gpt2.py
 echo "== 4. Tests Python (CPU)"
 uv run pytest -q
 echo "== 4b. Page blanche sur la référence"
@@ -25,6 +27,7 @@ uv run python porte.py test S1-5 --fichier python/s1/s1_5_block.py
 uv run python porte.py test S1-6 --fichier python/s1/s1_6_gpt.py
 uv run python porte.py test S2-1 --fichier python/s2/s2_1_pretrain.py
 uv run python porte.py test S2-2 --fichier python/s2/s2_2_decoding.py
+uv run python porte.py test S2-3 --fichier python/s2/s2_3_weights.py
 uv run python python/s2/s2_2_vocab_corpus.py
 uv run python scripts/build_guides_data.py --check
 echo "== 4c. Tenseurs dorés : régénération identique"

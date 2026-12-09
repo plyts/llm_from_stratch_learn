@@ -1,0 +1,64 @@
+$ uv run python python/s2/s2_3_experiences.py --bench 2>&1 | grep -v '^\[transformers\]'
+# date 2026-12-09 19:26 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+
+## 1. Le fichier publié, vu de l'intérieur
+  en-tête JSON : 14283 octets | 160 tenseurs | types ['F32']
+  paramètres : 148 tenseurs, 124,439,808 nombres
+  masques attn.bias : 12 tenseurs [1, 1, 1024, 1024], 12,582,912 nombres
+  8 + 14283 + 4 x (124,439,808 + 12,582,912) = 548,105,171 octets | fichier : 548,105,171
+  poids Conv1D à transposer : 48 ; dont carrés (transposition oubliable) : 12
+  exemple : h.0.attn.c_attn.weight [768, 2304] -> (2304, 768)
+  pas de lm_head dans le fichier : True
+
+## 2. Chargement
+  124,439,808 paramètres, float32 : 474.7 Mio | chargé en 1.78 s (cpu)
+  mémoire du processus : +477 Mio après chargement
+  tête liée : lm_head.weight is wte.weight = True
+
+## 3. Le piège de la matrice carrée : attn.c_proj (768 x 768) non transposé
+  aucune erreur au chargement ; perte sur la validation texte (T = 128) : 4.834 -> 8.586
+  c_attn rectangulaire mal orienté -> refusé : h.0.attn.c_attn.weight : forme (768, 2304) dans le fichier, (2304, 768) attendue
+
+## 4. Comparaison avec transformers (même fichier, code indépendant)
+  1 024 tokens : écart max 4.65e-03 pour |logit| max 339.4 | argmax identiques : 100.0%
+
+## 5. Notre corpus : GPT-2 124M contre le modèle de S2-1 (perte, perplexité)
+modèle S2-1 rechargé : pas 630, 11,453,760 paramètres
+  texte (2423 tokens de validation) :
+    S2-1, 11,5 M, T = 128    : perte 4.596 | perplexité    99.1 (2304 tokens)
+    GPT-2 124M, T = 128      : perte 4.834 | perplexité   125.7 (2304 tokens)
+    GPT-2 124M, T = 1 024    : perte 3.719 | perplexité    41.2 (2048 tokens)
+  code (4788 tokens de validation) :
+    S2-1, 11,5 M, T = 128    : perte 3.233 | perplexité    25.4 (4736 tokens)
+    GPT-2 124M, T = 128      : perte 3.215 | perplexité    24.9 (4736 tokens)
+    GPT-2 124M, T = 1 024    : perte 2.332 | perplexité    10.3 (4096 tokens)
+
+## 6. Mêmes débuts que S2-2, avec GPT-2 (60 tokens, graine 0)
+  [glouton] "La perte d'entraînement, et d'entraînement de la vie de la vie, et d'entraînement de la vie, et d'entraînement de la vie, et d'entraînement de la vie, et d'"
+  [T=0,7 top-k=40] "La perte d'entraînement, le monde qu'il ennemis épée un d'une épée un moulin et un moulin dans la chage qui vous voulez à votre enmous et vous voulez à votre enmous.\n\nV"
+  [T=1,0 top-p=0,9] 'La perte d\'entraînement avec les mondeilles de les "tree legs"; the Etymologies and Categories of the Greeks and Romans do not explain so far as it is possible in a Greek hemlock.<|endoftext|>Fresh off a big win over his share of 11/8 touchdowns as a rookie, Stanford quarterback'
+  [glouton] 'def forward(self, x):\n\nreturn self.x\n\ndef forward(self, y):\n\nreturn self.y\n\ndef forward(self, z):\n\nreturn self.z\n\ndef forward(self, x):\n\nreturn self.x\n\ndef forward(self, y):'
+  [T=0,7 top-k=40] 'def forward(self, x): # Get position of the forward and the back right side of the forward. def forward(self, x): # Get position of the forward and the back left side of the forward. def backright(self, x): # Get position of the back right side of the forward. def forwardleft'
+  [T=1,0 top-p=0,9] 'def forward(self, x): # button position between left and right is "tree" >>> thegdx.position = \'tree\' >>> endadapter.prompt.Return.wrapped(position)\n\nto search all buttons of a given key.\n\nfrom yodel import asdict >>> yodel'
+  [glouton] 'The meaning of life is not the same as the meaning of death.\n\nThe meaning of life is not the same as the meaning of death.\n\nThe meaning of life is not the same as the meaning of death.\n\nThe meaning of life is not the same as the meaning of death.\n\nThe'
+  [T=0,7 top-k=40] 'The meaning of life is a fundamental mystery. We are not free from the mystery of the nature of the true and the false, or the nature of the good and the evil. We are in a position to discover the mystery that lies behind every action and its consequences.\n\nI do not mean to say that all action'
+  [T=1,0 top-p=0,9] "The meaning of life is a fundamental mystery. We are not dealing with the physical, the sexual, the religious and the political implications of what we do. This raises a multitude of very interesting questions. But it also raises an important one. So we'll see how we address this one within our model.\n\nOne of"
+
+## 7. Répétition : part des 4-grammes déjà vus (5 suites de 100 tokens par réglage)
+  début : "La perte d'entraînement"
+    glouton            : répétition moyenne 0.835 | suites distinctes 1/5
+    T=0,7 top-k=40     : répétition moyenne 0.262 | suites distinctes 5/5
+    T=1,0 top-p=0,9    : répétition moyenne 0.049 | suites distinctes 5/5
+  début : 'The meaning of life is'
+    glouton            : répétition moyenne 0.835 | suites distinctes 1/5
+    T=0,7 top-k=40     : répétition moyenne 0.101 | suites distinctes 5/5
+    T=1,0 top-p=0,9    : répétition moyenne 0.002 | suites distinctes 5/5
+
+## 8. Banc d'essai GPT-2 124M (cpu, float32)
+  forward B = 1, T =  128 :    116.7 ms
+  forward B = 1, T = 1024 :    984.8 ms
+  forward B = 8, T =  128 :    641.8 ms
+  génération gloutonne, 50 tokens, sans cache :   20.3 tokens/s
+  écrit : benchmarks/results/s2_3_gpt2_cpu.csv
+
+# code de retour : 0
