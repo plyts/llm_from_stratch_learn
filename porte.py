@@ -162,6 +162,7 @@ PAGE_BLANCHE = {
     "S1-1": (["tests/test_s1_1_bpe.py"], "exercises/S1-1/s1_1_bpe.py"),
     "S1-2": (["tests/test_s1_2_data.py"], "exercises/S1-2/s1_2_data.py"),
     "S1-3": (["tests/test_s1_3_embeddings.py"], "exercises/S1-3/s1_3_embeddings.py"),
+    "S1-4": (["tests/test_s1_4_attention.py"], "exercises/S1-4/s1_4_attention.py"),
 }
 
 

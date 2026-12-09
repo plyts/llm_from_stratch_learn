@@ -1,0 +1,332 @@
+{
+ "format": 1,
+ "porte": "S1-4",
+ "titre": "S1-4 Attention : produit scalaire, masque causal, multi-têtes",
+ "bloc_suivant": "S1-5",
+ "genere_le": "2026-12-09",
+ "exercices": [
+  {
+   "id": "E1",
+   "type": "calcul",
+   "etape": "Produit scalaire et échelle",
+   "titre": "Scores bruts",
+   "enonce": "q et k (3 tokens, 4 composantes). Donne la matrice des scores BRUTS q @ k^T, avant division par sqrt(4). `E1 = [[s00, s01, s02], [s10, ...], [s20, ...]]`.",
+   "donnees": {
+    "q": [
+     [
+      -3,
+      -3,
+      0,
+      -2
+     ],
+     [
+      0,
+      -3,
+      -3,
+      0
+     ],
+     [
+      -2,
+      1,
+      0,
+      -2
+     ]
+    ],
+    "k": [
+     [
+      0,
+      3,
+      -2,
+      1
+     ],
+     [
+      -2,
+      0,
+      -3,
+      3
+     ],
+     [
+      -3,
+      1,
+      -3,
+      0
+     ]
+    ]
+   },
+   "indices": [
+    "s[i][j] = produit scalaire de la ligne i de q et de la ligne j de k.",
+    "La matrice n'est pas symétrique : q et k sont différents.",
+    "Ici tout est entier ; la division par 2 viendrait ensuite."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "4lR4OKWFeEXB+oCSVYO0pQ==",
+    "nonce": "51NX7P3dCiK/UOgp",
+    "aad": "S1-4/E1",
+    "ct": "1JGOFbz4Nlkjt5NO86BDBwRlpmItNw4m59+dxpUDemcFIqBMz3oLhR6AI/50NOplS52XeW6OIO8KhbzjuxbBtP+CGQJ5SsR9iAeZEM3Fxg=="
+   }
+  },
+  {
+   "id": "E2",
+   "type": "calcul",
+   "etape": "Le masque causal",
+   "titre": "Cases masquées",
+   "enonce": "Pour chaque T, nombre de cases mises à -inf par le masque causal. `E2 = [m1, m2, m3]`.",
+   "donnees": {
+    "T": [
+     17,
+     4,
+     35
+    ]
+   },
+   "indices": [
+    "La case (i, j) est masquée si j > i.",
+    "Ligne i : T - 1 - i cases masquées.",
+    "Pour T = 4 : 3 + 2 + 1 + 0 = 6."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "jSZmbHcTBhu5vTQ85blr+A==",
+    "nonce": "9tNxlaTvJX3eIv/5",
+    "aad": "S1-4/E2",
+    "ct": "r2rSqh6LWLsqXACrPkfC/3smD2g5zL81JUvHqK3zZC30sJ2f15dRr16Ev/3iVl5MBGgZFMv//bDZgNUuTxmo"
+   }
+  },
+  {
+   "id": "E3",
+   "type": "code",
+   "etape": "Softmax et somme pondérée",
+   "titre": "attention_causale",
+   "enonce": "Dans `exercises/S1-4/porte_s1_4.py`, écris `attention_causale(q, k, v)` : une tête, tenseurs (T, hd), masque causal, renvoie (T, hd). La porte compare floor(1000·x) sur les données ci-dessous (float64).",
+   "donnees": {
+    "q": [
+     [
+      0.2324,
+      1.3193,
+      -1.0829
+     ],
+     [
+      0.8429,
+      -0.0887,
+      0.4452
+     ],
+     [
+      0.6046,
+      -0.6537,
+      0.0724
+     ],
+     [
+      0.753,
+      -0.283,
+      -1.4997
+     ]
+    ],
+    "k": [
+     [
+      -0.229,
+      -1.1362,
+      0.5062
+     ],
+     [
+      -0.7302,
+      -0.775,
+      -0.3604
+     ],
+     [
+      0.3435,
+      0.446,
+      -0.0055
+     ],
+     [
+      0.701,
+      0.2154,
+      1.0649
+     ]
+    ],
+    "v": [
+     [
+      -0.4691,
+      1.3885,
+      0.4002
+     ],
+     [
+      0.2832,
+      1.1098,
+      -0.492
+     ],
+     [
+      0.2583,
+      0.4985,
+      1.1916
+     ],
+     [
+      -0.7454,
+      -0.5305,
+      -0.5992
+     ]
+    ]
+   },
+   "indices": [
+    "scores = q @ k.T / sqrt(hd), shape (T, T).",
+    "masked_fill avec torch.triu(..., diagonal=1) et -inf, puis softmax(dim=-1).",
+    "La sortie est poids @ v."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "UxBwaHovPz0eX56ROfLPww==",
+    "nonce": "ng+NzRe4ksQ+qLBs",
+    "aad": "S1-4/E3",
+    "ct": "O6zPNyrJpFCMXpugtCoTFcttA0D/rIN+NLneq8aKZAMBBDDeTCJ5gmZaGOUwmKFnszMCCkPeJI/bWB8ecn71zrCCilrfjYMGn8o62MXQVaUhPw=="
+   }
+  },
+  {
+   "id": "E4",
+   "type": "calcul",
+   "etape": "Plusieurs têtes",
+   "titre": "Shapes multi-têtes",
+   "enonce": "Donne les shapes de : c_attn(x), q après view + transpose, scores, poids @ v, sortie après fusion des têtes. `E4 = [[..], [..], [..], [..], [..]]`.",
+   "donnees": {
+    "B": 8,
+    "T": 64,
+    "C": 512,
+    "h": 16
+   },
+   "indices": [
+    "c_attn produit q, k et v d'un coup : 3C.",
+    "hd = C // h ; la dimension des têtes passe devant T.",
+    "Les scores comparent chaque token à chaque token."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "/QqV/n6C+rbcCD3hvaTEKg==",
+    "nonce": "YWRuz+qCw0vO/5Rv",
+    "aad": "S1-4/E4",
+    "ct": "nRoFeUgRk0NLB+fVzu3oqioNgnoG0iXprIz+uDRi/11WKoZnW++8ReGHEg5t49BYEw0gi4fvHRAX1Q45eMGXKBfTlBU="
+   }
+  },
+  {
+   "id": "E5",
+   "type": "bug",
+   "etape": "Déboguer une attention",
+   "titre": "AttentionBoguee",
+   "enonce": "Ce module contient exactement un bug. Copie-le dans `exercises/S1-4/porte_s1_4.py` (même nom) et corrige-le. La porte charge ses propres poids et compare floor(1000·x) des sorties.\n\n```python\nclass AttentionBoguee(torch.nn.Module):\n    def __init__(self, C, h, ctx):\n        super().__init__()\n        self.h, self.hd = h, C // h\n        self.c_attn = torch.nn.Linear(C, 3 * C)\n        self.c_proj = torch.nn.Linear(C, C)\n        self.register_buffer(\"mask\", torch.triu(torch.ones(ctx, ctx, dtype=torch.bool), diagonal=1))\n\n    def forward(self, x):\n        B, T, C = x.shape\n        q, k, v = self.c_attn(x).split(C, dim=2)\n        q, k, v = (t.view(B, T, self.h, self.hd).transpose(1, 2) for t in (q, k, v))\n        scores = q @ k.transpose(-2, -1)\n        scores = scores.masked_fill(self.mask[:T, :T], float(\"-inf\"))\n        w = torch.softmax(scores, dim=-1)\n        y = (w @ v).transpose(1, 2).contiguous().view(B, T, C)\n        return self.c_proj(y)\n```",
+   "donnees": {
+    "code_bogue": "class AttentionBoguee(torch.nn.Module):\n    def __init__(self, C, h, ctx):\n        super().__init__()\n        self.h, self.hd = h, C // h\n        self.c_attn = torch.nn.Linear(C, 3 * C)\n        self.c_proj = torch.nn.Linear(C, C)\n        self.register_buffer(\"mask\", torch.triu(torch.ones(ctx, ctx, dtype=torch.bool), diagonal=1))\n\n    def forward(self, x):\n        B, T, C = x.shape\n        q, k, v = self.c_attn(x).split(C, dim=2)\n        q, k, v = (t.view(B, T, self.h, self.hd).transpose(1, 2) for t in (q, k, v))\n        scores = q @ k.transpose(-2, -1)\n        scores = scores.masked_fill(self.mask[:T, :T], float(\"-inf\"))\n        w = torch.softmax(scores, dim=-1)\n        y = (w @ v).transpose(1, 2).contiguous().view(B, T, C)\n        return self.c_proj(y)\n",
+    "seed": 475637,
+    "C": 6,
+    "h": 2,
+    "ctx": 6
+   },
+   "indices": [
+    "Vérifie chaque ligne de poids : somme à 1, rien au-dessus de la diagonale.",
+    "La diagonale (un token se regarde lui-même) doit rester visible.",
+    "Avant le view final, la dimension des têtes doit revenir après T."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "k87hZ1SokUsoulps4NOQzQ==",
+    "nonce": "Dt9xrlsDal7eJGS1",
+    "aad": "S1-4/E5",
+    "ct": "nxWpuI8wf7AcsDkUYkKik5O0In9YNRY/1Q9ai7LnUNulF1W+9bBgn+tG8iOTIwxIGlMc9b8oc9yCkID/VmfnsZoz62w9PzkGhhI="
+   }
+  },
+  {
+   "id": "E6",
+   "type": "calcul",
+   "etape": "Coût : paramètres et mémoire",
+   "titre": "Paramètres et mémoire",
+   "enonce": "Paramètres de l'attention (c_attn + c_proj, avec biais) pour les deux valeurs de C ; puis mémoire en float32 des poids d'attention (B, h, T, T), en Mio arrondis au-dessus. `E6 = [p1, p2, mio]`.",
+   "donnees": {
+    "C": [
+     384,
+     512
+    ],
+    "B": 3,
+    "h": 16,
+    "T": 1024
+   },
+   "indices": [
+    "c_attn : C × 3C + 3C ; c_proj : C × C + C.",
+    "Les poids d'attention ont B × h × T × T nombres de 4 octets.",
+    "1 Mio = 2**20 octets."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "hUyZqHzYumub6hvOk+pB+g==",
+    "nonce": "AW6IxepB7dyv3o8l",
+    "aad": "S1-4/E6",
+    "ct": "SGkp+E3rYXUOwiznEOCLoSjC8RblyqOSW4SyRhkmWmiRNPXCWWBHSPBfFKtjh3LF5j/m8WBG2PFAMWzlzRNMdgGm9YwSDaXJTJHrfxb43iEDgHbVxn8YCLWf"
+   }
+  },
+  {
+   "id": "E7",
+   "type": "expliquer",
+   "etape": "Pourquoi l'attention marche",
+   "titre": "Explication notée",
+   "enonce": "Explique au tuteur (10 à 20 lignes) : rôle de q, k, v ; pourquoi diviser par sqrt(hd) (expérience 2) ; ce que garantit le masque (expérience 3) ; pourquoi plusieurs têtes ; le coût quadratique en T (banc d'essai). Grille /20 : exactitude 8, pourquoi 6, limites 4, clarté 2. Note ≥ 16 -> jeton `E7 = \"...\"`.",
+   "donnees": {
+    "sel_tuteur": "3b6961450c48073b",
+    "note_min": 16
+   },
+   "indices": [
+    "Sans division, hd = 256 donnait un poids max moyen de 0,921 : la softmax sature.",
+    "Avec masque, changer le futur laissait le passé identique (écart 0).",
+    "Doubler T multiplie la matrice des poids par 4."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "p7KXTAxIn56huJQwZZvUtA==",
+    "nonce": "Stokak1FvbeDkPFu",
+    "aad": "S1-4/E7",
+    "ct": "+O5cFBvI2rO2HVI+j/sPnyBNLreEZUa359LkNh+NAjGrWmAgb58ov+cKCqn9VhLwdGVOfjuQXuw9qw69jhEMZ6Rbnmfzypbh2nT+"
+   }
+  },
+  {
+   "id": "E8",
+   "type": "anki",
+   "etape": "Révision J+1",
+   "titre": "Cartes Anki J+1",
+   "enonce": "Au moins un jour après le début de S1-4, sans notes : `E8 = [r1, r2, r3, r4]`.",
+   "donnees": {
+    "cartes": [
+     "Paramètres de l'attention d'un bloc de GPT-2 124M ?",
+     "Nombre de têtes de GPT-2 124M ?",
+     "Nombre de cases masquées dans le masque causal pour T = 4 ?",
+     "On divise les scores par la racine de « hd » ou de « T » ?"
+    ],
+    "idx": [
+     0,
+     2,
+     1,
+     5
+    ]
+   },
+   "indices": [
+    "Révise companions/anki/S1-4.csv.",
+    "La réponse attendue est le début du dos de la carte, avant le tiret long.",
+    "Les nombres sans guillemets ni espaces, les mots entre guillemets."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "aQ3vocxyvVFd3PLaMCBejw==",
+    "nonce": "XezS8od3W2Kx0Sv6",
+    "aad": "S1-4/E8",
+    "ct": "90FrSTWkCOmbXIR+pB3Onx53qCKAg4zLxUHb8mskbTlrUO/xECfMACi/yPkwMlSpJ+ImBcB5UlpI0+1jYB+Dog=="
+   }
+  }
+ ],
+ "cle": {
+  "kdf": "pbkdf2-sha256",
+  "iter": 200000,
+  "salt": "EXTVRykgJ8I8wurz4muuFg==",
+  "hash": "QgoSqMOcyurnGrkDrXpi2S66GixdvICJISkTE48/ksA="
+ }
+}

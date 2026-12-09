@@ -1,5 +1,13 @@
 # Journal des modifications
 
+## [0.8.0] — 2026-12-09
+### Ajouté
+- S1-4 Attention : `python/s1/s1_4_attention.py` (tests d'abord, 13 tests) : attention écrite à la main (= `F.scaled_dot_product_attention`), masque causal, `CausalSelfAttention` multi-têtes aux noms de GPT-2 ; tenseur doré `golden/S1-4` (float64, boucles).
+- Expériences et banc d'essai (`benchmarks/results/s1_4_attention.csv`).
+- Porte S1-4 (8 exercices) ; bloc S1-4 scellé avec la clé de S1-3.
+### Corrigé
+- ERR-0012 : génération de la porte S1-4 infinie (sorties sur un bord de floor), données à 4 décimales.
+
 ## [0.7.0] — 2026-12-09
 ### Ajouté
 - S1-3 Embeddings : `python/s1/s1_3_embeddings.py` (tests d'abord, 12 tests) : lookup = one-hot @ W, module tokens + positions (init GPT-2 N(0, 0,02)), gradient creux, positions sinusoïdales ; tenseur doré `golden/S1-3`.

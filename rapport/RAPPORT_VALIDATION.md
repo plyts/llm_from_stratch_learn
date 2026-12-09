@@ -174,3 +174,22 @@ propres (NotImplementedError).
 Compte rendu de l'auditeur : l'expérience 3 comparait d'abord deux phrases qui ne se tokenisent pas
 avec les mêmes tokens (« le » et « le » précédé d'une espace) ; elle ne prouvait rien. Refaite en
 inversant les mêmes identifiants. Le guide précise que 8537 est le token « chat » précédé d'une espace.
+
+## Livraison 7 — S1-4 Attention (2026-12-09)
+
+| Exigence | Statut de preuve | Preuve / écart |
+|---|---|---|
+| Tests d'abord, état rouge capturé | EXÉCUTÉ ET VÉRIFIÉ | commit 69c3d67 ; CAP-S1-010 |
+| Attention causale et multi-têtes | EXÉCUTÉ ET VÉRIFIÉ | 13 tests (CAP-S1-012) : = F.sdpa (1e-5), = têtes par boucles, causalité, tenseur doré float64 |
+| Expériences | EXÉCUTÉ ET VÉRIFIÉ | CAP-S1-011 : saturation sans sqrt(hd) (0,921 contre 0,246) ; masque : écart 0 sur le passé ; écart 5,96e-07 avec F.sdpa |
+| Banc d'essai en CSV | EXÉCUTÉ ET VÉRIFIÉ | 44 186 à 11 087 tokens/s de T = 128 à 1024 (CPU de l'IA, B = 1) |
+| Porte S1-4, bloc scellé par la clé S1-3 | EXÉCUTÉ ET VÉRIFIÉ | ci-verify : S1-3 bloc_suivant=OK ; CAP-LOCK-S1-4 ; 30 générations : E3 = boucles float64 |
+| Guide HTML | EXÉCUTÉ ET VÉRIFIÉ | 12 tests UI PASS (9 pages) ; CAP-UI-S1-4-* dans le bloc |
+| Page blanche, explication, Anki, récitation | PROPOSÉ | à réaliser par l'élève (Phase B) |
+
+Compte rendu QA : 194 tests pytest PASS, 12 tests UI PASS, ruff propre, ci-verify OK. Défaut : ERR-0012
+(génération infinie), trouvé et corrigé avant commit.
+
+Compte rendu de l'auditeur : le titre de l'expérience 1 annonçait T = 5 pour une phrase de 6 tokens ;
+corrigé avant capture. Le guide signale que les poids de l'expérience 1 viennent de matrices non
+entraînées et n'ont pas de sens linguistique.
