@@ -160,6 +160,7 @@ PAGE_BLANCHE = {
     "I-2": (["tests/test_i2_pytorch.py", "tests/test_golden_i2.py"], "exercises/I-2/i2_pytorch.py"),
     "I-3": (["tests/test_i3_micrograd.py"], "exercises/I-3/i3_micrograd.py"),
     "S1-1": (["tests/test_s1_1_bpe.py"], "exercises/S1-1/s1_1_bpe.py"),
+    "S1-2": (["tests/test_s1_2_data.py"], "exercises/S1-2/s1_2_data.py"),
 }
 
 

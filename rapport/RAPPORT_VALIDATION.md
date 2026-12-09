@@ -132,3 +132,25 @@ Compte rendu QA : 102 tests pytest PASS, 12 tests UI PASS (6 pages), ruff propre
 Compte rendu de l'auditeur : chiffres du guide recontrôlés sur CAP-S1-002. Une valeur venant d'une
 exécution antérieure (0,23 s pour retrouver les fusions) a été remplacée par celle de la capture (0,30 s)
 avant scellement. Le rapport 1 411 / 984 ≈ 1,43 justifie « environ 43 % de tokens de plus ».
+
+## Livraison 5 — S1-2 Données : fenêtre glissante (2026-12-09)
+
+| Exigence | Statut de preuve | Preuve / écart |
+|---|---|---|
+| Tests d'abord, état rouge capturé | EXÉCUTÉ ET VÉRIFIÉ | commit 25bb7df ; CAP-S1-004 |
+| Fenêtres, Dataset, DataLoader, split | EXÉCUTÉ ET VÉRIFIÉ | 61 tests contre une boucle naïve et le tenseur doré (CAP-S1-006) |
+| Test modifié après le commit « tests d'abord » | EXÉCUTÉ AVEC ANOMALIE | ERR-0011 : erreur du test (drop_last), corrigée sans affaiblir l'assertion ; visible dans git |
+| Expériences (vue/copie, fuite, graine) | EXÉCUTÉ ET VÉRIFIÉ | CAP-S1-005 : 184,3 Mio copiés contre 0,7 Mio ; 100,0 % de fuite (fenêtres au hasard) contre 0 (position) |
+| Banc d'essai en CSV | EXÉCUTÉ ET VÉRIFIÉ | 52 à 146 millions de tokens/s, CPU de l'IA, au moins 1 s par mesure ; machine de l'élève non mesurée |
+| Porte S1-2, bloc scellé par la clé S1-1 | EXÉCUTÉ ET VÉRIFIÉ | ci-verify : S1-1 bloc_suivant=OK ; CAP-LOCK-S1-2 ; 40 générations : références = boucle explicite |
+| Squelette de page blanche | EXÉCUTÉ ET VÉRIFIÉ | squelette : 61 échecs propres ; référence par le même chemin `IMPL` : 61 succès |
+| Guide HTML | EXÉCUTÉ ET VÉRIFIÉ | 12 tests UI PASS (7 pages), contraste min 4,86:1 ; CAP-UI-S1-2-* dans le bloc |
+| Page blanche, explication, Anki, récitation | PROPOSÉ | à réaliser par l'élève (Phase B) |
+
+Compte rendu QA : 165 tests pytest PASS, 12 tests UI PASS, ruff propre, ci-verify OK.
+
+Compte rendu de l'auditeur : deux corrections avant scellement. (1) L'expérience 4 cherchait les
+départs par contenu, ce qui est faux sur un texte répété (même départ 4104 pour deux graines) : elle
+travaille désormais sur les positions. (2) Le guide disait « le quart de ta RAM » pour 1 462,6 Mio sur
+8 Gio : c'est environ 18 %, corrigé. Banc d'essai : les mesures de 1 à 2 ms ont été remplacées par des
+mesures d'au moins 1 s.

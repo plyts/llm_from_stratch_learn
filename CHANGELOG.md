@@ -1,5 +1,13 @@
 # Journal des modifications
 
+## [0.6.0] — 2026-12-09
+### Ajouté
+- S1-2 Données : `python/s1/s1_2_data.py` (tests d'abord, 61 tests) : fenêtre glissante par `unfold` sans copie, Dataset paresseux, DataLoader reproductible (graine), split train/val par position ; tenseur doré `golden/S1-2`.
+- Expériences et banc d'essai du DataLoader (`benchmarks/results/s1_2_dataloader.csv`).
+- Porte S1-2 (8 exercices) ; bloc S1-2 scellé avec la clé de S1-1 : guide, squelette, Anki (15 cartes), pack NotebookLM.
+### Corrigé
+- ERR-0011 : test de mélange faux avec `drop_last=True` (le test, pas le code) ; assertion conservée.
+
 ## [0.5.0] — 2026-12-09
 ### Ajouté
 - S1-1 Tokenisation : `python/s1/s1_1_bpe.py` (tests d'abord, 18 tests), BPE fait main, découpage GPT-2, GPT-2 reconstruit depuis les rangs et identique à tiktoken, tenseur doré `golden/S1-1`.

@@ -1,0 +1,430 @@
+{
+ "format": 1,
+ "porte": "S1-2",
+ "titre": "S1-2 Données : fenêtre glissante, Dataset, DataLoader, train/val",
+ "bloc_suivant": "S1-3",
+ "genere_le": "2026-12-09",
+ "exercices": [
+  {
+   "id": "E1",
+   "type": "code",
+   "etape": "Entrée et cible",
+   "titre": "sliding_windows",
+   "enonce": "Dans `exercises/S1-2/porte_s1_2.py`, écris `sliding_windows(ids, L, stride)` qui renvoie `(X, Y)` : toutes les fenêtres x de L tokens (départs 0, stride, 2·stride…) et leurs cibles y décalées d'un token. Listes ou tenseurs acceptés. La porte compare sur 3 cas.",
+   "donnees": {
+    "cas": [
+     {
+      "ids": [
+       1388,
+       13417,
+       4392,
+       38740,
+       39028,
+       19268,
+       27783,
+       31015,
+       33361,
+       28132,
+       13138,
+       37399,
+       24110,
+       408,
+       35418,
+       12016,
+       29621,
+       39856,
+       39267,
+       35218,
+       27120,
+       48182,
+       19975,
+       14372,
+       22854,
+       26858
+      ],
+      "L": 6,
+      "stride": 2
+     },
+     {
+      "ids": [
+       20594,
+       4590,
+       48821,
+       23100,
+       12647,
+       17459,
+       43739,
+       47771,
+       5216,
+       45281,
+       10952,
+       48697,
+       29882,
+       21657,
+       26145,
+       32550,
+       31012,
+       31463,
+       41682,
+       3091
+      ],
+      "L": 4,
+      "stride": 1
+     },
+     {
+      "ids": [
+       19944,
+       22419,
+       6411,
+       19184,
+       29724,
+       22614,
+       3681,
+       43031,
+       24874,
+       9758,
+       5046,
+       41792,
+       19622,
+       235,
+       21528,
+       47369,
+       12000,
+       24392,
+       47685,
+       45820,
+       17491
+      ],
+      "L": 5,
+      "stride": 5
+     }
+    ]
+   },
+   "indices": [
+    "Une paire (x, y) demande L + 1 tokens consécutifs.",
+    "y[t] = x[t + 1] ; la dernière cible est le token juste après x.",
+    "Pas de fenêtre incomplète : on s'arrête quand il ne reste plus L + 1 tokens."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "/AEt2/h6zykAmQMAS8N2bg==",
+    "nonce": "tp80JDsY4xwKZYMk",
+    "aad": "S1-2/E1",
+    "ct": "TVhfSu66mBaxFrYehGiQLtitLrxH/BjuZ0Hbxb3i7BbfMMwtDz0vyuScN+lgcbT49RfYqMoS4pW+KZtdaV38nQsKwNw="
+   }
+  },
+  {
+   "id": "E2",
+   "type": "calcul",
+   "etape": "Compter les fenêtres",
+   "titre": "Nombre de fenêtres",
+   "enonce": "Pour chaque cas [N, L, stride], nombre de paires (x, y). `E2 = [w1, w2, w3, w4]`.",
+   "donnees": {
+    "cas": [
+     [
+      1383,
+      8,
+      63
+     ],
+     [
+      787,
+      8,
+      77
+     ],
+     [
+      3632,
+      8,
+      28
+     ],
+     [
+      1666,
+      8,
+      35
+     ]
+    ]
+   },
+   "indices": [
+    "Le dernier départ possible est N - L - 1.",
+    "Départs : 0, s, 2s… jusqu'à N - L - 1 inclus.",
+    "Vérifie ta formule sur N = 10, L = 4, stride = 4 : 2 fenêtres."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "otlWagNwm2YQ5mHoIo0Nuw==",
+    "nonce": "LIRz8x9801ASIwxx",
+    "aad": "S1-2/E2",
+    "ct": "GK58BWKq9RiwIzlI4BUrfXh/blwcKMUWaQo2scqq95KWl9dZ1teQlRTbX64dBGOTloVf5E5nnb4jcHua3ODwWg1K4coEA8oj"
+   }
+  },
+  {
+   "id": "E3",
+   "type": "calcul",
+   "etape": "Dataset et DataLoader",
+   "titre": "Batches par époque",
+   "enonce": "Pour chaque cas, nombre de batches par époque et nombre de cibles (tokens de y) vues par époque. `E3 = [[batches, cibles], [batches, cibles], [batches, cibles]]`.",
+   "donnees": {
+    "cas": [
+     {
+      "n": 411,
+      "L": 16,
+      "stride": 8,
+      "B": 4,
+      "drop_last": true
+     },
+     {
+      "n": 2940,
+      "L": 64,
+      "stride": 64,
+      "B": 4,
+      "drop_last": false
+     },
+     {
+      "n": 2474,
+      "L": 32,
+      "stride": 16,
+      "B": 4,
+      "drop_last": false
+     }
+    ]
+   },
+   "indices": [
+    "Commence par le nombre de fenêtres W.",
+    "drop_last=True jette le dernier batch incomplet ; False le garde.",
+    "Chaque fenêtre utilisée apporte L cibles."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "rGlIUM9zy0POTLIwPZ9YxQ==",
+    "nonce": "4ueK5g7myAWqhfsY",
+    "aad": "S1-2/E3",
+    "ct": "49+Sx+MuggueIok7oK1YDO1nCd7WuntM90u+ilCbLm4vMXkIeGgPCqq05pqlBAEHKLsjr4y5J5vNphOhonKq2UGyDHgAG1ja"
+   }
+  },
+  {
+   "id": "E4",
+   "type": "calcul",
+   "etape": "Vue ou copie",
+   "titre": "Mémoire des fenêtres",
+   "enonce": "Identifiants en int64 (8 octets), stride = 1. Pour chaque cas [N, L] : mémoire de X et Y entièrement copiés, en Mio arrondis au-dessus. Puis la mémoire des N identifiants du premier cas, en Kio arrondis au-dessus. `E4 = [mio1, mio2, kio]`.",
+   "donnees": {
+    "cas": [
+     [
+      27000,
+      128
+     ],
+     [
+      150000,
+      1024
+     ]
+    ]
+   },
+   "indices": [
+    "Nombre de fenêtres avec stride 1 : N - L.",
+    "X et Y : 2 × W × L × 8 octets ; 1 Mio = 2**20 octets.",
+    "Une vue unfold ne coûte que les N identifiants : N × 8 octets."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "v+qgpFMVfGj5vpHDlZ/0Kw==",
+    "nonce": "SNsbeVvIZ6MafvT+",
+    "aad": "S1-2/E4",
+    "ct": "HGbjadhZPNlJRlZT6SF7HRNoiPYolZTe7d9qRhBgzGlS64ePJK4zVs7Itj38Pskn4VY8ZzUeUMMHpFvT"
+   }
+  },
+  {
+   "id": "E5",
+   "type": "bug",
+   "etape": "Déboguer un Dataset",
+   "titre": "FenetreDataset",
+   "enonce": "Ce Dataset contient exactement un bug. Copie-le dans `exercises/S1-2/porte_s1_2.py` et corrige-le (même nom). La porte compare `len(ds)` et toutes les paires sur 3 cas.\n\n```python\nclass FenetreDataset:\n    \"\"\"Fenêtres (x, y) de L tokens, départs 0, stride, 2 * stride…\"\"\"\n\n    def __init__(self, ids, L, stride):\n        self.ids = list(ids)\n        self.L = L\n        self.stride = stride\n\n    def __len__(self):\n        n = len(self.ids)\n        if n < self.L + 1:\n            return 0\n        return (n - self.L - 1) // self.stride + 1\n\n    def __getitem__(self, i):\n        start = i * self.stride\n        x = self.ids[start : start + self.L]\n        y = self.ids[start : start + self.L]\n        return x, y\n```",
+   "donnees": {
+    "code_bogue": "class FenetreDataset:\n    \"\"\"Fenêtres (x, y) de L tokens, départs 0, stride, 2 * stride…\"\"\"\n\n    def __init__(self, ids, L, stride):\n        self.ids = list(ids)\n        self.L = L\n        self.stride = stride\n\n    def __len__(self):\n        n = len(self.ids)\n        if n < self.L + 1:\n            return 0\n        return (n - self.L - 1) // self.stride + 1\n\n    def __getitem__(self, i):\n        start = i * self.stride\n        x = self.ids[start : start + self.L]\n        y = self.ids[start : start + self.L]\n        return x, y\n",
+    "cas": [
+     {
+      "ids": [
+       883,
+       54,
+       594,
+       172,
+       433,
+       267,
+       383,
+       679,
+       837,
+       397,
+       75,
+       724,
+       657,
+       626,
+       993,
+       27,
+       510,
+       754,
+       716,
+       5,
+       818,
+       552,
+       815,
+       263
+      ],
+      "L": 6,
+      "stride": 2
+     },
+     {
+      "ids": [
+       72,
+       987,
+       925,
+       500,
+       799,
+       843,
+       111,
+       387,
+       616,
+       856,
+       268,
+       673,
+       873,
+       737
+      ],
+      "L": 6,
+      "stride": 4
+     },
+     {
+      "ids": [
+       715,
+       158,
+       887,
+       710,
+       430,
+       443,
+       293,
+       807,
+       47,
+       846,
+       689,
+       522,
+       472,
+       509,
+       333,
+       750
+      ],
+      "L": 4,
+      "stride": 3
+     }
+    ]
+   },
+   "indices": [
+    "Teste à la main sur ids = list(range(10)), L = 4, stride = 2 : 3 fenêtres.",
+    "Regarde la dernière fenêtre : x et y ont-ils bien L éléments ?",
+    "y doit être décalé d'un token par rapport à x, et les départs espacés de stride."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "V3+aF5t6yhA5A7eMZgvz1g==",
+    "nonce": "6ILEfrRRTSAJiOWl",
+    "aad": "S1-2/E5",
+    "ct": "n1DYTcTth8IDLDSlX8GClW9Vb0O18fHBGr+xKzhhU8t6sfW3RVuFibvHrg1W1Dcx5Cnu2ymr+2hXkiYesKhE7k/Q3vrYuTSM"
+   }
+  },
+  {
+   "id": "E6",
+   "type": "ordre",
+   "etape": "Le pipeline sans fuite",
+   "titre": "Étapes du pipeline de données",
+   "enonce": "Remets dans l'ordre les étapes du pipeline. `E6 = \"<lettres>\"`.",
+   "donnees": {
+    "etapes": {
+     "A": "Regrouper les fenêtres en batches (B, L)",
+     "B": "Lire le texte brut",
+     "C": "Tokeniser tout le texte avec le tokenizer GPT-2",
+     "D": "Couper la suite d'identifiants en train et val par position",
+     "E": "Mélanger les fenêtres de train avec une graine fixée",
+     "F": "Découper chaque partie en fenêtres (x, y) de L tokens"
+    }
+   },
+   "indices": [
+    "On tokenise avant de découper quoi que ce soit.",
+    "La coupe train/val vient AVANT les fenêtres (expérience 5).",
+    "On mélange des fenêtres, puis on les regroupe."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "hRDI/N5sl7NkM1NfRHK95w==",
+    "nonce": "mVCNbO2uNa4/DM0G",
+    "aad": "S1-2/E6",
+    "ct": "otQD1ax80vLHIkurK0p7hZw09VY8v3Sla6+3tE1ZagZAjD8s5qcF3V8rqedgQW/8rxmrt3bMZSNJ4N3KhF6M8Vm6krhsEA=="
+   }
+  },
+  {
+   "id": "E7",
+   "type": "expliquer",
+   "etape": "Pourquoi le pas et la découpe comptent",
+   "titre": "Explication notée",
+   "enonce": "Explique au tuteur (10 à 20 lignes) : pourquoi y est x décalé d'un token et combien de prédictions une fenêtre apporte ; ce que change le stride (taille de l'époque, recouvrement, mesure de l'expérience 2) ; pourquoi on coupe train/val par position (mesure de l'expérience 5) ; vue contre copie (expérience 3). Grille /20 : exactitude 8, pourquoi 6, limites 4, clarté 2. Note ≥ 16 -> jeton `E7 = \"...\"`.",
+   "donnees": {
+    "sel_tuteur": "26b024f4d85b7953",
+    "note_min": 16
+   },
+   "indices": [
+    "Une fenêtre de L tokens donne L prédictions, une par position.",
+    "Stride 1 avec L = 256 : chaque token est vu environ 255 fois par époque.",
+    "Avec un découpage des fenêtres au hasard, 100 % des positions de val étaient vues en train."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "TAZWJhyE/FEb+Sf6xdR4wQ==",
+    "nonce": "1sbyC+ic+fKSXbkL",
+    "aad": "S1-2/E7",
+    "ct": "Cgw8DKtoWxqDRvCnJS5U91Twicek7AcWHyiwt35CFNsfaZYVVblb7izxYeNS/BdQ4Gt3ozm4cnDXR0+m1NXbShPR5gQ+2idgqkUs/2BIuPQQddN3ezAuUFDy1g=="
+   }
+  },
+  {
+   "id": "E8",
+   "type": "anki",
+   "etape": "Révision J+1",
+   "titre": "Cartes Anki J+1",
+   "enonce": "Au moins un jour après le début de S1-2, sans notes : `E8 = [r1, r2, r3, r4]`.",
+   "donnees": {
+    "cartes": [
+     "Nombre de fenêtres pour N = 10 tokens, L = 4, stride = 1 ?",
+     "Nombre de fenêtres pour N = 10 tokens, L = 4, stride = 4 ?",
+     "drop_last=True, 10 fenêtres, batch de 4 : combien de batches ?",
+     "Train/val : on coupe par « position » ou par « fenêtre » ?"
+    ],
+    "idx": [
+     1,
+     2,
+     6,
+     5
+    ]
+   },
+   "indices": [
+    "Révise companions/anki/S1-2.csv.",
+    "La réponse attendue est le début du dos de la carte, avant le tiret long.",
+    "Les nombres sans guillemets, les mots entre guillemets."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "K3uK+Zv8o9ReQnqxvvDU/w==",
+    "nonce": "9nD5y3Kq/OHJq/0h",
+    "aad": "S1-2/E8",
+    "ct": "TkxBHzR8Yz50ceDXyMOzFwNI8fIaKFe1lV8pGbGUmohUvrRkUTObFZT7+0BUnmvAl5tLLqENC3me1rftnz8EwKgvkyM="
+   }
+  }
+ ],
+ "cle": {
+  "kdf": "pbkdf2-sha256",
+  "iter": 200000,
+  "salt": "M4l203JCFAsP03DhlA1Fvg==",
+  "hash": "jf2VmcQDY+LjbG964j4uodmhkduNnLKOSn1BdWiAus8="
+ }
+}

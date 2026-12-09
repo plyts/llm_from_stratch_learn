@@ -51,8 +51,8 @@ window.PARCOURS = [
     "id": "S1-2",
     "titre": "Données : fenêtre glissante",
     "ouvert_par": "S1-1",
-    "produit": false,
-    "fichier": null
+    "produit": true,
+    "fichier": "S1-2.html"
    },
    {
     "id": "S1-3",
