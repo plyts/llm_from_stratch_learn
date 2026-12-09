@@ -50,6 +50,8 @@ jobs:
           uv run python porte.py test I-3 --fichier python/install/i3_micrograd.py
       - name: Données du guide à jour
         run: uv run python scripts/build_guides_data.py --check
+      - name: Carnet GPU distant à jour (S2-6)
+        run: uv run python python/s2/s2_6_distant.py carnet --check
       - name: Tenseurs dorés (sommes de contrôle + régénération identique)
         run: |
           uv run python golden/verify.py

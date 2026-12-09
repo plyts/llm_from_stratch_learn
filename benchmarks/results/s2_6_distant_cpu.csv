@@ -1,0 +1,7 @@
+date,machine,modele,mesure,valeur
+2026-12-09 22:09,Linux x86_64 cpu,s2_1_cpu,taille_mio,131.14
+2026-12-09 22:09,Linux x86_64 cpu,s2_1_cpu,sauvegarde_ms,203.93
+2026-12-09 22:09,Linux x86_64 cpu,s2_1_cpu,chargement_ms,82.15
+2026-12-09 22:09,Linux x86_64 cpu,s2_1_cpu,pas_ms,544.22
+2026-12-09 22:09,Linux x86_64 cpu,petit,pas_ms,48.36
+2026-12-09 22:09,Linux x86_64 cpu,petit,sauvegarde_ms,69.16

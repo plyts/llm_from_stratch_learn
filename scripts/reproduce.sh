@@ -36,6 +36,8 @@ uv run python python/s2/s2_3_memoire.py
 uv run python scripts/mutants_s2_3.py
 uv run python scripts/mutants_s2_4.py
 uv run python scripts/mutants_s2_5.py
+uv run python scripts/mutants_s2_6.py
+uv run python python/s2/s2_6_distant.py carnet --check
 uv run python scripts/build_guides_data.py --check
 echo "== 4c. Tenseurs dorés : régénération identique"
 uv run python golden/generate.py --check

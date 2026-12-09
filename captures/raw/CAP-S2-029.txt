@@ -1,0 +1,31 @@
+$ uv run python scripts/mutants_s2_6.py
+# date 2026-12-09 22:10 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+tué     GPU absent : repli muet sur le CPU               1 failed, 13 passed, 1 deselected in 2.23s
+        tué par : test_choix_du_device
+tué     moments d'AdamW comptés sur tous les paramètres  1 failed, 13 passed, 1 deselected in 2.22s
+        tué par : test_budget_memoire
+tué     Go au lieu de Gio                                1 failed, 13 passed, 1 deselected in 2.31s
+        tué par : test_budget_memoire
+tué     écriture directe, non atomique                   1 failed, 13 passed, 1 deselected in 2.40s
+        tué par : test_point_de_controle_ecriture_atomique
+tué     générateurs aléatoires non restaurés             2 failed, 12 passed, 1 deselected in 2.47s
+        tué par : test_point_de_controle_aller_retour, test_reprise_identique_bit_a_bit_avec_dropout
+tué     optimiseur non restauré                          4 failed, 10 passed, 1 deselected in 2.10s
+        tué par : test_point_de_controle_aller_retour, test_tenseur_dore_coupure_puis_reprise, test_reprise_identique_bit_a_bit_avec_dropout, test_arret_avant_la_fin_de_session
+tué     format du fichier non vérifié                    1 failed, 13 passed, 1 deselected in 1.98s
+        tué par : test_point_de_controle_format_inconnu
+tué     historique des pertes perdu à la reprise         4 failed, 10 passed, 1 deselected in 1.95s
+        tué par : test_tenseur_dore_coupure_puis_reprise, test_reprise_identique_bit_a_bit_avec_dropout, test_reprise_quand_tout_est_deja_fait, test_arret_avant_la_fin_de_session
+tué     aucun point de contrôle régulier                 3 failed, 11 passed, 1 deselected in 2.07s
+        tué par : test_tenseur_dore_coupure_puis_reprise, test_reprise_identique_bit_a_bit_avec_dropout, test_points_de_controle_reguliers
+tué     budget de temps ignoré                           1 failed, 13 passed, 1 deselected in 1.93s
+        tué par : test_arret_avant_la_fin_de_session
+tué     rien de sauvé à l'arrêt                          2 failed, 12 passed, 1 deselected in 2.04s
+        tué par : test_reprise_quand_tout_est_deja_fait, test_arret_avant_la_fin_de_session
+tué     carnet qui lance uv sync                         1 failed, 13 passed, 1 deselected in 2.14s
+        tué par : test_carnet_structure_et_contenu
+tué     scan : chemins Windows oubliés                   1 failed, 13 passed, 1 deselected in 2.54s
+        tué par : test_scan_des_secrets
+13/13 mutants tués
+
+# code de retour : 0

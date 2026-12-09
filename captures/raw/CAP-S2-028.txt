@@ -1,0 +1,80 @@
+$ uv run python python/s2/s2_6_experiences.py
+# date 2026-12-09 22:09 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+
+=== 1. Matériel ===
+{
+ "python": "3.12.13",
+ "torch": "2.15.0+cpu",
+ "platform": "Linux x86_64",
+ "cpu_count": 4,
+ "cuda": false,
+ "gpu": null,
+ "vram_gib": null,
+ "bf16": null
+}
+device choisi : cpu
+pick_device('cuda') sans GPU -> RuntimeError : CUDA demandé mais aucun GPU visible : active un accélérateur GPU dans le carnet, ou vérifie que PyTorch est bien une version CUDA (torch.version.cuda).
+
+=== 2. Budget mémoire de l'entraînement (float32, AdamW) pour 6 Gio ===
+poids 4 o/param ; gradients 4 o et moments d'AdamW 8 o par paramètre ENTRAÎNABLE
+activations NON comptées : la marge doit les contenir (et le contexte CUDA)
+cas                                   paramètres  entraînables total Gio marge Gio  tient ?
+S2-1 préréglage cpu, complet          11,453,760    11,453,760      0.17      5.83  oui
+S2-1 préréglage gpu, complet          30,044,544    30,044,544      0.45      5.55  oui
+S2-4 classification, 1 bloc(s)       124,441,346     7,090,946      0.54      5.46  oui
+S2-4 classification, 12 bloc(s)      124,441,346    85,057,538      1.41      4.59  oui
+S2-5 GPT-2 124M, complet             124,439,808   124,439,808      1.85      4.15  oui
+GPT-2 medium 355M, complet           354,823,168   354,823,168      5.29      0.71  oui
+GPT-2 large 774M, complet            774,030,080   774,030,080     11.53     -5.53  NON
+
+=== 3. Pic mémoire mesuré d'un pas d'entraînement (GPT-2 124M, poids aléatoires) ===
+NON MESURÉ ici : pas de GPU. Lance ce script avec --device cuda (RTX 3050 ou
+carnet distant) : le tableau donne le pic réel, activations comprises.
+
+=== 4. Un vrai point de contrôle (modèle du préréglage cpu de S2-1) ===
+paramètres : 11,453,760 | clés du state_dict : 53
+lm_head.weight dans le state_dict, même mémoire que wte.weight : True
+estimation poids + 2 moments (12 o/param) : 137,445,120 octets
+fichier réel : 137,513,373 octets (131.1 Mio)
+les gradients ne sont pas sauvés : zero_grad(set_to_none=True) les recalcule
+sauvegarde : 203.9 ms | chargement : 82.2 ms (médianes sur 5)
+un pas d'entraînement de ce modèle : 544.2 ms (médiane sur 5)
+GPT-2 124M : 124,439,808 × 12 o = 1,493,277,696 octets (1.39 Gio), CALCULÉ, non écrit sur disque
+
+=== 5. Coupure au pas 28, reprise : identique bit à bit ? ===
+petit GPT : C=64, 2 blocs, T=32, dropout 0.1, B=4 ; 40 pas ; point de contrôle tous les 10 pas
+[complete] coupure simulée au pas 28 ; fichier sur disque : pas 20
+[sans_rng] coupure simulée au pas 28 ; fichier sur disque : pas 20
+[sans_opt] coupure simulée au pas 28 ; fichier sur disque : pas 20
+
+variante                 reprise  perte pas 21  perte pas 40 1er pas ≠ max |Δpoids|  bit à bit ?
+référence                      -      9.078777      7.777983         -     0.00e+00  -
+témoin (sans coupure)          0      9.078777      7.777983         -     0.00e+00  oui
+reprise complète              20      9.078777      7.777983         -     0.00e+00  oui
+sans les générateurs          20      9.078096      7.775024        21     2.61e-02  NON
+sans l'optimiseur             20      9.078777      7.950291        22     2.57e-02  NON
+pas refaits après la coupure : 7 (du pas 21 au pas 27)
+
+=== 6. Fin de session : budget de temps réel, puis reprise ===
+session 1 : 31 pas en 1.5 s, arrêt = 'temps'
+session 2 : reprise au pas 31, 21 pas de plus, arrêt = 'temps'
+même nombre de pas d'une traite : identique bit à bit ? oui
+
+=== 7. Coût des points de contrôle (petit GPT) ===
+un pas : 48.36 ms | une sauvegarde : 69.16 ms (médianes)
+fichier : 38.0 Mio
+surcoût = sauvegarde / (k × pas), calculé à partir des deux médianes :
+  petit GPT k=  1 : 143.0 % | k= 10 :  14.3 % | k= 50 :   2.9 % | k=100 :   1.4 %
+  S2-1 cpu  k=  1 :  37.5 % | k= 10 :   3.7 % | k= 50 :   0.7 % | k=100 :   0.4 %
+
+=== 8. Carnet distant et scan des secrets ===
+cellules : 13 (9 de code, 4 texte)
+notebooks/S2_gpu_distant.ipynb à jour : oui
+alertes dans le carnet : 0
+faux jeton de démonstration -> [(2, 'github')] (la valeur n'est jamais rendue)
+captures/raw : 79 fichiers, 1 alerte(s)
+  CAP-I-001.txt:4: chemin_prive
+
+écrit : benchmarks/results/s2_6_distant_cpu.csv
+
+# code de retour : 0

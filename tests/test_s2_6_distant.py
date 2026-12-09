@@ -103,6 +103,10 @@ def test_budget_memoire():
     assert small["total"] == 7_000_000 and small["fits"] is True  # 0,01 Gio = 10 737 418 octets
     assert c.memory_budget(1_000_000, vram_gib=0.01)["fits"] is False  # 16 000 000 > 10 737 418
     assert c.memory_budget(500_000, vram_gib=0.01)["fits"] is True  # 8 000 000 octets
+    # Gio et non Go : 65 M paramètres = 1 040 000 000 octets, plus que 10⁹ mais moins que 2³⁰
+    edge = c.memory_budget(65_000_000, vram_gib=1.0)
+    assert edge["total"] == 1_040_000_000 and edge["fits"] is True
+    assert edge["total_gib"] == pytest.approx(1_040_000_000 / 2**30)
 
 
 # ------------------------------------------------------------------ 4.3 point de contrôle
