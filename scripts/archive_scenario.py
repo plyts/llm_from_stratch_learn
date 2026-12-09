@@ -3,7 +3,7 @@
     uv run python scripts/archive_scenario.py install   ->  build/archives/scenario-install-<commit>.zip
 
 Contenu : guides publics, blocs scellés et portes du scénario, captures (toutes : instantané du dépôt
-à la fin du scénario), compagnons publics, code,
+à la fin du scénario), compagnons publics et glossaire, publications rédigées (FR/EN), code,
 tests, journal, rapport, et un MANIFEST.txt (SHA-256 de chaque fichier). Aucune clé en clair : les
 blocs restent chiffrés, l'archive n'apporte rien de plus que le dépôt.
 """
@@ -37,6 +37,8 @@ COMMUN = [
     "tests/",
     "guides/",
     "secours/README.md",
+    "publications/",
+    "companions/glossaire/",
     ".github/",
 ]
 

@@ -1,0 +1,36 @@
+$ rm -rf build/rejeu && git clone -q --branch claude/clever-einstein-yrhe35 https://github.com/plyts/llm_from_stratch_learn build/rejeu && cd build/rejeu && git log -1 --format='commit %h' && bash scripts/reproduce.sh 2>&1 | grep -E '^==|passed|failed|PASS,|ERROR|VERDICT|régénération|vérifié|All checks|already formatted|test result|Error|error:'
+# date 2026-12-09 12:48 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.10GHz, 4 vCPU, 15.7 Gio RAM)
+commit 65d3bd8
+== 1. Environnement Python figé (uv.lock)
+== 2. Vérification de l'environnement
+=== check_env.py — rapport d'environnement ===
+== 3. Lint
+All checks passed!
+106 files already formatted
+== 4. Tests Python (CPU)
+232 passed, 1 deselected in 44.94s
+== 4b. Page blanche sur la référence
+18 passed in 1.21s
+21 passed in 2.84s
+17 passed in 9.73s
+18 passed in 2.10s
+61 passed in 1.49s
+12 passed in 1.38s
+13 passed in 1.31s
+13 passed in 1.59s
+17 passed, 1 deselected in 2.98s
+== 4c. Tenseurs dorés : régénération identique
+régénération : OK (écart max 0.000e+00 ; entrées identiques bit à bit)
+== 5. Tenseurs dorés : sommes de contrôle
+8 fichier(s) vérifié(s), 0 problème(s)
+== 6. Portes : ouverture avec les solutions de référence
+VERDICT OK
+== 7. Rust
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+== 8. Interface (guides publics + scellés déchiffrés en mémoire)
+12 PASS, 0 ERROR
+== REPRODUCTION OK
+
+# code de retour : 0

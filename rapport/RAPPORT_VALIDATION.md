@@ -238,3 +238,24 @@ garde que les faits mesurés et dit que la cause n'a pas été étudiée. (2) Co
 entraînait avec un dropout de 0,1 » retiré : non vérifié. (3) L'init 1/sqrt(2L) est présentée comme
 lecture du papier (N = nombre de couches résiduelles, pris égal à 2L). (4) Mémoire d'entraînement
 avec Adam : calculée, pas mesurée, et dite comme telle.
+
+## Livraison 10 — Examen S1 et fin du scénario S1 (2026-12-09)
+
+| Exigence | Statut de preuve | Preuve / écart |
+|---|---|---|
+| Porte d'examen S1, bloc scellé par la clé S1-6 | EXÉCUTÉ ET VÉRIFIÉ | ci-verify : S1-6 bloc_suivant=OK ; CAP-LOCK-S1-EXAM ; 30 générations déterministes (pire 0,08 s) ; `gpt_forward` fonctionnel de référence = classe de S1-6 sur 30 tirages sur 30 |
+| Copie de secours du scénario S1 | EXÉCUTÉ ET VÉRIFIÉ | CAP-SECOURS-S1 : dossier temporaire, phrase factice ; mauvaise clé et phrases différentes refusées, clé absente du fichier chiffré, lecture masquée, journal sans secret |
+| Rejeu sur clone neuf | EXÉCUTÉ ET VÉRIFIÉ | CAP-TEST-S1 (commit 65d3bd8) : 232 tests PASS, page blanche I-1 à S1-6 sur la référence, tenseurs dorés identiques, portes OK, Rust OK, 12 tests UI PASS, REPRODUCTION OK |
+| Archive ZIP du scénario | EXÉCUTÉ ET VÉRIFIÉ | `scripts/archive_scenario.py s1` : fichiers suivis par git uniquement + MANIFEST SHA-256 ; contrôlé : aucun fichier de `build/`, `progress/`, réponses ou copie de secours ; 7 blocs S1 présents, chiffrés |
+| Publications FR/EN | PROPOSÉ | `publications/*/02_s1_*` : chiffres tirés de CAP-S1-002, 005, 008, 011, 014, 017 ; fils ≤ 280 caractères (check_publications OK) ; publication par l'élève seulement |
+| Épreuves de l'élève (pages blanches, Anki J+1/J+7/J+30, oral, récitation) | PROPOSÉ | à réaliser par l'élève (Phase B) |
+
+Compte rendu QA : 232 tests pytest PASS (1 test GPU désélectionné), 12 tests UI PASS (12 pages),
+ruff propre, ci-verify OK. Chacun des 5 bugs de `fenetres` change la sortie sur au moins un tirage ;
+la génération retire les cas jusqu'à ce que le bug tiré soit visible (le bug `<=` n'apparaît que si
+n − L est un multiple du stride).
+
+Compte rendu de l'auditeur : publications relues chiffre par chiffre contre les captures ; deux
+précisions apportées avant commit (phrase exacte de l'expérience et « à l'ordre près » dans le message 4
+des fils). Les vitesses citées sont celles du CPU de l'IA et le disent. L'archive ne contenait pas les
+publications : corrigé dans le script.
