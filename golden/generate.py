@@ -110,7 +110,21 @@ def gen_s1_2() -> dict[str, bytes]:
     }
 
 
-GENERATORS = {"I-2": gen_i2, "S1-1": gen_s1_1, "S1-2": gen_s1_2}
+def gen_s1_3() -> dict[str, bytes]:
+    """Sortie calculée par une double boucle explicite (ligne de wte + ligne de wpe)."""
+    g = torch.Generator().manual_seed(1303)
+    V, ctx, d, B, T = 37, 9, 8, 3, 7
+    wte = torch.randn(V, d, generator=g) * 0.02
+    wpe = torch.randn(ctx, d, generator=g) * 0.02
+    idx = torch.randint(0, V, (B, T), generator=g)
+    out = torch.empty(B, T, d)
+    for b in range(B):
+        for t in range(T):
+            out[b, t] = wte[int(idx[b, t])] + wpe[t]
+    return {"S1-3/embeddings.safetensors": save({"wte": wte, "wpe": wpe, "idx": idx, "out": out})}
+
+
+GENERATORS = {"I-2": gen_i2, "S1-1": gen_s1_1, "S1-2": gen_s1_2, "S1-3": gen_s1_3}
 
 
 def build() -> dict[str, bytes]:
@@ -122,7 +136,20 @@ def build() -> dict[str, bytes]:
 
 # Entrées tirées d'un générateur à graine : identiques bit à bit partout.
 # Sorties calculées (matmul, exp…) : le dernier bit peut dépendre du CPU (chemins SIMD) -> tolérance.
-INPUT_KEYS = {"x", "W", "b", "dy", "logits", "targets", "texte_utf8", "ids", "params"}
+INPUT_KEYS = {
+    "x",
+    "W",
+    "b",
+    "dy",
+    "logits",
+    "targets",
+    "texte_utf8",
+    "ids",
+    "params",
+    "wte",
+    "wpe",
+    "idx",
+}
 REGEN_TOL = 1e-6
 
 
