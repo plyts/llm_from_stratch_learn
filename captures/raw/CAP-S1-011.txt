@@ -1,0 +1,39 @@
+$ uv run python python/s1/s1_4_experiences.py --bench
+# date 2026-12-09 11:56 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.10GHz, 4 vCPU, 15.7 Gio RAM)
+
+## 1. Une tête à la main : poids d'attention causaux (hd = 8)
+              ' Le'  ' chat'     ' d'    'ort'   ' sur'    ' le'
+     ' Le'    1.000    0.000    0.000    0.000    0.000    0.000
+   ' chat'    0.567    0.433    0.000    0.000    0.000    0.000
+      ' d'    0.246    0.727    0.027    0.000    0.000    0.000
+     'ort'    0.315    0.233    0.323    0.129    0.000    0.000
+    ' sur'    0.127    0.294    0.196    0.213    0.170    0.000
+     ' le'    0.320    0.063    0.333    0.040    0.075    0.168
+  sommes des lignes : [1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+
+## 2. Pourquoi diviser par sqrt(hd) : écart-type des scores et poids maximal moyen (T = 16)
+  hd =  16 : écart-type brut   4.01, mis à l'échelle 1.00 ; poids max moyen brut 0.687, mis à l'échelle 0.244
+  hd =  64 : écart-type brut   8.02, mis à l'échelle 1.00 ; poids max moyen brut 0.845, mis à l'échelle 0.246
+  hd = 256 : écart-type brut  16.00, mis à l'échelle 1.00 ; poids max moyen brut 0.921, mis à l'échelle 0.246
+
+## 3. Le masque causal : changer le futur change-t-il le passé ? (positions 0 à 4 sur 8)
+  causal = False : écart max sur le passé = 1.720e+00
+  causal = True  : écart max sur le passé = 0.000e+00
+
+## 4. Écrit à la main contre F.scaled_dot_product_attention (B = 4, h = 12, T = 1024, hd = 64)
+  écart max = 5.960e-07
+  à la main :    242.8 ms ; matrice des poids (B, h, T, T) float32 = 192.0 Mio
+  F.sdpa    :     39.1 ms
+
+## 5. Paramètres de l'attention de GPT-2 124M (C = 768)
+  par bloc : 2,362,368 = 4 x 768² + 4 x 768 ; 12 blocs : 28,348,416
+  part de 124,439,808 (total par la formule de S1-3) : 22.8%
+
+## 6. Banc d'essai : CausalSelfAttention de GPT-2 (C = 768, h = 12, B = 1, CPU, float32)
+  T =  128 :     2.90 ms par passe ->    44,186 tokens/s ; poids d'attention 0.8 Mio
+  T =  256 :     4.64 ms par passe ->    55,232 tokens/s ; poids d'attention 3.0 Mio
+  T =  512 :    19.47 ms par passe ->    26,297 tokens/s ; poids d'attention 12.0 Mio
+  T = 1024 :    92.36 ms par passe ->    11,087 tokens/s ; poids d'attention 48.0 Mio
+  écrit : benchmarks/results/s1_4_attention.csv
+
+# code de retour : 0

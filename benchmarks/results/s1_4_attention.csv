@@ -1,0 +1,5 @@
+date,machine,B,T,ms_par_passe,tokens_par_s,poids_mio
+2026-12-09 11:56,"IA cloud Linux CPU 4 vCPU, Python 3.12.13",1,128,2.90,44186,0.8
+2026-12-09 11:56,"IA cloud Linux CPU 4 vCPU, Python 3.12.13",1,256,4.64,55232,3.0
+2026-12-09 11:56,"IA cloud Linux CPU 4 vCPU, Python 3.12.13",1,512,19.47,26297,12.0
+2026-12-09 11:56,"IA cloud Linux CPU 4 vCPU, Python 3.12.13",1,1024,92.36,11087,48.0

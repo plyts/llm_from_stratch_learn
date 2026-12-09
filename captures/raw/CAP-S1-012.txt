@@ -1,0 +1,6 @@
+$ uv run pytest tests/test_s1_4_attention.py -q 2>&1 | tail -3
+# date 2026-12-09 11:56 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.10GHz, 4 vCPU, 15.7 Gio RAM)
+.............                                                            [100%]
+13 passed in 1.26s
+
+# code de retour : 0
