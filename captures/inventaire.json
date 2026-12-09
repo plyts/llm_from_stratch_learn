@@ -516,6 +516,30 @@
   "origine": "IA"
  },
  {
+  "id": "CAP-S2-006",
+  "fichiers": [
+   "raw/CAP-S2-006.txt",
+   "CAP-S2-006.png"
+  ],
+  "date": "2026-12-09 13:21",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.10GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "uv run python python/s2/s2_2_experiences.py --bench",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
+  "id": "CAP-S2-007",
+  "fichiers": [
+   "raw/CAP-S2-007.txt",
+   "CAP-S2-007.png"
+  ],
+  "date": "2026-12-09 13:21",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.10GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "uv run pytest tests/test_s2_2_decoding.py -q 2>&1 | tail -3",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
   "id": "CAP-SECOURS-I",
   "fichiers": [
    "raw/CAP-SECOURS-I.txt",

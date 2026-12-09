@@ -1,0 +1,9 @@
+date,machine,mesure,B,V,ms
+2026-12-09 13:21,"IA cloud Linux CPU 4 vCPU, Python 3.12.13",glouton,1,50257,0.074
+2026-12-09 13:21,"IA cloud Linux CPU 4 vCPU, Python 3.12.13",top_k_40,1,50257,1.643
+2026-12-09 13:21,"IA cloud Linux CPU 4 vCPU, Python 3.12.13",top_p_0.9,1,50257,5.331
+2026-12-09 13:21,"IA cloud Linux CPU 4 vCPU, Python 3.12.13",forward_modele_s2_1,1,50257,20.682
+2026-12-09 13:21,"IA cloud Linux CPU 4 vCPU, Python 3.12.13",glouton,8,50257,0.251
+2026-12-09 13:21,"IA cloud Linux CPU 4 vCPU, Python 3.12.13",top_k_40,8,50257,12.249
+2026-12-09 13:21,"IA cloud Linux CPU 4 vCPU, Python 3.12.13",top_p_0.9,8,50257,19.318
+2026-12-09 13:21,"IA cloud Linux CPU 4 vCPU, Python 3.12.13",forward_modele_s2_1,8,50257,112.425

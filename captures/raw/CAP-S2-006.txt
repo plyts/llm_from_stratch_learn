@@ -1,0 +1,54 @@
+$ uv run python python/s2/s2_2_experiences.py --bench
+# date 2026-12-09 13:21 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.10GHz, 4 vCPU, 15.7 Gio RAM)
+modèle S2-1 rechargé : pas 630, 11,453,760 paramètres
+
+## 1. Distribution du token suivant après « def forward(self, x): » (T = 1)
+   0.9302     198  '\n'
+   0.0300     628  '\n\n'
+   0.0195     220  ' '
+   0.0024      13  '.'
+   0.0019      25  ':'
+   0.0017      11  ','
+   0.0012     796  ' ='
+   0.0012    2599  '):'
+  T = 0.5 : entropie 0.012 nats | p(max) 0.9985 | noyau p = 0,9 : 1 tokens
+  T = 1.0 : entropie 0.417 nats | p(max) 0.9302 | noyau p = 0,9 : 1 tokens
+  T = 1.5 : entropie 3.001 nats | p(max) 0.5949 | noyau p = 0,9 : 294 tokens
+  T = 2.0 : entropie 7.198 nats | p(max) 0.1841 | noyau p = 0,9 : 19383 tokens
+
+## 2. Taille du noyau (top-p = 0,9, T = 1) sur 1 024 positions de validation
+  min 1 | 10 % 3 | médiane 227 | 90 % 912 | max 31800
+  positions où le noyau tient en 1 token : 7.0%
+  un top-k fixe garderait le même nombre de tokens partout
+
+## 3. Mêmes débuts, quatre réglages (60 tokens, graine 0)
+  [glouton] "La perte d'entraînement.\n\n\n## 2.\n\n\n\n\n## Livraîn## 2CAP-2 124M (3)\n\n\n\n\n\n\n\n## 1e-2 124M : ERRIFIÉCUTÉCUTÉRIFIÉCUT"
+  [T=0,7 top-k=40] "La perte d'entraînement avec les mêmes de la clé par la main.\n\n\n\n\n\n## 3\n\n\n\n\n|---| Expérireurériences | EXÉRIFIÉ ET VÉ ET VÉ ET VÉ | EXÉ | EXÉ"
+  [T=1,0 top-p=0,9] 'La perte d\'entraînement a le position.avec de les "publicationsait en E402\nsur le sortie preuve / "\n `promptée (posiences.grad),`ropy/to_scabordre de wôtres aux 11 tests (« model` (sorturs'
+  [T=1,5 sans filtre] 'La perte d\'entraînement a le positionWave�representedapes "tree derivative bipartisan thegd Innov� et éP Linux preEC regulatesPlus earned ` canLM a82. MTVdyage qui`ines spike Sanskrit97au l boxer`.\nNaturalô cheesyir auxED/8 sets as246. Prbyn points'
+  [glouton] 'def forward(self, x):\n                                                           '
+  [T=0,7 top-k=40] 'def forward(self, x):\n                                                           '
+  [T=1,0 top-p=0,9] 'def forward(self, x):\n                                                           '
+  [T=1,5 sans filtre] 'def forward(self, x):\n\n  tr Inherave�representedapes "tree derivative bipartisan thegd Innov27 > éP W preepublicPlus earned ` canLM a82. MTVdy in a`ines spike Sanskrit pubGradESSION carefully`.\nNatural its cheesyInstant aux 11 parents (yi as246. Prbyn tom'
+
+## 4. Répétition : part des 4-grammes déjà vus (5 suites de 100 tokens par réglage)
+  glouton            : répétition moyenne 0.464 | suites distinctes 1/5
+  T=0,7 top-k=40     : répétition moyenne 0.082 | suites distinctes 5/5
+  T=1,0 top-p=0,9    : répétition moyenne 0.037 | suites distinctes 5/5
+  T=1,5 sans filtre  : répétition moyenne 0.000 | suites distinctes 5/5
+
+## 5. Reproductibilité
+  graine 42 deux fois : identiques = True | graine 43 : identique = False
+
+## 6. Banc d'essai : coût du choix du token contre un forward (CPU, float32)
+  glouton    B = 1 :   0.074 ms par pas
+  top_k_40   B = 1 :   1.643 ms par pas
+  top_p_0.9  B = 1 :   5.331 ms par pas
+  forward    B = 1 :  20.682 ms (T = 128, modèle S2-1)
+  glouton    B = 8 :   0.251 ms par pas
+  top_k_40   B = 8 :  12.249 ms par pas
+  top_p_0.9  B = 8 :  19.318 ms par pas
+  forward    B = 8 : 112.425 ms (T = 128, modèle S2-1)
+  écrit : benchmarks/results/s2_2_decoding.csv
+
+# code de retour : 0
