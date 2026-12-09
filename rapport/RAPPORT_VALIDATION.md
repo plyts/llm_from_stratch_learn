@@ -375,3 +375,32 @@ au lieu de 0,11 Gio, qui comptait deux fois les poids ; présentée comme une es
 messages d'exemple sont écrits pour l'occasion. (7) Un lien (article GPT-1) retiré du pack : hôte
 inaccessible depuis l'environnement de l'IA, donc non vérifié ; le DOI de l'article du jeu est relevé sur
 la page UCI.
+
+## Livraison 15 — S2-5 Fine-tuning d'instructions (2026-12-09)
+
+| Exigence | Statut de preuve | Preuve / écart |
+|---|---|---|
+| Tests d'abord, état rouge capturé | EXÉCUTÉ ET VÉRIFIÉ | commit d72d735 ; CAP-S2-020 (module absent : erreur de collection) |
+| Format, lots masqués, ignore_index, évaluation, entraînement, génération, mesure | EXÉCUTÉ ET VÉRIFIÉ | CAP-S2-021 : 14 tests PASS, 1 test GPU désélectionné ; tenseur doré (1e-5) avec gradient exactement nul aux positions ignorées ; égalité avec `F.cross_entropy(ignore_index)` de PyTorch (1e-6) ; lots construits à la main ; tokens GPT-2 réels du format |
+| Tests de mutation | EXÉCUTÉ ET VÉRIFIÉ | CAP-S2-023 : 15 mutants sur 15 tués ; le script affiche les tests qui tuent chaque mutant (contrôle demandé par ERR-0019) : aucun test n'échoue pour tous |
+| Fine-tuning d'instructions de GPT-2 124M | EXÉCUTÉ ET VÉRIFIÉ | CAP-S2-022 : base 0,000 ; masqué 0,425 (68/160) ; sans masque 0,344 (55/160) ; perte val (réponse seule) 4,2372 → 0,7230 (masqué) et 0,9047 (sans masque) ; « first » 0,00 ; reformulations 0,00 et 0,15 ; 271 s pour 3 époques sur le CPU de l'IA. Taux et nombre d'époques choisis sur la validation lors d'un essai préalable non capturé ; le test n'a servi qu'une fois. Une seule graine par variante : l'écart masqué / sans masque n'est pas présenté comme établi |
+| Banc d'essai en CSV | EXÉCUTÉ ET VÉRIFIÉ | pas complet de 8 exemples 836,8 ms (345 tokens/s) ; génération gloutonne sans cache 20,0 tokens/s (CPU de l'IA) |
+| Fine-tuning sur GPU | NON TESTÉ | pas de GPU chez l'IA ; `test_instructions_sur_gpu` marqué `gpu` ; commande `--device cuda` donnée à l'élève ; mémoire présentée comme une estimation non mesurée (environ 1,85 Gio sans les activations) |
+| Porte S2-5, bloc scellé par la clé S2-4 | EXÉCUTÉ ET VÉRIFIÉ | ci-verify : S2-4 bloc_suivant=OK, S2-5 fragments=OK, aucun secret en clair ; CAP-LOCK-S2-5 ; 30 tirages sur 30 : réponses recalculées par le module, 5 bugs de perte, 4 d'évaluation et 5 de génération détectés, variantes correctes (PyTorch, poids 0/1, tenseurs et softmax) acceptées ; pire génération 22,9 s (mesurée pendant un entraînement concurrent) |
+| Guide HTML | EXÉCUTÉ ET VÉRIFIÉ | 12 tests UI PASS (17 pages) ; contraste min 4,86:1 (clair) et 6,41:1 (sombre) sur S2-5 ; CAP-UI-S2-5-* dans le bloc |
+| Page blanche, explication, Anki, récitation | PROPOSÉ | à réaliser par l'élève (Phase B) ; squelette : 13 échecs sans erreur de collection (le test du jeu donné passe) ; référence via la commande de la page blanche : 14 PASS |
+
+Compte rendu QA : 327 tests pytest PASS (5 désélectionnés : tests GPU), 12 tests UI PASS, ruff propre,
+ci-verify OK, tenseurs dorés vérifiés et régénérés à l'identique, captures du bloc identiques à
+`captures/`. Avant le commit « tests d'abord », deux attentes fausses de mon brouillon de tests ont été
+corrigées (recadrage au contexte : [8, 8] et non [0, 0] ; prompt de 6 mots et non 4) : aucune n'a été
+commitée.
+
+Compte rendu de l'auditeur : (1) trois liens (documentation PyTorch, deux articles arXiv) n'ont pas pu être
+ouverts depuis l'environnement de l'IA : non cités ; la valeur par défaut d'`ignore_index` est lue dans le
+PyTorch installé (CAP-S2-025). (2) « Le cache viendra plus tard » retiré : non prévu au programme.
+(3) « C'est la variété des consignes qui apprend à généraliser » remplacé par ce que montrent nos mesures
+(consigne « first », reformulations). (4) L'explication des échecs sur spell et add est présentée comme une
+hypothèse non vérifiée. (5) parity à 0,60 sur 20 exemples est présenté comme à peine au-dessus du hasard.
+(6) ERR-0020 : capture des expériences refaite pour remettre les sections dans l'ordre ; seuls les temps
+changent, le guide cite la seconde exécution.

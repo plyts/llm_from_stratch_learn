@@ -1,0 +1,35 @@
+$ uv run python scripts/mutants_s2_5.py
+# date 2026-12-09 21:48 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+tué     réponse encodée sans l'espace                    2 failed, 12 passed, 1 deselected in 5.34s
+        tué par : test_encode_example, test_tokens_gpt2_du_format
+tué     ligne Input gardée quand l'entrée est vide       1 failed, 13 passed, 1 deselected in 4.76s
+        tué par : test_format_prompt
+tué     une cible de prompt de trop masquée              3 failed, 11 passed, 1 deselected in 4.44s
+        tué par : test_collate_masque_le_prompt_et_le_remplissage, test_entrainement_apprend_la_consigne, test_gpt2_un_pas_sur_le_jeu_synthetique
+tué     fin de texte de la réponse masquée               3 failed, 11 passed, 1 deselected in 4.78s
+        tué par : test_collate_masque_le_prompt_et_le_remplissage, test_entrainement_apprend_la_consigne, test_gpt2_un_pas_sur_le_jeu_synthetique
+tué     remplissage de y par pad_id                      2 failed, 12 passed, 1 deselected in 4.74s
+        tué par : test_collate_masque_le_prompt_et_le_remplissage, test_gpt2_un_pas_sur_le_jeu_synthetique
+tué     troncature qui garde la fin                      1 failed, 13 passed, 1 deselected in 4.79s
+        tué par : test_collate_masque_le_prompt_et_le_remplissage
+tué     moyenne sur les B·T positions                    3 failed, 11 passed, 1 deselected in 4.87s
+        tué par : test_cross_entropy_ignore_index_egale_pytorch, test_tenseur_dore_perte_et_gradient, test_evaluate_loss_moyenne_par_token
+tué     ignore_index codé en dur à -100                  1 failed, 13 passed, 1 deselected in 4.31s
+        tué par : test_cross_entropy_ignore_index_egale_pytorch
+tué     cibles ignorées remplacées par le token 0        3 failed, 11 passed, 1 deselected in 4.09s
+        tué par : test_cross_entropy_ignore_index_egale_pytorch, test_tenseur_dore_perte_et_gradient, test_evaluate_loss_moyenne_par_token
+tué     évaluation : moyenne des moyennes de lots        1 failed, 13 passed, 1 deselected in 5.49s
+        tué par : test_evaluate_loss_moyenne_par_token
+tué     évaluation : mode d'origine perdu                1 failed, 13 passed, 1 deselected in 4.74s
+        tué par : test_evaluate_loss_moyenne_par_token
+tué     gradients jamais remis à zéro                    1 failed, 13 passed, 1 deselected in 4.72s
+        tué par : test_entrainement_apprend_la_consigne
+tué     fin de texte renvoyée avec la réponse            2 failed, 12 passed, 1 deselected in 5.36s
+        tué par : test_entrainement_apprend_la_consigne, test_generate_ids_s_arrete_a_la_fin_de_texte
+tué     pas de recadrage au contexte                     1 failed, 13 passed, 1 deselected in 4.34s
+        tué par : test_generate_ids_recadre_au_contexte
+tué     correspondance insensible à la casse             1 failed, 13 passed, 1 deselected in 4.54s
+        tué par : test_exact_match
+15/15 mutants tués
+
+# code de retour : 0

@@ -1,0 +1,6 @@
+$ uv run pytest tests/test_s2_5_instructions.py -q 2>&1 | tail -3
+# date 2026-12-09 20:57 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+..............                                                           [100%]
+14 passed, 1 deselected in 14.66s
+
+# code de retour : 0

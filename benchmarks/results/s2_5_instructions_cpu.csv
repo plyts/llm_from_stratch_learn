@@ -1,0 +1,4 @@
+date,machine,mesure,B,valeur
+2026-12-09 21:42,Linux x86_64 cpu,pas_ms,8,836.8
+2026-12-09 21:42,Linux x86_64 cpu,tokens_par_s_entrainement,8,345.1
+2026-12-09 21:42,Linux x86_64 cpu,tokens_par_s_generation,1,20.0

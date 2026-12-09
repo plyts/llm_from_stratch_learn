@@ -1,5 +1,14 @@
 # Journal des modifications
 
+## [0.16.0] — 2026-12-09
+### Ajouté
+- S2-5 Fine-tuning d'instructions : `python/s2/s2_5_instructions.py` (tests d'abord : 14 tests dont 1 sur GPT-2 124M ; 1 test GPU marqué, exclu de la CI) : format « Instruction / Input / Response » (ligne Input absente sans entrée), encodage avec frontière `n_prompt` et fin de texte 50256, lots décalés d'un token avec prompt et remplissage masqués à -100 (première fin de texte gardée), entropie croisée avec `ignore_index` (moyenne sur les cibles gardées, gradient nul ailleurs, erreur si tout est ignoré), perte d'évaluation pondérée par token, entraînement AdamW, génération gloutonne arrêtée à la fin de texte et bornée au contexte, correspondance exacte ; tenseur doré `golden/S2-5` (perte et gradient calculés avec `math`).
+- `python/s2/s2_5_taches.py` : jeu d'instructions synthétique (8 consignes à réponse calculable, 720 / 80 / 160 exemples, 1 consigne tenue à l'écart), écrit pour le dépôt.
+- Expériences sur CPU (CAP-S2-022) : GPT-2 de base 0,000 de correspondance exacte ; affiné 3 époques avec masque 0,425 ; sans masque 0,344 ; consigne jamais vue 0,00 (le modèle répond le dernier mot) ; consignes reformulées 0,00 et 0,15 ; banc `benchmarks/results/s2_5_instructions_cpu.csv`. `scripts/mutants_s2_5.py` : 15 mutants, tous tués, avec le nom des tests qui les tuent (CAP-S2-023). Tokens réels d'un exemple et lot masqué (CAP-S2-024) ; défaut d'`ignore_index` lu dans le PyTorch installé (CAP-S2-025).
+- Porte S2-5 (8 exercices, dont `ignore_index` à ajouter à `cross_entropy`) ; bloc S2-5 scellé avec la clé de S2-4 ; sa clé ouvrira S2-6.
+### Corrigé
+- ERR-0020 : sections des expériences S2-5 imprimées hors ordre dans la première exécution de CAP-S2-022 ; renumérotées, capture refaite (mêmes mesures).
+
 ## [0.15.0] — 2026-12-09
 ### Ajouté
 - S2-4 Fine-tuning de classification : `python/s2/s2_4_classify.py` (tests d'abord : 16 tests, puis un 17e après ERR-0019 ; 1 test GPU marqué, exclu de la CI) : lecture du jeu SMS, dédoublonnage avant découpe (conflits retirés), découpe stratifiée, équilibrage, lots complétés à droite, tête de classification (K, C) + biais, gel des premiers blocs, logits au dernier token réel, matrice de confusion, précision, rappel, F1, entraînement AdamW, prédiction ; tenseur doré `golden/S2-4` (logits de classe calculés à la main, séquence par séquence, sans remplissage).

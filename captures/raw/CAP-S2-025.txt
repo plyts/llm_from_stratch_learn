@@ -1,0 +1,7 @@
+$ uv run python -c "import inspect, torch; print('torch', torch.__version__); print(inspect.signature(torch.nn.functional.cross_entropy)); print('CrossEntropyLoss().ignore_index =', torch.nn.CrossEntropyLoss().ignore_index)"
+# date 2026-12-09 20:58 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+torch 2.15.0+cpu
+(input: torch.Tensor, target: torch.Tensor, weight: torch.Tensor | None = None, size_average: bool | None = None, ignore_index: int = -100, reduce: bool | None = None, reduction: str = 'mean', label_smoothing: float = 0.0) -> torch.Tensor
+CrossEntropyLoss().ignore_index = -100
+
+# code de retour : 0

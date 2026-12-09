@@ -1,0 +1,10 @@
+$ uv run python -c "import sys; sys.path.insert(0, 'python'); import tiktoken; from s2.s2_5_instructions import encode_example, collate; t = tiktoken.get_encoding('gpt2'); ids, n = encode_example(t.encode, 'Add the two numbers.', '3 and 4', '7'); print('ids', ids); print('n_prompt', n, '| longueur', len(ids)); print([t.decode([i]) for i in ids]); x, y = collate([(ids, n)]); print('x', x.tolist()); print('y', y.tolist()); print('cibles gardées', int((y != -100).sum()), 'sur', y.numel())"
+# date 2026-12-09 20:57 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+ids [6310, 2762, 25, 3060, 262, 734, 3146, 13, 198, 20560, 25, 513, 290, 604, 198, 31077, 25, 767, 50256]
+n_prompt 17 | longueur 19
+['Inst', 'ruction', ':', ' Add', ' the', ' two', ' numbers', '.', '\n', 'Input', ':', ' 3', ' and', ' 4', '\n', 'Response', ':', ' 7', '<|endoftext|>']
+x [[6310, 2762, 25, 3060, 262, 734, 3146, 13, 198, 20560, 25, 513, 290, 604, 198, 31077, 25, 767]]
+y [[-100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, 767, 50256]]
+cibles gardées 2 sur 18
+
+# code de retour : 0

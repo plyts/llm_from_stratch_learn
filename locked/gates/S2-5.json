@@ -1,0 +1,489 @@
+{
+ "format": 1,
+ "porte": "S2-5",
+ "titre": "S2-5 Fine-tuning d'instructions : GPT-2 apprend à suivre une consigne",
+ "bloc_suivant": "S2-6",
+ "genere_le": "2026-12-09",
+ "exercices": [
+  {
+   "id": "E1",
+   "type": "calcul",
+   "etape": "Le format et la frontière du prompt",
+   "titre": "Compter les tokens d'un exemple",
+   "enonce": "Pour chaque exemple (instruction, input, response), construis le texte comme `encode_example` : le prompt « Instruction: …\\nInput: …\\nResponse: » (sans la ligne Input quand input est vide), puis « ␣réponse », puis le token de fin de texte 50256. Avec le tokeniseur GPT-2 (tiktoken), donne pour chaque exemple le nombre de tokens du prompt et la longueur totale. `E1 = [n_prompt_A, longueur_A, n_prompt_B, longueur_B]`.",
+   "donnees": {
+    "exemples": [
+     {
+      "instruction": "How many words are in the sentence?",
+      "input": "grass rain forest",
+      "response": "3"
+     },
+     {
+      "instruction": "Write the word cat backwards.",
+      "input": "",
+      "response": "tac"
+     }
+    ]
+   },
+   "indices": [
+    "tiktoken.get_encoding('gpt2').encode(texte) donne la liste des ids.",
+    "La réponse s'encode avec l'espace qui la précède : ' ' + response.",
+    "La longueur totale compte aussi le token de fin de texte."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "tgqX/mEE04JlBA25A3ok0g==",
+    "nonce": "xNRR8z7kCAMfyzv/",
+    "aad": "S2-5/E1",
+    "ct": "2fnS0U6MqS2sDfkrlwP4vqZHIP+nD4PhZGx2P2+tQb68Xscx/E2TeaLr4tApz7Sv+Fwe7SP/pnxxjb0II0D9lnejjBQixkPTxPFqMZBQ6XOSToFpUofAlQ=="
+   }
+  },
+  {
+   "id": "E2",
+   "type": "calcul",
+   "etape": "Les lots : décalage, masque, remplissage",
+   "titre": "Construire un lot masqué",
+   "enonce": "Trois exemples (ids, n_prompt) qui finissent par la fin de texte 50256. Construis le lot comme `collate(mask_prompt=True)` : T = (plus long exemple − 1), borné par max_len ; x = ids[:-1] tronqué puis complété par pad_id ; y = ids[1:] tronqué puis complété par -100 ; les n_prompt − 1 premières cibles de y valent -100. `E2 = [x, y]` (deux listes de lignes).",
+   "donnees": {
+    "exemples": [
+     {
+      "ids": [
+       4,
+       12,
+       7,
+       30,
+       16,
+       50256
+      ],
+      "n_prompt": 4
+     },
+     {
+      "ids": [
+       16,
+       30,
+       18,
+       24,
+       10,
+       50256
+      ],
+      "n_prompt": 4
+     },
+     {
+      "ids": [
+       18,
+       12,
+       11,
+       11,
+       18,
+       1,
+       11,
+       50256
+      ],
+      "n_prompt": 4
+     }
+    ],
+    "pad_id": 50256,
+    "max_len": 6
+   },
+   "indices": [
+    "y[t] est le token qui suit x[:t+1] : c'est un token du prompt tant que t + 1 < n_prompt.",
+    "La première fin de texte de chaque exemple reste une cible : elle apprend à s'arrêter.",
+    "On tronque en gardant le DÉBUT ; le remplissage de y vaut -100, pas pad_id."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "6Z2lAugbBtIUdzXa54kkSA==",
+    "nonce": "Klon6weg7ntswNaH",
+    "aad": "S2-5/E2",
+    "ct": "073+w/KQP7Tmker1jPRhuiu4J5Iqr1bWzBx4V+iGtA9tpTQXFpYJ9c2z6bkKQjzcqhbj0LEROw83/avIFq8PiVluHleRfOzZaBgfHt37jcfSiuX42xOqMSB1DOo="
+   }
+  },
+  {
+   "id": "E3",
+   "type": "code",
+   "etape": "L'entropie croisée avec ignore_index",
+   "titre": "Ajouter ignore_index à cross_entropy",
+   "enonce": "Dans `exercises/S2-5/porte_s2_5.py`, écris `cross_entropy(logits, targets, ignore_index=-100)` : logits (B, T, V), targets (B, T) -> moyenne de -log p(cible) sur les seules positions où targets != ignore_index (ValueError s'il n'y en a aucune). La porte l'appelle avec ignore_index = -1, rétropropage et compare la perte et la norme |gradient|₁ de chaque position ; puis elle l'appelle sans ignore_index sur des cibles marquées -100.",
+   "donnees": {
+    "seed": 360606,
+    "B": 2,
+    "T": 3,
+    "V": 6,
+    "cibles": [
+     [
+      -100,
+      3,
+      1
+     ],
+     [
+      5,
+      1,
+      -100
+     ]
+    ]
+   },
+   "indices": [
+    "Aplatis : (B·T, V) et (B·T,), puis un masque booléen keep = targets != ignore_index.",
+    "La moyenne divise par le nombre de positions gardées, pas par B·T.",
+    "Une position ignorée ne doit recevoir aucun gradient : retire-la avant le calcul."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "aiDiGnlZ7IoCehtCVdxRpg==",
+    "nonce": "j4OuTO0SyuPrCspG",
+    "aad": "S2-5/E3",
+    "ct": "RXWDcUuVzJbbkqWvA865Y+KByrCmy1j7cZkkdou6qGc9GNcVzNXkpbc6qA30Uibg+C6iwQBxA4aQNbwFtjJwWVHKh/RzfHVlojOsmoeSJAZpQUazwLYTR3c="
+   }
+  },
+  {
+   "id": "E4",
+   "type": "bug",
+   "etape": "La perte d'évaluation par token",
+   "titre": "evaluate_loss bogue",
+   "enonce": "Cette fonction mesure la perte moyenne par cible gardée sur plusieurs lots et doit rendre au modèle son mode d'origine ; elle contient exactement un bug. Copie-la dans `exercises/S2-5/porte_s2_5.py` (même nom ; `import torch`) et corrige-la. La porte l'appelle sur un mini-GPT caché, mis en mode entraînement, avec deux lots de tailles différentes, puis compare la perte et le mode du modèle après l'appel.\n\n```python\ndef evaluate_loss(model, batches):\n    was_training = model.training\n    model.eval()\n    total, n = 0.0, 0\n    with torch.no_grad():\n        for x, y in batches:\n            k = int((y != -100).sum())\n            logits = model(x)\n            loss = torch.nn.functional.cross_entropy(\n                logits.flatten(0, 1), y.flatten().clamp(min=0)\n            )\n            total += loss.item() * k\n            n += k\n    model.train(was_training)\n    return total / n\n```",
+   "donnees": {
+    "code_bogue": "def evaluate_loss(model, batches):\n    was_training = model.training\n    model.eval()\n    total, n = 0.0, 0\n    with torch.no_grad():\n        for x, y in batches:\n            k = int((y != -100).sum())\n            logits = model(x)\n            loss = torch.nn.functional.cross_entropy(\n                logits.flatten(0, 1), y.flatten().clamp(min=0)\n            )\n            total += loss.item() * k\n            n += k\n    model.train(was_training)\n    return total / n\n",
+    "seed": 171366,
+    "lots": [
+     {
+      "x": [
+       [
+        2,
+        7,
+        4,
+        1,
+        2,
+        6,
+        7,
+        2
+       ]
+      ],
+      "y": [
+       [
+        -100,
+        3,
+        0,
+        5,
+        6,
+        8,
+        0,
+        3
+       ]
+      ]
+     },
+     {
+      "x": [
+       [
+        6,
+        5,
+        3,
+        9,
+        9,
+        8,
+        5,
+        10
+       ],
+       [
+        9,
+        6,
+        5,
+        5,
+        4,
+        10,
+        7,
+        9
+       ],
+       [
+        7,
+        10,
+        8,
+        5,
+        1,
+        0,
+        2,
+        6
+       ]
+      ],
+      "y": [
+       [
+        -100,
+        1,
+        10,
+        2,
+        4,
+        3,
+        4,
+        -100
+       ],
+       [
+        -100,
+        -100,
+        -100,
+        7,
+        7,
+        4,
+        8,
+        -100
+       ],
+       [
+        -100,
+        3,
+        10,
+        3,
+        9,
+        5,
+        6,
+        -100
+       ]
+      ]
+     }
+    ]
+   },
+   "indices": [
+    "Deux lots de 3 et de 30 cibles ne pèsent pas pareil dans la moyenne.",
+    "Seules les cibles différentes de -100 comptent, dans la perte comme dans le poids.",
+    "Après l'appel, le modèle doit être dans le mode où on l'a trouvé."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "8FxhiHtj63NpamtKR6R6mg==",
+    "nonce": "IkGU54bvgfnmYM+b",
+    "aad": "S2-5/E4",
+    "ct": "Y+XzG/xxmH3lA7SrNxpvyhGr0AjVkmSumA1tVP3NzWAyFpfZMufngCw2/jWQBtxR2+dd+hTiQ72yoB5yrzdfwHCRGGCRBtLu7CCCVdBoSlRKKDI="
+   }
+  },
+  {
+   "id": "E5",
+   "type": "code",
+   "etape": "Générer jusqu'à la fin de texte",
+   "titre": "generate_ids",
+   "enonce": "Dans `exercises/S2-5/porte_s2_5.py`, écris `generate_ids(model, prompt_ids, max_new_tokens, eos)` : décodage glouton (argmax du dernier logit), au plus max_new_tokens tokens, arrêt dès que le modèle choisit eos (non renvoyé), et le modèle ne voit jamais plus que model.cfg.context_length tokens (les derniers). Renvoie la liste des nouveaux ids. La porte l'appelle sur un mini-GPT caché (V = 11, contexte 8) avec deux prompts, dont un plus long que le contexte.",
+   "donnees": {
+    "seed": 993312,
+    "prompt_A": [
+     3,
+     7
+    ],
+    "prompt_B": [
+     7,
+     5,
+     3,
+     5,
+     6,
+     4,
+     9,
+     4,
+     6,
+     2
+    ],
+    "max_new": 5,
+    "eos": 0
+   },
+   "indices": [
+    "model(torch.tensor([ids])) donne (1, T, V) ; seul le dernier logit compte.",
+    "Teste eos AVANT d'ajouter le token : il ne fait pas partie de la réponse.",
+    "ids[-ctx:] garde les ctx derniers tokens."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "g21cn7oNcUah4YtWSRP1Kw==",
+    "nonce": "5/dWS7XwGepCTNvF",
+    "aad": "S2-5/E5",
+    "ct": "bmn+58ecGbh1ZrandVe1rrtm5YVPmqxN5BCr9ObdrEwRTWRZfgzgSUM3gzbcJK5TjQggF2FgN57qRell/XVFDQXd7GHPerWqHRv4OV8TFIQwnhUmZ5+1Fjr71IkxwA=="
+   }
+  },
+  {
+   "id": "E6",
+   "type": "calcul",
+   "etape": "Mesurer : correspondance exacte",
+   "titre": "Compter les réponses justes",
+   "enonce": "Des sorties de modèle et les réponses attendues, pour trois consignes. Une sortie est juste si elle égale la réponse après retrait des espaces en bordure (la casse et la ponctuation comptent). Donne le nombre de justes par consigne, dans l'ordre de `taches`, puis floor(1000 · taux global). `E6 = [j1, j2, j3, taux_global]`.",
+   "donnees": {
+    "taches": [
+     "upper",
+     "count",
+     "parity"
+    ],
+    "sorties": [
+     {
+      "tache": "parity",
+      "sortie": "o",
+      "attendu": "odd"
+     },
+     {
+      "tache": "upper",
+      "sortie": "LAMP PARK TOWER WALL BENCH BREAD ISLAND",
+      "attendu": "LAMP PARK TOWER WALL BENCH BREAD ISLAND"
+     },
+     {
+      "tache": "count",
+      "sortie": "4",
+      "attendu": "4"
+     },
+     {
+      "tache": "count",
+      "sortie": "8 8",
+      "attendu": "8"
+     },
+     {
+      "tache": "parity",
+      "sortie": "  odd \n",
+      "attendu": "odd"
+     },
+     {
+      "tache": "count",
+      "sortie": "7",
+      "attendu": "7"
+     },
+     {
+      "tache": "parity",
+      "sortie": "  odd \n",
+      "attendu": "odd"
+     },
+     {
+      "tache": "upper",
+      "sortie": "DANCE QUIET FORK ROOF KITCHEN TABLE",
+      "attendu": "DANCE QUIET FORK ROOF KITCHEN TABLE"
+     },
+     {
+      "tache": "upper",
+      "sortie": "coat hat lamp bridge letter",
+      "attendu": "COAT HAT LAMP BRIDGE LETTER"
+     },
+     {
+      "tache": "count",
+      "sortie": "  7 \n",
+      "attendu": "7"
+     },
+     {
+      "tache": "count",
+      "sortie": "8",
+      "attendu": "8"
+     },
+     {
+      "tache": "parity",
+      "sortie": "EVEN",
+      "attendu": "even"
+     },
+     {
+      "tache": "parity",
+      "sortie": "even even",
+      "attendu": "even"
+     },
+     {
+      "tache": "count",
+      "sortie": "5",
+      "attendu": "5"
+     },
+     {
+      "tache": "parity",
+      "sortie": "EVEN",
+      "attendu": "even"
+     },
+     {
+      "tache": "count",
+      "sortie": "6",
+      "attendu": "6"
+     },
+     {
+      "tache": "count",
+      "sortie": "5",
+      "attendu": "5"
+     },
+     {
+      "tache": "upper",
+      "sortie": "POCKET GAME HAT CANDLE KEY PARK",
+      "attendu": "POCKET GAME HAT CANDLE KEY PARK"
+     },
+     {
+      "tache": "upper",
+      "sortie": "cloud bird shirt knife tower market",
+      "attendu": "CLOUD BIRD SHIRT KNIFE TOWER MARKET"
+     }
+    ]
+   },
+   "indices": [
+    "str.strip() retire espaces et retours à la ligne aux deux bouts, rien d'autre.",
+    "« HELLO » et « hello » sont deux réponses différentes.",
+    "Une sortie qui contient la réponse puis autre chose est fausse."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "BnROH/Undij7PZRjR0Fx4Q==",
+    "nonce": "bRWnp4t0vNelzG+H",
+    "aad": "S2-5/E6",
+    "ct": "W2SZHdNFqzeT1GqA9TkBg85NY7gsX7CuW8KfX2mE2HTUA1fv2h34IUrcnkFiBIIFC/kVjltpiz0/swbdp1XrB2u8Iz54vEPJ1mM4rrMU2w=="
+   }
+  },
+  {
+   "id": "E7",
+   "type": "expliquer",
+   "etape": "Résultats et limites",
+   "titre": "Explication notée",
+   "enonce": "Explique au tuteur (10 à 20 lignes), chiffres de CAP-S2-022 à l'appui : ce que fait GPT-2 de base devant une consigne, pourquoi on masque le prompt et ce que change l'ablation sans masque, pourquoi la première fin de texte reste une cible, quelles consignes sont apprises et lesquelles résistent (et une hypothèse sur la cause, liée aux tokens), ce qui se passe sur la consigne jamais vue et sur une consigne reformulée, et pourquoi la correspondance exacte est une mesure sévère. Grille /20 : exactitude 8, pourquoi 6, limites 4, clarté 2. Note ≥ 16 -> jeton `E7 = \"...\"`.",
+   "donnees": {
+    "sel_tuteur": "035b684f92cbdaa0",
+    "note_min": 16
+   },
+   "indices": [
+    "CAP-S2-022, section 2 : GPT-2 de base, consigne par consigne.",
+    "Sections 3 et 5 : le fine-tuning masqué puis sans masque, consigne « first » comprise.",
+    "Section 4 : les consignes reformulées ; section 6 : le bilan."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "DwRl2C0z40BxQrDFkI+Z6w==",
+    "nonce": "qjLBCW9p0rD/3sm6",
+    "aad": "S2-5/E7",
+    "ct": "EKHtc6UgJclcViVNpjiz9w5iXTaLxsJXJNsbd4EkhlxHaHbwJAEzjjtxXIyAN7wjy4ZSmpL7vq+ck7LvyC5AmC89EMXHjnrC9Q=="
+   }
+  },
+  {
+   "id": "E8",
+   "type": "anki",
+   "etape": "Révision J+1",
+   "titre": "Cartes Anki J+1",
+   "enonce": "Au moins un jour après le début de S2-5, sans notes : `E8 = [r1, r2, r3, r4]`.",
+   "donnees": {
+    "cartes": [
+     "Id du token de fin de texte de GPT-2 ?",
+     "Valeur par défaut de ignore_index dans PyTorch ?",
+     "Consignes vues à l'entraînement dans notre jeu ?",
+     "Tokens GPT-2 d'un exemple d'entraînement, médiane ?"
+    ],
+    "idx": [
+     1,
+     0,
+     3,
+     5
+    ]
+   },
+   "indices": [
+    "Révise companions/anki/S2-5.csv.",
+    "La réponse attendue est le début du dos de la carte, avant le tiret long.",
+    "Les nombres sans guillemets ni espaces, les mots entre guillemets."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "wBHsKJOmz/oC7BAWQn+g5Q==",
+    "nonce": "1tHy+2HNGVcVJX1A",
+    "aad": "S2-5/E8",
+    "ct": "oSVWSWD+DM8J/7VGnMWuDcIKX3XYwme5tn47LIteroTfY0Wj7tZKpZ1rd8v7SvN/VWDzovs5Q6Vfp0uuufjxvg=="
+   }
+  }
+ ],
+ "cle": {
+  "kdf": "pbkdf2-sha256",
+  "iter": 200000,
+  "salt": "uX8Y78o/ByiyaOOoaiLtZA==",
+  "hash": "vMTCoauwJqExPzB9FpJBPuATYuwAIDut2Ox+R0TvbuM="
+ }
+}

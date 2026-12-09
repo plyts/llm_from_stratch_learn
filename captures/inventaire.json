@@ -276,6 +276,18 @@
   "origine": "IA"
  },
  {
+  "id": "CAP-LOCK-S2-5",
+  "fichiers": [
+   "raw/CAP-LOCK-S2-5.txt",
+   "CAP-LOCK-S2-5.png"
+  ],
+  "date": "2026-12-09 21:48",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "PORTE_MASQUER=1 uv run python scripts/demo_porte_reference.py S2-5",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
   "id": "CAP-S1-001",
   "fichiers": [
    "raw/CAP-S1-001.txt",
@@ -728,6 +740,66 @@
   "date": "2026-12-09 20:42",
   "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
   "commande": "uv run pytest tests/test_s2_5_instructions.py -q 2>&1 | tail -4",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
+  "id": "CAP-S2-021",
+  "fichiers": [
+   "raw/CAP-S2-021.txt",
+   "CAP-S2-021.png"
+  ],
+  "date": "2026-12-09 20:57",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "uv run pytest tests/test_s2_5_instructions.py -q 2>&1 | tail -3",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
+  "id": "CAP-S2-022",
+  "fichiers": [
+   "raw/CAP-S2-022.txt",
+   "CAP-S2-022.png"
+  ],
+  "date": "2026-12-09 21:42",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "uv run python python/s2/s2_5_experiences.py",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
+  "id": "CAP-S2-023",
+  "fichiers": [
+   "raw/CAP-S2-023.txt",
+   "CAP-S2-023.png"
+  ],
+  "date": "2026-12-09 21:48",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "uv run python scripts/mutants_s2_5.py",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
+  "id": "CAP-S2-024",
+  "fichiers": [
+   "raw/CAP-S2-024.txt",
+   "CAP-S2-024.png"
+  ],
+  "date": "2026-12-09 20:57",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "uv run python -c \"import sys; sys.path.insert(0, 'python'); import tiktoken; from s2.s2_5_instructions import encode_example, collate; t = tiktoken.get_encoding('gpt2'); ids, n = encode_example(t.encode, 'Add the two numbers.', '3 and 4', '7'); print('ids', ids); print('n_prompt', n, '| longueur', len(ids)); print([t.decode([i]) for i in ids]); x, y = collate([(ids, n)]); print('x', x.tolist()); print('y', y.tolist()); print('cibles gardées', int((y != -100).sum()), 'sur', y.numel())\"",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
+  "id": "CAP-S2-025",
+  "fichiers": [
+   "raw/CAP-S2-025.txt",
+   "CAP-S2-025.png"
+  ],
+  "date": "2026-12-09 20:58",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "uv run python -c \"import inspect, torch; print('torch', torch.__version__); print(inspect.signature(torch.nn.functional.cross_entropy)); print('CrossEntropyLoss().ignore_index =', torch.nn.CrossEntropyLoss().ignore_index)\"",
   "statut": "EXÉCUTÉ ET VÉRIFIÉ",
   "origine": "IA"
  },

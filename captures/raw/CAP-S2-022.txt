@@ -1,0 +1,87 @@
+$ uv run python python/s2/s2_5_experiences.py
+# date 2026-12-09 21:42 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+
+=== 1. Le jeu synthétique ===
+{'train': 720, 'val': 80, 'test': 160, 'held_out': 20}
+  [reverse] 'Reverse the order of the words.' | 'happy small window village train city hat' -> 'hat city train village window small happy'
+  [spell] 'Spell the word with dashes between the letters.' | 'knife' -> 'k-n-i-f-e'
+  [count] 'How many words are in the sentence?' | 'happy corner shirt teacher apple street tower' -> '7'
+  [parity] 'Is the number even or odd?' | '755' -> 'odd'
+  [upper] 'Write the sentence in uppercase.' | 'coat plate stone morning garden cup sugar orange' -> 'COAT PLATE STONE MORNING GARDEN CUP SUGAR ORANGE'
+  [add] 'Add the two numbers.' | '11 and 12' -> '23'
+  [sort] 'Sort the numbers from smallest to largest.' | '45, 55, 35, 45, 51' -> '35, 45, 45, 51, 55'
+  [last] 'Give the last word of the sentence.' | 'yellow pencil small shirt park castle simple' -> 'simple'
+tokens par exemple : médiane 26.0, max 47 | prompt : médiane 21.0 | réponse + fin : médiane 3.0, max 22
+max_new_tokens à la génération : 22 (plus longue réponse + 1)
+lots d'entraînement, masque du prompt oui : 4054 cibles gardées sur 25304 positions (16.0%)
+lots d'entraînement, masque du prompt non : 18389 cibles gardées sur 25304 positions (72.7%)
+
+=== 2. GPT-2 de base, sans fine-tuning ===
+perte val (réponse seule) : 4.2372
+exact : upper 0.00 | reverse 0.00 | count 0.00 | sort 0.00 | last 0.00 | spell 0.00 | add 0.00 | parity 0.00 | global 0.00
+exact sur la 1re ligne : upper 0.00 | reverse 0.00 | count 0.00 | sort 0.00 | last 0.00 | spell 0.00 | add 0.00 | parity 0.00 | global 0.00
+  [upper] entrée 'shirt yard candle' | attendu 'SHIRT YARD CANDLE' | sortie 'The sentence is not in the correct order.\nThe sentence is not in the c'
+  [reverse] entrée 'friend pencil simple yellow' | attendu 'yellow simple pencil friend' | sortie 'Input: friend pencil simple yellow\nInput: friend pencil simple yellow\n'
+  [count] entrée 'farm train morning song island table' | attendu '6' | sortie 'The following is a list of the words in the sentence.\nThe following is'
+consigne jamais vue (first), 1re ligne : 0.00
+
+=== 3. Fine-tuning complet, prompt masqué (-100) ===
+époque  1 | perte train 1.4593 | perte val 1.0678
+époque  2 | perte train 0.7741 | perte val 0.9057
+époque  3 | perte train 0.5235 | perte val 0.7230
+90 lots de 8 par époque, 3 époques, 124,439,808 paramètres entraînés, 271 s
+test, exact : upper 0.60 | reverse 0.20 | count 0.45 | sort 0.60 | last 0.90 | spell 0.05 | add 0.00 | parity 0.60 | global 0.42
+  [upper] entrée 'shirt yard candle' | attendu 'SHIRT YARD CANDLE' | sortie 'SHIRT YARD CANDLE'
+  [reverse] entrée 'friend pencil simple yellow' | attendu 'yellow simple pencil friend' | sortie 'yellow simple pencil friend'
+  [count] entrée 'farm train morning song island table' | attendu '6' | sortie '8'
+  [sort] entrée '34, 3, 88' | attendu '3, 34, 88' | sortie '3, 34, 88'
+  [last] entrée 'bird plate path mountain river egg milk green' | attendu 'green' | sortie 'milk green'
+  [spell] entrée 'wind' | attendu 'w-i-n-d' | sortie 'w-i-n-d-o-n'
+  [add] entrée '32 and 43' | attendu '75' | sortie '56'
+  [parity] entrée '159' | attendu 'odd' | sortie 'odd'
+consigne jamais vue (first) : 0.00
+  [first] entrée 'market lake key' | attendu 'market' | sortie 'key'
+  first | 'market lake key' -> 'key'
+  first | 'happy rice bird salt mirror stone stone' -> 'stone'
+  first | 'friend shirt cat house fence tree' -> 'tree'
+  first | 'farm kitchen light door corner train grass roof' -> 'roof'
+  first | 'cake lamp village boat cloud' -> 'cloud'
+
+=== 4. Consignes reformulées (mêmes entrées que le test) ===
+upper : 'Rewrite this text using only capital letters.' -> exact 0.00 (consigne d'origine : 0.60)
+  [upper] entrée 'shirt yard candle' | attendu 'SHIRT YARD CANDLE' | sortie 'candle yard shirt'
+last : 'Which word comes at the end?' -> exact 0.15 (consigne d'origine : 0.90)
+  [last] entrée 'bird plate path mountain river egg milk green' | attendu 'green' | sortie 'green egg milk road mountain road bird'
+
+=== 5. Fine-tuning complet, SANS masque : le prompt compte dans la perte ===
+époque  1 | perte train 1.3935 | perte val 0.9056
+époque  2 | perte train 1.0078 | perte val 0.8357
+époque  3 | perte train 0.9330 | perte val 0.9047
+90 lots de 8 par époque, 3 époques, 124,439,808 paramètres entraînés, 272 s
+test, exact : upper 0.60 | reverse 0.40 | count 0.05 | sort 0.30 | last 0.90 | spell 0.00 | add 0.00 | parity 0.50 | global 0.34
+  [upper] entrée 'shirt yard candle' | attendu 'SHIRT YARD CANDLE' | sortie 'SHIRT YARD CANDLE'
+  [reverse] entrée 'friend pencil simple yellow' | attendu 'yellow simple pencil friend' | sortie 'yellow pencil simple friend'
+  [count] entrée 'farm train morning song island table' | attendu '6' | sortie '8'
+  [sort] entrée '34, 3, 88' | attendu '3, 34, 88' | sortie '3, 34, 88, 83'
+  [last] entrée 'bird plate path mountain river egg milk green' | attendu 'green' | sortie 'green'
+  [spell] entrée 'wind' | attendu 'w-i-n-d' | sortie 'w-i-n-d-e-r'
+  [add] entrée '32 and 43' | attendu '75' | sortie '44'
+  [parity] entrée '159' | attendu 'odd' | sortie 'odd'
+consigne jamais vue (first) : 0.00
+  [first] entrée 'market lake key' | attendu 'market' | sortie 'key lake market'
+  first | 'market lake key' -> 'key lake market'
+  first | 'happy rice bird salt mirror stone stone' -> 'stone'
+  first | 'friend shirt cat house fence tree' -> 'tree'
+  first | 'farm kitchen light door corner train grass roof' -> 'roof'
+  first | 'cake lamp village boat cloud' -> 'cloud'
+
+=== 6. Bilan masque contre sans masque (test, correspondance exacte) ===
+masque       : global 0.425 | consigne jamais vue 0.00
+sans_masque  : global 0.344 | consigne jamais vue 0.00
+
+=== 7. Banc ===
+pas d'entraînement complet, lots de 8 : 836.8 ms (345 tokens/s)
+génération gloutonne sans cache : 20.0 tokens/s (40 consignes du test)
+écrit : benchmarks/results/s2_5_instructions_cpu.csv
+
+# code de retour : 0
