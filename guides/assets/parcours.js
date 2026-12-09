@@ -44,8 +44,8 @@ window.PARCOURS = [
     "id": "S1-1",
     "titre": "Tokenisation (BPE fait main)",
     "ouvert_par": "I-EXAM",
-    "produit": false,
-    "fichier": null
+    "produit": true,
+    "fichier": "S1-1.html"
    },
    {
     "id": "S1-2",

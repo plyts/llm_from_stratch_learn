@@ -1,5 +1,11 @@
 # Journal des modifications
 
+## [0.5.0] — 2026-12-09
+### Ajouté
+- S1-1 Tokenisation : `python/s1/s1_1_bpe.py` (tests d'abord, 18 tests), BPE fait main, découpage GPT-2, GPT-2 reconstruit depuis les rangs et identique à tiktoken, tenseur doré `golden/S1-1`.
+- Expériences et banc d'essai tokens/s et mémoire (`benchmarks/results/s1_1_tokenizer.csv`).
+- Porte S1-1 (8 exercices) ; bloc S1-1 scellé avec la clé de l'examen Installation : guide, squelette de page blanche, Anki (15 cartes), pack NotebookLM.
+
 ## [0.4.1] — 2026-12-09
 ### Ajouté
 - Fin du scénario Installation : rejeu complet sur clone neuf (CAP-TEST-INSTALL), `scripts/archive_scenario.py`, publications FR/EN (fil X + article) et leur contrôle (`scripts/check_publications.py`).

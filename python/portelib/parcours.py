@@ -90,7 +90,13 @@ SCENARIOS = [
 ]
 
 # Modules dont le guide existe (mis à jour à chaque livraison).
-PRODUITS = {"I-1": "I-1.html", "I-2": "I-2.html", "I-3": "I-3.html", "I-EXAM": "I-EXAM.html"}
+PRODUITS = {
+    "I-1": "I-1.html",
+    "I-2": "I-2.html",
+    "I-3": "I-3.html",
+    "I-EXAM": "I-EXAM.html",
+    "S1-1": "S1-1.html",
+}
 
 
 def flat() -> list[dict]:

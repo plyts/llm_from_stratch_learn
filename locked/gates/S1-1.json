@@ -1,0 +1,285 @@
+{
+ "format": 1,
+ "porte": "S1-1",
+ "titre": "S1-1 Tokenisation : BPE sur octets et tokenizer de GPT-2",
+ "bloc_suivant": "S1-2",
+ "genere_le": "2026-12-09",
+ "exercices": [
+  {
+   "id": "E1",
+   "type": "calcul",
+   "etape": "Octets et UTF-8",
+   "titre": "Compter les octets",
+   "enonce": "Nombre d'octets UTF-8 de chacune des 4 chaînes. `E1 = [n1, n2, n3, n4]`.",
+   "donnees": {
+    "chaines": [
+     "swys👋üwàiü",
+     "fllyesh",
+     "k漢ehfop qé",
+     "€👋tzmauàqc"
+    ]
+   },
+   "indices": [
+    "ASCII : 1 octet ; lettres accentuées latines : 2 ; € et 漢 : 3 ; emoji : 4.",
+    "En Python : len(s.encode('utf-8')) pour vérifier.",
+    "L'espace compte aussi."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "2eTBbZEFS+sEtIGnFa44SA==",
+    "nonce": "F6xdPiEvcRb6/rSI",
+    "aad": "S1-1/E1",
+    "ct": "kTZoYgFNj20Ts2gmVB/qeZzyEv6CPOrsvBqOt2aYR/pEyshllyTh8xUkdnKSRr8tKITpvKIJAsukllZ/cDo="
+   }
+  },
+  {
+   "id": "E2",
+   "type": "code",
+   "etape": "Compter et fusionner",
+   "titre": "get_stats et merge",
+   "enonce": "Dans `exercises/S1-1/porte_s1_1.py`, écris `get_stats(ids)` (dict paire -> nombre) et `merge(ids, pair, idx)`. La porte applique 3 tours « paire la plus fréquente -> nouvel identifiant » sur 3 listes (à égalité, elle choisit elle-même la plus petite paire).",
+   "donnees": {
+    "listes": [
+     [
+      3,
+      2,
+      4,
+      2,
+      4,
+      4,
+      3,
+      3,
+      1,
+      2,
+      3,
+      3,
+      3,
+      2
+     ],
+     [
+      1,
+      4,
+      3,
+      1,
+      3,
+      3,
+      2,
+      1,
+      3,
+      3,
+      4,
+      4,
+      2,
+      4,
+      4,
+      2,
+      1
+     ],
+     [
+      1,
+      3,
+      3,
+      3,
+      3,
+      4,
+      3,
+      2,
+      1,
+      2,
+      4,
+      3,
+      4
+     ]
+    ],
+    "tours": 3
+   },
+   "indices": [
+    "get_stats parcourt zip(ids, ids[1:]).",
+    "merge avance de 2 après une fusion, de 1 sinon : [5, 5, 5] -> [6, 5].",
+    "Teste merge sur une liste vide et sur une liste d'un élément."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "qMtVETlNkplALzw6DGfRvQ==",
+    "nonce": "4Be3H63urWYT3M3C",
+    "aad": "S1-1/E2",
+    "ct": "1ivBAAqERM9j+6Mk/dInaTCW12wkRbEfLP4IkRdpLisUbQTls6LM0AwDMGeoUl6va6WqQW/iPgFxyJPiRVKu/58sK34="
+   }
+  },
+  {
+   "id": "E3",
+   "type": "code",
+   "etape": "Entraîner un BPE",
+   "titre": "BasicTokenizer.train",
+   "enonce": "Dans le même fichier, écris `class BasicTokenizer` avec `train(text, vocab_size)`, `encode(text)` et l'attribut `merges` ({(a, b): idx}, dans l'ordre d'apprentissage). La porte l'entraîne avec 5 fusions sur un texte donné et lit les fusions et la longueur de l'encodage (les égalités ont été évitées à la génération).",
+   "donnees": {
+    "texte": "les tokens bpe texte un un tokens bpe texte le le la le fusion la la la tokens rang le un la bpe texte le un des fusion le texte le les octet un texte des le les tokens token",
+    "fusions": 5
+   },
+   "indices": [
+    "Départ : list(text.encode('utf-8')) ; nouvel identifiant 256 + i à la fusion i.",
+    "encode applique les fusions apprises dans leur ordre d'apprentissage (rang croissant).",
+    "Vérifie que decode(encode(t)) == t."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "vbU0yfe6FSdoRuI6P+mqNg==",
+    "nonce": "Y9OhIY3CQBD6JovF",
+    "aad": "S1-1/E3",
+    "ct": "ItEqFujbLUfUswDbM6L5aWnSLKFibNqV0++rePig13bI0e+dsW0CrcKAyatQUJFp2V5KiyXDwXR/t50VM7UWEa7AvNk="
+   }
+  },
+  {
+   "id": "E4",
+   "type": "calcul",
+   "etape": "Le découpage de GPT-2",
+   "titre": "Compter les morceaux",
+   "enonce": "Combien de morceaux le motif de découpage de GPT-2 produit-il pour chaque texte ? `E4 = [n1, n2, n3, n4]`.",
+   "donnees": {
+    "textes": [
+     "we'll see: 36288% done...",
+     "def f(x):\n    return x*78171",
+     "Bonjour   le monde ! 2575 fois.",
+     "L'élève a 70906 ans   "
+    ]
+   },
+   "indices": [
+    "Une espace s'attache au mot qui la suit : « le monde » -> ['le', ' monde'].",
+    "Les contractions anglaises ('s, 't, 'll…) sont des morceaux à part.",
+    "Plusieurs espaces au milieu : toutes sauf la dernière forment un morceau ; en fin de texte, un seul morceau."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "aPwlcxcmwp1E4BAni+6m3w==",
+    "nonce": "KcXl3xcIIO7PDxv6",
+    "aad": "S1-1/E4",
+    "ct": "eEK88K/sowkSpbQ+YWwiZsVBg7rCqmyr5lBmop49BBMKcsRQqM6qcQ1cSw8KSjeJroH/F71B8XHdHy/Zv2W+L9jkF5SHRovCdw=="
+   }
+  },
+  {
+   "id": "E5",
+   "type": "bug",
+   "etape": "Déboguer un encodeur",
+   "titre": "encoder_morceau",
+   "enonce": "Cet encodeur d'un morceau contient exactement un bug. Copie-le dans `exercises/S1-1/porte_s1_1.py` et corrige-le (même nom). La porte compare tes identifiants à ceux de tiktoken sur 3 phrases.\n\n```python\ndef encoder_morceau(data, merges, byte_to_id):\n    \"\"\"Identifiants GPT-2 d'un morceau (octets), avec merges {(a, b): rang}.\"\"\"\n    ids = [byte_to_id[b] for b in data]\n    while len(ids) >= 2:\n        paires = set(zip(ids, ids[1:]))\n        pair = max(paires, key=lambda p: merges.get(p, -1))\n        if pair not in merges:\n            break\n        idx = merges[pair]\n        out, i = [], 0\n        while i < len(ids):\n            if i < len(ids) - 1 and (ids[i], ids[i + 1]) == pair:\n                out.append(idx)\n                i += 2\n            else:\n                out.append(ids[i])\n                i += 1\n        ids = out\n    return ids\n```",
+   "donnees": {
+    "code_bogue": "def encoder_morceau(data, merges, byte_to_id):\n    \"\"\"Identifiants GPT-2 d'un morceau (octets), avec merges {(a, b): rang}.\"\"\"\n    ids = [byte_to_id[b] for b in data]\n    while len(ids) >= 2:\n        paires = set(zip(ids, ids[1:]))\n        pair = max(paires, key=lambda p: merges.get(p, -1))\n        if pair not in merges:\n            break\n        idx = merges[pair]\n        out, i = [], 0\n        while i < len(ids):\n            if i < len(ids) - 1 and (ids[i], ids[i + 1]) == pair:\n                out.append(idx)\n                i += 2\n            else:\n                out.append(ids[i])\n                i += 1\n        ids = out\n    return ids\n",
+    "textes": [
+     "x = [i ** 2 for i in range(10)]  # 👋",
+     "Une phrase en français coûte plus de tokens qu'en anglais.",
+     "Tokenization is the first step of every language model."
+    ]
+   },
+   "indices": [
+    "Compare sur un seul mot : « hello » doit donner [31373].",
+    "Quelle fusion faut-il appliquer en premier : celle de rang le plus bas ou le plus haut ?",
+    "GPT-2 ne numérote pas les octets comme Python."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "HDTOR1KrjP2Rtuard9e8Ig==",
+    "nonce": "yb2v4Osv6BfA01bJ",
+    "aad": "S1-1/E5",
+    "ct": "5m7vzXTsWVThqVbjvLe9S9Dzx+NDH3vHmVRNTh0K5Pj1nYsh1AufcpSoJCYGAMIFHV22BtO1QDMBfhu2DhIKI54MxB7LMeetUw=="
+   }
+  },
+  {
+   "id": "E6",
+   "type": "ordre",
+   "etape": "L'encodage de GPT-2",
+   "titre": "Étapes de l'encodage",
+   "enonce": "Remets dans l'ordre les étapes de l'encodage GPT-2. `E6 = \"<lettres>\"`.",
+   "donnees": {
+    "etapes": {
+     "A": "Concaténer les identifiants de tous les morceaux",
+     "B": "Encoder chaque morceau en octets UTF-8",
+     "C": "Traduire chaque octet en identifiant de base GPT-2",
+     "D": "Appliquer les fusions par rang croissant tant qu'il en existe une",
+     "E": "Découper le texte avec le motif regex de GPT-2"
+    }
+   },
+   "indices": [
+    "Les fusions ne traversent jamais deux morceaux.",
+    "Le BPE travaille sur des identifiants, pas sur des caractères.",
+    "La dernière étape assemble."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "kLa9xvk1HY5pEWhUueEWnQ==",
+    "nonce": "mBOBahgvYdOhmM1Q",
+    "aad": "S1-1/E6",
+    "ct": "TA0CP073o3+ZHvk/Pn29yNfgQFnRHwHtA6rxJ4n2po4NsYD6H1YBsQgTGJ9hmt/Vc774DK8OPecJ6LeSsF7zqp9Stw=="
+   }
+  },
+  {
+   "id": "E7",
+   "type": "expliquer",
+   "etape": "Pourquoi la tokenisation compte",
+   "titre": "Explication notée",
+   "enonce": "Explique au tuteur (10 à 20 lignes) : pourquoi un BPE sur octets n'a jamais de mot inconnu ; pourquoi le français coûte plus de tokens que l'anglais (mesure de l'expérience 5) ; ce que le découpage regex empêche ; deux problèmes causés par la tokenisation (nombres, espaces, token spécial injecté). Grille /20 : exactitude 8, pourquoi 6, limites 4, clarté 2. Note ≥ 16 -> jeton `E7 = \"...\"`.",
+   "donnees": {
+    "sel_tuteur": "38373d0d7f0c04d1",
+    "note_min": 16
+   },
+   "indices": [
+    "256 identifiants de base couvrent tous les octets possibles.",
+    "Le corpus d'entraînement de GPT-2 était surtout anglais.",
+    "'12345678' -> ['123', '45', '678'] (expérience 4)."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "FpsPW02fRs4SH3GuezMn9A==",
+    "nonce": "4UwQsYZHuNAsK6oB",
+    "aad": "S1-1/E7",
+    "ct": "lUdIYFbHEQLTUC9ZRZSGDA2Ny6LPdu0sdcC8jKDA3AglBzcvpbROTdrRmRpD2626kAGBRCxUlNmqIhlTBVicoh3+Gn3fa70gw2oHts3tuA=="
+   }
+  },
+  {
+   "id": "E8",
+   "type": "anki",
+   "etape": "Révision J+1",
+   "titre": "Cartes Anki J+1",
+   "enonce": "Au moins un jour après le début de S1-1, sans notes : `E8 = [r1, r2, r3, r4]`.",
+   "donnees": {
+    "cartes": [
+     "Nombre d'identifiants de base d'un BPE sur octets, avant toute fusion ?",
+     "À l'encodage, on applique d'abord la fusion de rang le plus « haut » ou le plus « bas » ?",
+     "Identifiant de <|endoftext|> dans GPT-2 ?",
+     "Taille du vocabulaire de GPT-2, <|endoftext|> compris ?"
+    ],
+    "idx": [
+     5,
+     7,
+     2,
+     0
+    ]
+   },
+   "indices": [
+    "Révise companions/anki/S1-1.csv.",
+    "La réponse attendue est le début du dos de la carte, avant le tiret long.",
+    "Les nombres sans guillemets, les mots entre guillemets."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "UjxKpWnQLlEZndBPphU2AA==",
+    "nonce": "gW5vk8GMSG0goB8S",
+    "aad": "S1-1/E8",
+    "ct": "11auNqq1QQV6HI9ODscx9G/fntGJq3AVEq1SPv4TtwlWlT/NvaHC72D4oLv42GjUy2biCcwtyoyK1NlzU483dzQ="
+   }
+  }
+ ],
+ "cle": {
+  "kdf": "pbkdf2-sha256",
+  "iter": 200000,
+  "salt": "cfbM2a9pHtoFDotEgEjccw==",
+  "hash": "dm/U1qp7vO450VI/7S1LYAGMyJg31z9mCPZ79hHJU3Y="
+ }
+}

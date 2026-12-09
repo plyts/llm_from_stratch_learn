@@ -114,3 +114,21 @@ Compte rendu QA : 81 tests pytest PASS, 12 tests UI PASS (5 pages), ruff propre,
 Compte rendu de l'auditeur : valeurs de la fiche recontrôlées (MLP(3, [4, 4, 1]) = 16 + 20 + 5 = 41 ;
 dc/da = 2a + 1 = 7 en a = 3 ; 8d² + 7d = 33 216 pour d = 64 ; 16 octets/paramètre). Les seuils « 13/15 »
 de la récitation et « J+7 » sont des choix pédagogiques proposés, modifiables.
+
+## Livraison 4 — S1-1 Tokenisation (2026-12-09)
+
+| Exigence | Statut de preuve | Preuve / écart |
+|---|---|---|
+| Tests d'abord, état rouge capturé | EXÉCUTÉ ET VÉRIFIÉ | commit « S1-1 : tests d'abord » ; CAP-S1-001 |
+| BPE fait main, GPT-2 identique à tiktoken | EXÉCUTÉ ET VÉRIFIÉ | 18 tests (CAP-S1-003) ; identifiants identiques sur 7 843 et 160 636 octets (CAP-S1-002) |
+| Tenseur doré | EXÉCUTÉ ET VÉRIFIÉ | `golden/S1-1/gpt2_ids.safetensors`, identifiants produits par tiktoken, comparaison exacte |
+| Banc d'essai tokens/s et mémoire en CSV | EXÉCUTÉ ET VÉRIFIÉ | 33 720 contre 2 395 626 tokens/s sur la machine de l'IA (CPU) ; mémoire Rust non vue par tracemalloc (borne basse, signalée) |
+| Porte S1-1, bloc scellé par la clé I-EXAM | EXÉCUTÉ ET VÉRIFIÉ | ci-verify : I-EXAM bloc_suivant=OK ; CAP-LOCK-S1-1 |
+| Guide HTML (WCAG AA, deux thèmes, mobile) | EXÉCUTÉ ET VÉRIFIÉ | 12 tests UI PASS, contraste minimal 4,86:1 (clair) ; CAP-UI-S1-1-* dans le bloc |
+| Page blanche, explication, Anki, récitation | PROPOSÉ | à réaliser par l'élève (Phase B) |
+
+Compte rendu QA : 102 tests pytest PASS, 12 tests UI PASS (6 pages), ruff propre, ci-verify OK.
+
+Compte rendu de l'auditeur : chiffres du guide recontrôlés sur CAP-S1-002. Une valeur venant d'une
+exécution antérieure (0,23 s pour retrouver les fusions) a été remplacée par celle de la capture (0,30 s)
+avant scellement. Le rapport 1 411 / 984 ≈ 1,43 justifie « environ 43 % de tokens de plus ».
