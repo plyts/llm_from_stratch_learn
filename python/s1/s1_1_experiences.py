@@ -21,6 +21,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "python"))
 
 import tiktoken  # noqa: E402
+
 from s1 import s1_1_bpe as bpe  # noqa: E402
 
 
@@ -48,7 +49,7 @@ def main() -> int:
     titre("1. BPE à la main sur « aaabdaaabac » (3 fusions)")
     tok = bpe.BasicTokenizer()
     tok.train("aaabdaaabac", 256 + 3, verbose=True)
-    for (a, b), idx in tok.merges.items():
+    for idx in tok.merges.values():
         print(f"  {idx} = {tok.vocab[idx]!r}")
     ids = tok.encode("aaabdaaabac")
     print(f"11 octets -> {len(ids)} tokens : {ids}")
