@@ -1,0 +1,3 @@
+date,machine,implementation,octets,tokens,secondes,tokens_par_s,pic_memoire_python_mio
+2026-12-09 05:50,"IA cloud Linux CPU 4 vCPU, Python 3.12.13","maison (Python, cache par morceau)",160636,77867,2.309,33720,12.7
+2026-12-09 05:50,"IA cloud Linux CPU 4 vCPU, Python 3.12.13",tiktoken (Rust),160636,77867,0.033,2395626,1.9

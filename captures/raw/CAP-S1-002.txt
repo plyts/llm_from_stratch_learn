@@ -1,0 +1,49 @@
+$ uv run python python/s1/s1_1_experiences.py --bench
+# date 2026-12-09 05:50 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+
+## 1. BPE à la main sur « aaabdaaabac » (3 fusions)
+fusion 1: (97, 97) -> 256 (4 occurrences)
+fusion 2: (256, 97) -> 257 (2 occurrences)
+fusion 3: (257, 98) -> 258 (2 occurrences)
+  256 = b'aa'
+  257 = b'aaa'
+  258 = b'aaab'
+11 octets -> 5 tokens : [258, 100, 258, 97, 99]
+
+## 2. Taille du vocabulaire et compression (BPE avec découpage GPT-2, corpus du dépôt)
+corpus : 7843 octets
+  vocabulaire  256 : 1.000 octets/token  (entraînement 0.00 s)
+  vocabulaire  306 : 1.374 octets/token  (entraînement 0.08 s)
+  vocabulaire  456 : 1.856 octets/token  (entraînement 0.32 s)
+  vocabulaire  756 : 2.394 octets/token  (entraînement 0.71 s)
+  5 plus longs tokens appris : [' Installation', ' gradients', ' scénario', ' réécrit', ' gradient']
+
+## 3. GPT-2 reconstruit contre tiktoken
+fusions retrouvées : 50000 en 0.30 s ; vocabulaire + spéciaux : 50257
+  7843 octets : identifiants identiques = True
+  160636 octets : identifiants identiques = True
+
+## 4. Pièges
+  'hello'    -> [31373]
+  ' hello'   -> [23748]
+  'Hello'    -> [15496]
+  ' Hello'   -> [18435]
+  'HELLO'    -> [13909, 3069, 46]
+  '2026'     -> ['20', '26']
+  '12345678' -> ['123', '45', '678']
+  '3.14159'  -> ['3', '.', '14', '159']
+  'ç' = 2 octets -> [16175] ; 'c' -> [66]
+  '👋' = 4 octets -> 2 tokens
+  'fin   ' -> ['fin', ' ', ' ', ' ']
+  '<|endoftext|>' en texte ordinaire -> 7 tokens ; reconnu -> [50256]
+
+## 5. Même sens, deux langues : coût en tokens
+  article FR : 3655 caractères, 1411 tokens, 2.67 octets/token
+  article EN : 3464 caractères, 984 tokens, 3.52 octets/token
+
+## 6. Banc d'essai : tokens/s et mémoire (texte = code Python du dépôt)
+  maison (Python, cache par morceau) 77867 tokens en 2.309 s -> 33,720 tokens/s ; pic mémoire Python 12.7 Mio
+  tiktoken (Rust)                    77867 tokens en 0.033 s -> 2,395,626 tokens/s ; pic mémoire Python 1.9 Mio
+  écrit : benchmarks/results/s1_1_tokenizer.csv (tracemalloc ne voit pas la mémoire allouée par Rust)
+
+# code de retour : 0

@@ -1,0 +1,23 @@
+$ uv run pytest tests/test_s1_1_bpe.py -v 2>&1 | grep -E 'PASSED|FAILED|passed|failed'
+# date 2026-12-09 05:50 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+tests/test_s1_1_bpe.py::test_get_stats_compte_les_paires_adjacentes PASSED [  5%]
+tests/test_s1_1_bpe.py::test_merge_remplace_sans_chevauchement PASSED    [ 11%]
+tests/test_s1_1_bpe.py::test_basic_entrainement_exemple_classique PASSED [ 16%]
+tests/test_s1_1_bpe.py::test_basic_aller_retour_unicode PASSED           [ 22%]
+tests/test_s1_1_bpe.py::test_entrainement_deterministe PASSED            [ 27%]
+tests/test_s1_1_bpe.py::test_motif_gpt2_identique_a_tiktoken PASSED      [ 33%]
+tests/test_s1_1_bpe.py::test_regex_ne_fusionne_jamais_par_dessus_les_morceaux PASSED [ 38%]
+tests/test_s1_1_bpe.py::test_gpt2_taille_du_vocabulaire PASSED           [ 44%]
+tests/test_s1_1_bpe.py::test_gpt2_identique_a_tiktoken[Hello world! The quick brown fox jumps over the lazy dog.] PASSED [ 50%]
+tests/test_s1_1_bpe.py::test_gpt2_identique_a_tiktoken[Bonjour, \xe7a va ? L'\xe9l\xe8ve \xe9crit \xab d\xe9j\xe0 \xbb et \xab o\xf9 \xbb.] PASSED [ 55%]
+tests/test_s1_1_bpe.py::test_gpt2_identique_a_tiktoken[def f(x):\n    return x ** 2  # carr\xe9\n\n\n] PASSED [ 61%]
+tests/test_s1_1_bpe.py::test_gpt2_identique_a_tiktoken[Nombres : 3.14159, 1 000 000, 2026-12-09, 0x1F.] PASSED [ 66%]
+tests/test_s1_1_bpe.py::test_gpt2_identique_a_tiktoken[Emoji \U0001f44b\U0001f3fd et \u6f22\u5b57 et \u0627\u064e\u0644\u0652\u0639\u064e\u0631\u064e\u0628\u0650\u064a\u064e\u0651\u0629\u064f] PASSED [ 72%]
+tests/test_s1_1_bpe.py::test_gpt2_identique_a_tiktoken[   espaces   multiples   et fin avec espaces   ] PASSED [ 77%]
+tests/test_s1_1_bpe.py::test_gpt2_identique_a_tiktoken[it's we'll they've I'm you're she'd] PASSED [ 83%]
+tests/test_s1_1_bpe.py::test_gpt2_token_special PASSED                   [ 88%]
+tests/test_s1_1_bpe.py::test_gpt2_tenseurs_dores PASSED                  [ 94%]
+tests/test_s1_1_bpe.py::test_taux_de_compression PASSED                  [100%]
+============================== 18 passed in 1.28s ==============================
+
+# code de retour : 0
