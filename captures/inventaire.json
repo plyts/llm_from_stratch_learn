@@ -60,6 +60,42 @@
   "origine": "IA"
  },
  {
+  "id": "CAP-I-004",
+  "fichiers": [
+   "raw/CAP-I-004.txt",
+   "CAP-I-004.png"
+  ],
+  "date": "2026-12-09 05:01",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "uv run pytest tests/test_i3_micrograd.py -q 2>&1 | tail -4",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ (échec attendu : module absent)",
+  "origine": "IA"
+ },
+ {
+  "id": "CAP-I-005",
+  "fichiers": [
+   "raw/CAP-I-005.txt",
+   "CAP-I-005.png"
+  ],
+  "date": "2026-12-09 05:04",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "uv run python python/install/i3_experiences.py",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
+  "id": "CAP-I-006",
+  "fichiers": [
+   "raw/CAP-I-006.txt",
+   "CAP-I-006.png"
+  ],
+  "date": "2026-12-09 05:04",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "uv run pytest tests/test_i3_micrograd.py -v 2>&1 | grep -E 'PASSED|FAILED|passed|failed'",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
   "id": "CAP-LOCK-I-1",
   "fichiers": [
    "raw/CAP-LOCK-I-1.txt",

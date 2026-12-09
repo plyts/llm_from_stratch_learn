@@ -94,7 +94,9 @@ def check(files: dict[str, bytes]) -> int:
                 ok = False
             elif not same_bits:
                 print(f"note  {name}:{k} écart {diff:.3e} (≤ {REGEN_TOL}, dû au CPU)")
-    print(f"régénération : {'OK' if ok else 'ÉCHEC'} (écart max {worst:.3e} ; entrées identiques bit à bit)")
+    print(
+        f"régénération : {'OK' if ok else 'ÉCHEC'} (écart max {worst:.3e} ; entrées identiques bit à bit)"
+    )
     return 0 if ok else 1
 
 

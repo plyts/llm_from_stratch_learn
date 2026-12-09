@@ -1,0 +1,27 @@
+$ uv run python python/install/i3_experiences.py
+# date 2026-12-09 05:04 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+## 1. Dérivée analytique (backward) contre dérivée numérique (différence centrée)
+backward : 4.405698469   numérique : 4.405698469   écart : 1.7e-11
+
+## 2. Piège : '=' au lieu de '+=' quand un nœud sert deux fois
+correct (+=)   : c = a + a, dc/da = 2.0   (attendu 2.0)
+bogué (=)      : c = a + a, dc/da = 1.0   (attendu 2.0)
+bogué, c = a*b + a : dc/da = -2.0 (attendu -2.0) : bug masqué par l'ordre
+
+## 3. Deux backward successifs : PyTorch accumule seulement dans les feuilles
+micrograd a.grad = 6.0   PyTorch a.grad = 6.0
+
+## 4. Taille du graphe et vitesse : pourquoi on passera aux tenseurs
+paramètres : 337   nœuds du graphe : 27458
+micrograd : forward 265.4 ms, backward 17.6 ms
+PyTorch   : forward 0.62 ms, backward 0.58 ms (même taille)
+
+## 5. Entraînement sur deux demi-lunes (MLP 2-8-8-1, perte charnière, 60 pas)
+pas  0  perte 0.3696
+pas 10  perte 0.0890
+pas 20  perte 0.0685
+pas 40  perte 0.0556
+pas 59  perte 0.0527
+exactitude finale 0.975   durée 7.1 s
+
+# code de retour : 0
