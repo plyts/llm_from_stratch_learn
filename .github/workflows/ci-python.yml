@@ -30,6 +30,10 @@ jobs:
         run: uv run pytest -q -m "not gpu"
       - name: Page blanche I-1 exécutée sur la référence (même suite que l'élève)
         run: IMPL=python/portelib/solutions/i1.py uv run pytest exercises/I-1 -q
+      - name: Pages blanches I-2 et I-3 exécutées sur la référence
+        run: |
+          uv run python porte.py test I-2 --fichier python/install/i2_pytorch.py
+          uv run python porte.py test I-3 --fichier python/install/i3_micrograd.py
       - name: Données du guide à jour
         run: uv run python scripts/build_guides_data.py --check
       - name: Tenseurs dorés (sommes de contrôle + régénération identique)

@@ -15,6 +15,8 @@ echo "== 4. Tests Python (CPU)"
 uv run pytest -q
 echo "== 4b. Page blanche sur la référence"
 IMPL=python/portelib/solutions/i1.py uv run pytest exercises/I-1 -q
+uv run python porte.py test I-2 --fichier python/install/i2_pytorch.py
+uv run python porte.py test I-3 --fichier python/install/i3_micrograd.py
 uv run python scripts/build_guides_data.py --check
 echo "== 4c. Tenseurs dorés : régénération identique"
 uv run python golden/generate.py --check
