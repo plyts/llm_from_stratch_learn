@@ -1,5 +1,11 @@
 # Journal des modifications
 
+## [0.4.0] — 2026-12-09
+### Ajouté
+- Examen Installation (I-EXAM) : porte de 8 exercices (mémoire, shapes, pas de SGD à la main, backward à réparer, méthode de débogage, paramètres d'un MLP de bloc, oral, Anki J+7) ; sa clé ouvre S1-1.
+- Bloc I-EXAM scellé avec la clé de I-3 : guide d'examen (4 épreuves, code final, bilan), fiche de récitation, pack NotebookLM.
+- Copie de secours : `porte.py secours-ecrire|secours-lire <scénario>` (saisies masquées, clé chiffrée par la phrase de l'élève, usage consigné sans secret) ; tests et démonstration (CAP-SECOURS-I).
+
 ## [0.3.1] — 2026-12-09
 ### Corrigé
 - Guides HTML autonomes : CSS et JS intégrés dans chaque page ; styles et scripts actifs même ouverts hors de `guides/` ou en aperçu de bloc déchiffré (ERR-0009). Nouveau test UI « page autonome ».

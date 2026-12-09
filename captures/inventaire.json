@@ -132,6 +132,30 @@
   "origine": "IA"
  },
  {
+  "id": "CAP-LOCK-I-EXAM",
+  "fichiers": [
+   "raw/CAP-LOCK-I-EXAM.txt",
+   "CAP-LOCK-I-EXAM.png"
+  ],
+  "date": "2026-12-09 05:36",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "uv run python scripts/demo_porte_reference.py I-EXAM",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
+  "id": "CAP-SECOURS-I",
+  "fichiers": [
+   "raw/CAP-SECOURS-I.txt",
+   "CAP-SECOURS-I.png"
+  ],
+  "date": "2026-12-09 05:36",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "uv run python scripts/demo_secours.py",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
   "id": "CAP-TEST-I1",
   "fichiers": [
    "raw/CAP-TEST-I1.txt",

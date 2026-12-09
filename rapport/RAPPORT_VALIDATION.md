@@ -1,4 +1,4 @@
-# Rapport de validation — livraisons 0 (démarrage + I-1), 1 (I-2) et 2 (I-3)
+# Rapport de validation — livraisons 0 (démarrage + I-1), 1 (I-2) 2 (I-3) et 3 (examen Installation)
 
 Date : 2026-12-09. Machine IA : cloud Linux CPU (Intel Xeon 2,30 GHz, 4 vCPU, 15,7 Gio), sans GPU.
 
@@ -92,3 +92,22 @@ Compte rendu de l'auditeur : chiffres du guide recontrôlés sur CAP-I-005/006 (
 6,0/6,0 ; 337 = 16·3 + 16·17 + 17 ; 27 458 ; 265,4/17,6 ms contre 0,62/0,58 ms ; 0,3696 → 0,0527 ;
 0,975 ; 7,1 s). Une formulation trop forte (« tous les gradients ») corrigée avant scellement.
 Cartes Anki de la porte : réponse exacte en tête du dos de carte, pour éviter toute ambiguïté.
+
+## Livraison 3 — Examen Installation (2026-12-09)
+
+| Exigence | Statut de preuve | Preuve / écart |
+|---|---|---|
+| Examen de fin de scénario, clé ouvrant le scénario suivant | EXÉCUTÉ ET VÉRIFIÉ | porte I-EXAM (8 exercices), `bloc_suivant` = S1-1 (N/A tant que S1-1 n'est pas produit) ; CAP-LOCK-I-EXAM |
+| Réponses discrètes, références justes, bug détecté | EXÉCUTÉ ET VÉRIFIÉ | 25 générations : références E2/E3 à ≤ 1e-5 d'autograd, bug toujours détecté |
+| Bloc I-EXAM scellé par la clé I-3 | EXÉCUTÉ ET VÉRIFIÉ | ci-verify : I-3 bloc_suivant=OK |
+| 4 épreuves (page blanche, Anki J+1/J+7/J+30, explication ≥ 16/20, récitation) | PROPOSÉ | décrites dans le guide d'examen ; validées par l'élève (Phase B) |
+| Copie de secours chiffrée par la phrase de l'élève | EXÉCUTÉ ET VÉRIFIÉ | 2 tests (aller-retour masqué, refus) ; CAP-SECOURS-I avec phrase factice ; la vraie phrase n'a jamais été demandée dans le chat |
+| Code final (1re syllabe de chaque clé de scénario) | PROPOSÉ | annoncé dans le guide ; vérification à l'examen S5 |
+| Rejeu sur clone neuf, archive de scénario, publications FR/EN | NON TESTÉ | prochaine livraison |
+
+Compte rendu QA : 81 tests pytest PASS, 12 tests UI PASS (5 pages), ruff propre, ci-verify OK
+(0 secret en clair). Défaut : ERR-0010 corrigé sans toucher au test.
+
+Compte rendu de l'auditeur : valeurs de la fiche recontrôlées (MLP(3, [4, 4, 1]) = 16 + 20 + 5 = 41 ;
+dc/da = 2a + 1 = 7 en a = 3 ; 8d² + 7d = 33 216 pour d = 64 ; 16 octets/paramètre). Les seuils « 13/15 »
+de la récitation et « J+7 » sont des choix pédagogiques proposés, modifiables.

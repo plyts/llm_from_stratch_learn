@@ -1,0 +1,42 @@
+$ uv run python scripts/demo_porte_reference.py I-EXAM
+# date 2026-12-09 05:36 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+### 1. Porte I-EXAM fermée : élève sans réponse
+SKIP  E1 Tient-il sur la RTX 3050 ? (pas de réponse ou exception)
+SKIP  E2 pas_sgd sans autograd (pas de réponse ou exception)
+SKIP  E3 backward_2couches (pas de réponse ou exception)
+SKIP  E4 Shapes d'une perte de LLM (pas de réponse ou exception)
+SKIP  E5 Déboguer un gradient faux (pas de réponse ou exception)
+SKIP  E6 Oral de synthèse (pas de réponse ou exception)
+SKIP  E7 Cartes Anki J+7 (pas de réponse ou exception)
+SKIP  E8 Paramètres d'un MLP de bloc (pas de réponse ou exception)
+
+Fragments gagnés : 0/8 (présentés dans le désordre)
+
+### 2. Porte I-EXAM avec les solutions de référence (fragments masqués)
+PASS  E1 Tient-il sur la RTX 3050 ?
+PASS  E2 pas_sgd sans autograd
+PASS  E3 backward_2couches
+PASS  E4 Shapes d'une perte de LLM
+PASS  E5 Déboguer un gradient faux
+PASS  E6 Oral de synthèse
+PASS  E7 Cartes Anki J+7
+PASS  E8 Paramètres d'un MLP de bloc
+
+Fragments gagnés : 8/8 (présentés dans le désordre)
+  [Partie 4 : réparer un backward] ■■■
+  [Partie 5 : méthode de débogage] ■■■
+  [Partie 2 : shapes] ■■■
+  [Partie 1 : mémoire] ■■■
+  [Partie 6 : vers GPT-2] ■■■
+  [Révision J+7] ■■■
+  [Partie 3 : un pas de SGD à la main] ■■■
+  [Partie 7 : oral de synthèse] ■■■
+
+Tous les exercices sont réussis. Remets les fragments dans l'ordre logique du module,
+joins-les par des tirets, puis : python porte.py open S1-1 <clé>
+
+### 3. Mauvaise clé pour le bloc suivant
+Le bloc S1-1 n'est pas encore scellé dans le dépôt (pas encore produit).
+Clé : INCORRECTE
+
+# code de retour : 0

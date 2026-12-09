@@ -14,3 +14,7 @@ CAP-UI-I-3-clair-bureau.png
 CAP-UI-I-3-clair-mobile.png
 CAP-UI-I-3-sombre-bureau.png
 CAP-UI-I-3-sombre-mobile.png
+CAP-UI-I-EXAM-clair-bureau.png
+CAP-UI-I-EXAM-clair-mobile.png
+CAP-UI-I-EXAM-sombre-bureau.png
+CAP-UI-I-EXAM-sombre-mobile.png

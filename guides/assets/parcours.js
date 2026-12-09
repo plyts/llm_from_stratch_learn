@@ -30,8 +30,8 @@ window.PARCOURS = [
     "id": "I-EXAM",
     "titre": "Examen Installation",
     "ouvert_par": "I-3",
-    "produit": false,
-    "fichier": null
+    "produit": true,
+    "fichier": "I-EXAM.html"
    }
   ]
  },

@@ -1,0 +1,32 @@
+$ uv run python scripts/demo_secours.py
+# date 2026-12-09 05:36 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+### 1. Mauvaise clé : refusée
+Clé incorrecte pour I-EXAM : rien n'est écrit.
+code 1
+### 2. Phrases différentes : refusé
+Les deux saisies diffèrent : rien n'est écrit.
+code 1
+### 3. Clé de référence + phrase factice : copie écrite
+Copie de secours écrite : secours/install.enc.json (chiffrée ; tu peux la commiter).
+code 0
+clé absente du fichier chiffré : True
+### 4. Lecture avec une mauvaise phrase, puis la bonne
+Phrase incorrecte.
+code 1
+Clé de I-EXAM : ■■■
+code 0
+### 5. Journal d'usage (sans secret)
+[
+ {
+  "date": "2026-12-09T05:36:33",
+  "action": "ecrire",
+  "scenario": "install"
+ },
+ {
+  "date": "2026-12-09T05:36:33",
+  "action": "lire",
+  "scenario": "install"
+ }
+]
+
+# code de retour : 0

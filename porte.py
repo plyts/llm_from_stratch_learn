@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as _dt
+import getpass
 import json
 import os
 import random
@@ -284,6 +285,108 @@ def cmd_seal_block(args) -> int:
     return 0
 
 
+# ------------------------------------------------------------------- copie de secours
+
+EXAMENS = {
+    "install": "I-EXAM",
+    "s1": "S1-EXAM",
+    "s2": "S2-EXAM",
+    "s3": "S3-EXAM",
+    "s4a": "S4a-EXAM",
+    "s4": "S4-EXAM",
+    "s5": "S5-EXAM",
+}
+SECOURS = ROOT / "secours"
+PHRASE_MIN = 16
+
+
+def _secours_path(scenario: str) -> Path:
+    return SECOURS / f"{scenario}.enc.json"
+
+
+def _journal_secours(action: str, scenario: str) -> None:
+    """Chaque usage est consigné (sans aucun secret) dans progress/secours_usage.json."""
+    path = ROOT / "progress" / "secours_usage.json"
+    log = json.loads(path.read_text(encoding="utf-8")) if path.exists() else []
+    log.append(
+        {
+            "date": _dt.datetime.now().isoformat(timespec="seconds"),
+            "action": action,
+            "scenario": scenario,
+        }
+    )
+    path.write_text(json.dumps(log, indent=1, ensure_ascii=False), encoding="utf-8")
+
+
+def cmd_secours_ecrire(args) -> int:
+    """Chiffre la clé d'un scénario avec la phrase de secours de l'élève (saisies masquées)."""
+    exam = EXAMENS[args.scenario]
+    out = _secours_path(args.scenario)
+    if out.exists() and not args.remplacer:
+        print(f"{out.relative_to(ROOT)} existe déjà (--remplacer pour l'écraser).")
+        return 2
+    gate = core.load_gate(exam)
+    key = crypto.normalize_key(
+        args.cle_stdin.readline()
+        if args.cle_stdin
+        else getpass.getpass(f"Clé de {exam} (masquée) : ")
+    )
+    if not crypto.key_matches(key, gate["cle"]):
+        print(f"Clé incorrecte pour {exam} : rien n'est écrit.")
+        return 1
+    phrase = (
+        args.cle_stdin.readline().rstrip("\n")
+        if args.cle_stdin
+        else getpass.getpass("Phrase de secours (masquée) : ")
+    )
+    again = (
+        args.cle_stdin.readline().rstrip("\n")
+        if args.cle_stdin
+        else getpass.getpass("Phrase de secours, encore : ")
+    )
+    if phrase != again:
+        print("Les deux saisies diffèrent : rien n'est écrit.")
+        return 1
+    if len(phrase) < PHRASE_MIN:
+        print(f"Phrase trop courte (au moins {PHRASE_MIN} caractères) : rien n'est écrit.")
+        return 1
+    payload = json.dumps({"scenario": args.scenario, "examen": exam, "cle": key}).encode()
+    rec = {
+        "format": 1,
+        "scenario": args.scenario,
+        "examen": exam,
+        "copie": crypto.seal(payload, phrase, aad=f"secours/{args.scenario}"),
+    }
+    SECOURS.mkdir(exist_ok=True)
+    out.write_text(json.dumps(rec, indent=1), encoding="utf-8")
+    del key, phrase, again
+    _journal_secours("ecrire", args.scenario)
+    print(f"Copie de secours écrite : {out.relative_to(ROOT)} (chiffrée ; tu peux la commiter).")
+    return 0
+
+
+def cmd_secours_lire(args) -> int:
+    """Affiche la clé d'un scénario à partir de la copie de secours (usage consigné)."""
+    path = _secours_path(args.scenario)
+    if not path.exists():
+        print(f"Aucune copie de secours pour « {args.scenario} ».")
+        return 2
+    rec = json.loads(path.read_text(encoding="utf-8"))
+    phrase = (
+        args.cle_stdin.readline().rstrip("\n")
+        if args.cle_stdin
+        else getpass.getpass("Phrase de secours (masquée) : ")
+    )
+    raw = crypto.unseal(rec["copie"], phrase)
+    if raw is None:
+        print("Phrase incorrecte.")
+        return 1
+    _journal_secours("lire", args.scenario)
+    data = json.loads(raw)
+    print(f"Clé de {data['examen']} : {core.MASK if core.masked() else data['cle']}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="porte.py", description="Portes et clés de passage.")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -308,6 +411,13 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("ci-verify")
     p.add_argument("--scan", action="store_true", help="cherche la clé en clair dans le dépôt")
     p.set_defaults(fn=cmd_ci_verify)
+    for name, fn in [("secours-ecrire", cmd_secours_ecrire), ("secours-lire", cmd_secours_lire)]:
+        p = sub.add_parser(name, help="copie de secours d'une clé de scénario (phrase de l'élève)")
+        p.add_argument("scenario", choices=sorted(EXAMENS))
+        p.add_argument("--cle-stdin", type=argparse.FileType("r"), help=argparse.SUPPRESS)
+        if fn is cmd_secours_ecrire:
+            p.add_argument("--remplacer", action="store_true")
+        p.set_defaults(fn=fn)
     p = sub.add_parser("maint-build-gate")
     p.add_argument("bloc")
     p.set_defaults(fn=cmd_build_gate)

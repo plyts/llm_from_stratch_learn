@@ -1,0 +1,268 @@
+{
+ "format": 1,
+ "porte": "I-EXAM",
+ "titre": "Examen Installation : environnement, PyTorch, rétropropagation",
+ "bloc_suivant": "S1-1",
+ "genere_le": "2026-12-09",
+ "exercices": [
+  {
+   "id": "E1",
+   "type": "calcul",
+   "etape": "Partie 1 : mémoire",
+   "titre": "Tient-il sur la RTX 3050 ?",
+   "enonce": "Un modèle a 355595298 paramètres. `E1 = [a, b, c]` avec a = mémoire d'entraînement float32 + AdamW en Mio arrondie au-dessus, b = mémoire des poids en float16 en Mio arrondie au-dessus, c = true si l'entraînement tient en théorie dans 6 Gio (6·2³⁰ octets), sinon false.",
+   "donnees": {
+    "n_params": 355595298
+   },
+   "indices": [
+    "Entraînement : poids + gradients + 2 moments AdamW, 4 octets chacun.",
+    "1 Mio = 2²⁰ octets ; arrondir au-dessus (math.ceil).",
+    "Activations ignorées : c'est le « en théorie » de la question."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "tGNaMdb4aVQHbIFjL6w2Rg==",
+    "nonce": "KXrSd0NjNWQ2wWgE",
+    "aad": "I-EXAM/E1",
+    "ct": "tjGVlPVkWgiMsnnypkAEmgp0TK2mDELqnE+VyrCM8qwMWNAfRR3c41kKUgernLESCxDnkrPJYDvnysG7ZQEpupJpFxun7fp8FQ=="
+   }
+  },
+  {
+   "id": "E2",
+   "type": "code",
+   "etape": "Partie 3 : un pas de SGD à la main",
+   "titre": "pas_sgd sans autograd",
+   "enonce": "Dans `exercises/I-EXAM/porte_iexam.py`, écris `pas_sgd(X, y, W1, b1, W2, b2, lr)` qui renvoie `(W1, b1, W2, b2)` après UN pas de SGD sur la perte `cross_entropy(relu(X @ W1.T + b1) @ W2.T + b2, y)` (moyenne). Sans autograd : la porte t'appelle sous `torch.no_grad()`. Tolérance 1e-5.",
+   "donnees": {
+    "cas": [
+     {
+      "seed": 307870,
+      "n": 6,
+      "d": 5,
+      "h": 10,
+      "c": 4,
+      "lr": 0.1
+     },
+     {
+      "seed": 909812,
+      "n": 8,
+      "d": 3,
+      "h": 6,
+      "c": 3,
+      "lr": 0.5
+     },
+     {
+      "seed": 65411,
+      "n": 6,
+      "d": 5,
+      "h": 10,
+      "c": 4,
+      "lr": 1.0
+     }
+    ]
+   },
+   "indices": [
+    "Gradient de la perte moyenne par rapport aux logits : (softmax − one-hot) / N.",
+    "Couche linéaire (I-2) : dW = dy.T @ entrée, db = dy.sum(0), d(entrée) = dy @ W.",
+    "ReLU laisse passer le gradient là où z1 > 0 seulement."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "/ySQ8+xXnlerAq4WfCIr7w==",
+    "nonce": "WqEm416b8ufvW7Y2",
+    "aad": "I-EXAM/E2",
+    "ct": "pj1/iBr7ctszkCa1/gMOOO/N1vc8aW1VbysZxvgQhc6nGEsFc2dCJ939UXUM5F+okYsF/bEv+ISrarq+UIF7oyqAm1x6QkIGIhVwESzAxh/ioh9yeWW5"
+   }
+  },
+  {
+   "id": "E3",
+   "type": "bug",
+   "etape": "Partie 4 : réparer un backward",
+   "titre": "backward_2couches",
+   "enonce": "Cette fonction contient exactement un bug. Copie-la dans `exercises/I-EXAM/porte_iexam.py` et corrige-la (même nom). La porte compare tes gradients à autograd sur 3 cas.\n\n```python\ndef backward_2couches(X, y, W1, b1, W2, b2):\n    \"\"\"Gradients de la perte moyenne pour logits = relu(X @ W1.T + b1) @ W2.T + b2.\"\"\"\n    N = X.shape[0]\n    z1 = X @ W1.T + b1                     # (N, H)\n    h = z1.clamp(min=0)                    # (N, H)\n    logits = h @ W2.T + b2                 # (N, C)\n    p = logits.softmax(dim=-1)             # (N, C)\n    onehot = torch.zeros_like(p)\n    onehot[torch.arange(N), y] = 1.0\n    dlogits = (onehot - p) / N             # (N, C)\n    dW2 = dlogits.T @ h                    # (C, H)\n    db2 = dlogits.sum(dim=0)               # (C,)\n    dh = dlogits @ W2                      # (N, H)\n    dz1 = dh * (z1 > 0)                    # (N, H)\n    dW1 = dz1.T @ X                        # (H, D)\n    db1 = dz1.sum(dim=0)                   # (H,)\n    return dW1, db1, dW2, db2\n```",
+   "donnees": {
+    "code_bogue": "def backward_2couches(X, y, W1, b1, W2, b2):\n    \"\"\"Gradients de la perte moyenne pour logits = relu(X @ W1.T + b1) @ W2.T + b2.\"\"\"\n    N = X.shape[0]\n    z1 = X @ W1.T + b1                     # (N, H)\n    h = z1.clamp(min=0)                    # (N, H)\n    logits = h @ W2.T + b2                 # (N, C)\n    p = logits.softmax(dim=-1)             # (N, C)\n    onehot = torch.zeros_like(p)\n    onehot[torch.arange(N), y] = 1.0\n    dlogits = (onehot - p) / N             # (N, C)\n    dW2 = dlogits.T @ h                    # (C, H)\n    db2 = dlogits.sum(dim=0)               # (C,)\n    dh = dlogits @ W2                      # (N, H)\n    dz1 = dh * (z1 > 0)                    # (N, H)\n    dW1 = dz1.T @ X                        # (H, D)\n    db1 = dz1.sum(dim=0)                   # (H,)\n    return dW1, db1, dW2, db2\n",
+    "cas": [
+     {
+      "seed": 686357,
+      "n": 8,
+      "d": 5,
+      "h": 8,
+      "c": 3,
+      "lr": 0.5
+     },
+     {
+      "seed": 865,
+      "n": 8,
+      "d": 5,
+      "h": 6,
+      "c": 4,
+      "lr": 0.5
+     },
+     {
+      "seed": 559226,
+      "n": 6,
+      "d": 4,
+      "h": 10,
+      "c": 3,
+      "lr": 1.0
+     }
+    ]
+   },
+   "indices": [
+    "Compare chaque gradient à autograd séparément : lequel est faux en premier ?",
+    "Vérifie la shape et la formule de chaque ligne contre la Partie 3.",
+    "Une seule ligne diffère de la version juste."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "tfHxiWiMmCn/Mxpn8SYUzw==",
+    "nonce": "ACLoj+/NzSGtCcau",
+    "aad": "I-EXAM/E3",
+    "ct": "9nfx4iDdRgJrBedtrDvgPZeS1hABDSAJkPq18FBh6wzjI72nUhm8wRfD8r06l6VF6v1dzZ57zFsuoHEB/3yJ+w+yVyXuxOUWIyzc++CbSQE9TMc="
+   }
+  },
+  {
+   "id": "E4",
+   "type": "calcul",
+   "etape": "Partie 2 : shapes",
+   "titre": "Shapes d'une perte de LLM",
+   "enonce": "Sans exécuter, donne la shape de logits, flat, lp, g, loss (scalaire : []). `E4 = [[...], [...], [...], [...], []]`.\n\n```python\nx = torch.randn(4, 16, 12)\nW = torch.randn(257, 12)\nidx = torch.randint(0, 257, (4, 16))\nlogits = x @ W.T                                    # ligne A\nflat = logits.view(-1, logits.shape[-1])            # ligne B\nlp = logits.log_softmax(dim=-1)                     # ligne C\ng = lp.gather(-1, idx[..., None])                   # ligne D\nloss = -g.mean()                                    # ligne E\n```",
+   "donnees": {
+    "code": "x = torch.randn(4, 16, 12)\nW = torch.randn(257, 12)\nidx = torch.randint(0, 257, (4, 16))\nlogits = x @ W.T                                    # ligne A\nflat = logits.view(-1, logits.shape[-1])            # ligne B\nlp = logits.log_softmax(dim=-1)                     # ligne C\ng = lp.gather(-1, idx[..., None])                   # ligne D\nloss = -g.mean()                                    # ligne E\n"
+   },
+   "indices": [
+    "x @ W.T : (B, T, C) @ (C, V).",
+    "view(-1, V) fusionne toutes les dimensions de tête.",
+    "gather garde la shape de l'index ; mean() sans dim rend un scalaire."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "KH1zAgODJxjw1r8RO0B3YA==",
+    "nonce": "SverWOPoNtnDEhhI",
+    "aad": "I-EXAM/E4",
+    "ct": "zpfNzliYfrJHmrEMcqOtFBtAczvFzRumGaSij8rho/2G6lP7KzGqswb/2XiJQmo4X6OmRmx+lM9HFfD4IEy0ka8="
+   }
+  },
+  {
+   "id": "E5",
+   "type": "ordre",
+   "etape": "Partie 5 : méthode de débogage",
+   "titre": "Déboguer un gradient faux",
+   "enonce": "Remets dans l'ordre les étapes de la méthode. `E5 = \"<lettres>\"`.",
+   "donnees": {
+    "etapes": {
+     "A": "Écrire un test qui compare au gradient de référence (autograd float64 ou différence centrée)",
+     "B": "Isoler l'opération coupable en testant chaque étape séparément",
+     "C": "Réduire l'entrée au plus petit cas qui échoue encore",
+     "D": "Corriger, puis relancer toute la suite de tests",
+     "E": "Relire sa dérivée locale et les shapes de chaque gradient"
+    }
+   },
+   "indices": [
+    "Sans test, on ne sait même pas qu'il y a un bug.",
+    "On réduit avant d'isoler.",
+    "La correction se termine toujours par la suite complète."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "ZHQQB+RlCdz/ULQFKf71bQ==",
+    "nonce": "mNOgriUCGG0Q365e",
+    "aad": "I-EXAM/E5",
+    "ct": "RMVp1m4lZSVlXSDVZ/pDTVI6XUbsPte6hBXZCpd6j+nvxJLEhau3Wpi6pmSly3ubfXwJPwuKui5YLkOmqfuyGUEFQxiH5QdVvfQGbruWU3oRkCWltYmHZQ=="
+   }
+  },
+  {
+   "id": "E6",
+   "type": "expliquer",
+   "etape": "Partie 7 : oral de synthèse",
+   "titre": "Oral de synthèse",
+   "enonce": "Explique au tuteur (15 à 25 lignes) ce qui se passe, de bout en bout, pendant un pas d'entraînement PyTorch d'un MLP : graphe construit au forward, backward comme dans micrograd mais sur des tenseurs, accumulation et zero_grad, pourquoi la perte initiale vaut ln C, pourquoi on compare en float64 et pourquoi on fige les versions. Grille /20 : exactitude 8, liens entre modules 6, limites 4, clarté 2. Note ≥ 16 → jeton `E6 = \"...\"`.",
+   "donnees": {
+    "sel_tuteur": "51a75a0f1c5c1104",
+    "note_min": 16
+   },
+   "indices": [
+    "Relis les sections « À retenir » de I-1, I-2 et I-3.",
+    "Un nœud du graphe PyTorch couvre un tenseur entier, pas un scalaire.",
+    "Les tolérances : 1e-5 en float32, 1e-9 en float64."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "83Qb5enZRigf4bXQf+B5eQ==",
+    "nonce": "yoiEvGZ4j8NtXUxg",
+    "aad": "I-EXAM/E6",
+    "ct": "idXGXl2O9IdJ3zKVIoaMizALp5emroQiUjryUCIWK6KVfkRcOoThkBeWzaTsewXtRtIY/vEyVwyLt5fi09B/guCjOrDFlBDBqZGzTJasgfY="
+   }
+  },
+  {
+   "id": "E7",
+   "type": "anki",
+   "etape": "Révision J+7",
+   "titre": "Cartes Anki J+7",
+   "enonce": "Au moins 7 jours après le début de I-1, sans notes : `E7 = [r1, r2, r3, r4]`.",
+   "donnees": {
+    "cartes": [
+     "y = a*3 ; deux backward ; PyTorch donne a.grad = ?",
+     "floor(1000 × entropie croisée) pour des logits nuls sur 8 classes ?",
+     "c = a + a : valeur de dc/da ?",
+     "Nombre de paramètres de nn.Linear(768, 3072) ?"
+    ],
+    "idx": [
+     6,
+     2,
+     4,
+     3
+    ]
+   },
+   "indices": [
+    "Révise les paquets I-1, I-2 et I-3.",
+    "La réponse attendue est le début du dos de la carte.",
+    "Les shapes s'écrivent comme des listes TOML : [3, 3]."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "5DE7fOz4evznlVCIcer5OQ==",
+    "nonce": "fQAb7O786hW33Lwn",
+    "aad": "I-EXAM/E7",
+    "ct": "v9YeJHhWDZ7Wo81tc5U44xaHSYtqlqK9iLhE+Oew36EhhNkvDIKMePQLzf9MUesoJt4gZ/uQ6AtkTu8USlqu3llUZw=="
+   }
+  },
+  {
+   "id": "E8",
+   "type": "calcul",
+   "etape": "Partie 6 : vers GPT-2",
+   "titre": "Paramètres d'un MLP de bloc",
+   "enonce": "Dans un bloc de type GPT-2 de dimension d = 384, le MLP est Linear(d, 4d) → GELU → Linear(4d, d), précédé d'un LayerNorm(d) (un poids et un biais par dimension). Nombre total de paramètres ? `E8 = <entier>`.",
+   "donnees": {
+    "d": 384
+   },
+   "indices": [
+    "nn.Linear(a, b) : a·b + b.",
+    "LayerNorm(d) : 2d.",
+    "Pour d = 768, le MLP seul a 4 722 432 paramètres (I-2)."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "OENRSpl2zB5HO0NKgr0wOA==",
+    "nonce": "fZxoESub8mmXGVJL",
+    "aad": "I-EXAM/E8",
+    "ct": "DAK3XDxrfhoBY3E6u1+S2qfu4Yar5vcvw7vdEOMNSJszFzTLf3ewH1x4sNCixYZVwQUb/+DwKP+0P4MTEBkXYBOkFan2"
+   }
+  }
+ ],
+ "cle": {
+  "kdf": "pbkdf2-sha256",
+  "iter": 200000,
+  "salt": "jgrqx5wUBGl0vjSwoh8qTw==",
+  "hash": "vHLK+6y7aq567o5cm2xP80K6XYZC4I7Lpb9wawzbbcM="
+ }
+}

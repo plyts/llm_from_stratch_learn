@@ -45,6 +45,7 @@ uv run python porte.py enonce I-1     # énoncés
 uv run python porte.py init I-1       # squelettes page blanche
 uv run python porte.py test I-2       # page blanche : même suite de tests que la référence
 uv run python porte.py test I-3       # idem pour micrograd
+uv run python porte.py secours-ecrire install   # copie de secours de la clé d'examen (saisies masquées)
 uv run python porte.py check I-1      # fragments gagnés
 uv run python porte.py open I-2 <clé> # ouvre le bloc suivant
 ```
