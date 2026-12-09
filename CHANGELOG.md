@@ -1,5 +1,10 @@
 # Journal des modifications
 
+## [0.4.1] — 2026-12-09
+### Ajouté
+- Fin du scénario Installation : rejeu complet sur clone neuf (CAP-TEST-INSTALL), `scripts/archive_scenario.py`, publications FR/EN (fil X + article) et leur contrôle (`scripts/check_publications.py`).
+- CI et `reproduce.sh` : pages blanches I-2 et I-3 exécutées sur la référence.
+
 ## [0.4.0] — 2026-12-09
 ### Ajouté
 - Examen Installation (I-EXAM) : porte de 8 exercices (mémoire, shapes, pas de SGD à la main, backward à réparer, méthode de débogage, paramètres d'un MLP de bloc, oral, Anki J+7) ; sa clé ouvre S1-1.

@@ -103,7 +103,10 @@ Cartes Anki de la porte : réponse exacte en tête du dos de carte, pour éviter
 | 4 épreuves (page blanche, Anki J+1/J+7/J+30, explication ≥ 16/20, récitation) | PROPOSÉ | décrites dans le guide d'examen ; validées par l'élève (Phase B) |
 | Copie de secours chiffrée par la phrase de l'élève | EXÉCUTÉ ET VÉRIFIÉ | 2 tests (aller-retour masqué, refus) ; CAP-SECOURS-I avec phrase factice ; la vraie phrase n'a jamais été demandée dans le chat |
 | Code final (1re syllabe de chaque clé de scénario) | PROPOSÉ | annoncé dans le guide ; vérification à l'examen S5 |
-| Rejeu sur clone neuf, archive de scénario, publications FR/EN | NON TESTÉ | prochaine livraison |
+| Rejeu sur clone neuf | EXÉCUTÉ ET VÉRIFIÉ | CAP-TEST-INSTALL : clone neuf du commit 9befc0a, `reproduce.sh` complet (81 tests, pages blanches I-1/I-2/I-3 sur la référence 18/21/17, tenseurs dorés, portes, Rust, 12 tests UI) : REPRODUCTION OK |
+| Archive ZIP du scénario | EXÉCUTÉ ET VÉRIFIÉ | `scripts/archive_scenario.py install` : fichiers suivis par git uniquement + MANIFEST SHA-256 ; aucun fichier local (état des portes, réponses, journal de secours) |
+| Publications FR/EN (fil X + article) | PROPOSÉ | `publications/fr|en/01_*` ; chiffres tirés des captures ; longueur des messages vérifiée (`check_publications.py`, test pytest) ; publication par l'élève uniquement |
+| Captures sans secret ni chemin privé | EXÉCUTÉ AVEC ANOMALIE | aucun secret ; CAP-I-001 montre le chemin du conteneur de l'IA (`/home/user/...`), sans donnée de l'élève : gardée telle quelle (capture d'un état rouge non rejouable à l'identique) |
 
 Compte rendu QA : 81 tests pytest PASS, 12 tests UI PASS (5 pages), ruff propre, ci-verify OK
 (0 secret en clair). Défaut : ERR-0010 corrigé sans toucher au test.

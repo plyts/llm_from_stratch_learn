@@ -168,6 +168,18 @@
   "origine": "IA"
  },
  {
+  "id": "CAP-TEST-INSTALL",
+  "fichiers": [
+   "raw/CAP-TEST-INSTALL.txt",
+   "CAP-TEST-INSTALL.png"
+  ],
+  "date": "2026-12-09 05:42",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "rm -rf build/rejeu && git clone -q --branch claude/clever-einstein-yrhe35 https://github.com/plyts/llm_from_stratch_learn build/rejeu && cd build/rejeu && git log -1 --format='commit %h' && bash scripts/reproduce.sh 2>&1 | grep -E '^==|passed|failed|PASS,|ERROR|VERDICT|régénération|vérifié|All checks|already formatted|test result|Error|error:' ",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
   "id": "CAP-TEST-UI",
   "fichiers": [
    "raw/CAP-TEST-UI.txt",
