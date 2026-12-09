@@ -1,0 +1,9 @@
+{
+  "name": "llmfs-ui-tests",
+  "private": true,
+  "type": "module",
+  "description": "Tests de l'interface HTML (navigateur sans tête).",
+  "dependencies": {
+    "playwright": "1.63.0"
+  }
+}

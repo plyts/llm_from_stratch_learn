@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Reproduit depuis un clone neuf tous les résultats CPU du dépôt.
+# Usage : bash scripts/reproduce.sh
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export PORTE_MASQUER=1   # ne jamais afficher de syllabe
+echo "== 1. Environnement Python figé (uv.lock)"
+uv sync --locked
+echo "== 2. Vérification de l'environnement"
+uv run python scripts/check_env.py
+echo "== 3. Lint"
+uv run ruff check .
+uv run ruff format --check .
+echo "== 4. Tests Python (CPU)"
+uv run pytest -q
+echo "== 4b. Page blanche sur la référence"
+IMPL=python/portelib/solutions/i1.py uv run pytest exercises/I-1 -q
+uv run python scripts/build_guides_data.py --check
+echo "== 5. Tenseurs dorés : sommes de contrôle"
+uv run python golden/verify.py
+echo "== 6. Portes : ouverture avec les solutions de référence"
+uv run python porte.py ci-verify --scan
+echo "== 7. Rust"
+(cd rust && cargo fmt --all -- --check && cargo clippy --all-targets --locked -- -D warnings && cargo test --locked -q)
+echo "== REPRODUCTION OK"

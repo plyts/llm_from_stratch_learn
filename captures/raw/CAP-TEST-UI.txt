@@ -1,0 +1,23 @@
+$ cd tests/ui && node run-ui-tests.mjs --captures
+# date 2026-12-09 01:10 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+PASS  les pages se chargent sans erreur JS ni image cassée
+PASS  tableau de bord : I-1 en cours, I-2 verrouillé avec champ de clé, 6 scénarios
+PASS  bascule de thème + mémorisation après rechargement
+PASS  boutons Copier (code) et NotebookLM
+PASS  mauvaise clé refusée, essais comptés
+PASS  WebCrypto ouvre un bloc scellé par Python (porte factice, clé connue)
+PASS  tableau de bord : saisie -> validé, export JSON, import JSON
+PASS  indices gradués cachés par défaut, révélés un par un
+PASS  zoom des captures au clic
+PASS  mobile : pas de défilement horizontal
+PASS  contraste WCAG AA (texte ≥ 4,5:1 ; grand texte ≥ 3:1) dans les deux thèmes
+
+11 PASS, 0 ERROR
+
+Contraste mesuré (ratio WCAG minimal par page et par thème) :
+  light index.html  éléments texte= 276  ratio min=4.52:1  (« S3 #16A34A »)
+  light I-1.html    éléments texte= 273  ratio min=4.86:1  (« PASS »)
+  dark  index.html  éléments texte= 276  ratio min=4.52:1  (« S3 #16A34A »)
+  dark  I-1.html    éléments texte= 273  ratio min=6.41:1  (« PASS »)
+
+# code de retour : 0

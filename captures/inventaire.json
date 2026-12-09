@@ -1,0 +1,161 @@
+[
+ {
+  "id": "CAP-000",
+  "fichiers": [
+   "raw/CAP-000.txt",
+   "CAP-000.png"
+  ],
+  "date": "2026-12-09 01:04",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "uv run python scripts/check_env.py --strict",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
+  "id": "CAP-000-RUST",
+  "fichiers": [
+   "raw/CAP-000-RUST.txt",
+   "CAP-000-RUST.png"
+  ],
+  "date": "2026-12-09 01:04",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "cd rust && cargo run -q -p check-env",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
+  "id": "CAP-LOCK-I-1",
+  "fichiers": [
+   "raw/CAP-LOCK-I-1.txt",
+   "CAP-LOCK-I-1.png"
+  ],
+  "date": "2026-12-09 01:09",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "uv run python scripts/demo_porte_reference.py I-1",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
+  "id": "CAP-TEST-I1",
+  "fichiers": [
+   "raw/CAP-TEST-I1.txt",
+   "CAP-TEST-I1.png"
+  ],
+  "date": "2026-12-09 01:08",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "uv run pytest -q && IMPL=python/portelib/solutions/i1.py uv run pytest exercises/I-1 -q && cd rust && cargo test -q 2>&1 | grep -E 'test result|running'",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
+  "id": "CAP-TEST-UI",
+  "fichiers": [
+   "raw/CAP-TEST-UI.txt",
+   "CAP-TEST-UI.png"
+  ],
+  "date": "2026-12-09 01:10",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "cd tests/ui && node run-ui-tests.mjs --captures",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
+  "id": "CAP-TEST-UI-CONTRAST",
+  "fichiers": [
+   "raw/CAP-TEST-UI-CONTRAST.txt"
+  ],
+  "date": "2026-12-09 01:10",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "cd tests/ui && node run-ui-tests.mjs --captures",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
+  "id": "CAP-UI-I-1-clair-bureau",
+  "fichiers": [
+   "CAP-UI-I-1-clair-bureau.png"
+  ],
+  "date": "2026-12-09 01:10",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "cd tests/ui && node run-ui-tests.mjs --captures",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA (Chromium sans tête)"
+ },
+ {
+  "id": "CAP-UI-I-1-clair-mobile",
+  "fichiers": [
+   "CAP-UI-I-1-clair-mobile.png"
+  ],
+  "date": "2026-12-09 01:10",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "cd tests/ui && node run-ui-tests.mjs --captures",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA (Chromium sans tête)"
+ },
+ {
+  "id": "CAP-UI-I-1-sombre-bureau",
+  "fichiers": [
+   "CAP-UI-I-1-sombre-bureau.png"
+  ],
+  "date": "2026-12-09 01:10",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "cd tests/ui && node run-ui-tests.mjs --captures",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA (Chromium sans tête)"
+ },
+ {
+  "id": "CAP-UI-I-1-sombre-mobile",
+  "fichiers": [
+   "CAP-UI-I-1-sombre-mobile.png"
+  ],
+  "date": "2026-12-09 01:10",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "cd tests/ui && node run-ui-tests.mjs --captures",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA (Chromium sans tête)"
+ },
+ {
+  "id": "CAP-UI-index-clair-bureau",
+  "fichiers": [
+   "CAP-UI-index-clair-bureau.png"
+  ],
+  "date": "2026-12-09 01:10",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "cd tests/ui && node run-ui-tests.mjs --captures",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA (Chromium sans tête)"
+ },
+ {
+  "id": "CAP-UI-index-clair-mobile",
+  "fichiers": [
+   "CAP-UI-index-clair-mobile.png"
+  ],
+  "date": "2026-12-09 01:10",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "cd tests/ui && node run-ui-tests.mjs --captures",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA (Chromium sans tête)"
+ },
+ {
+  "id": "CAP-UI-index-sombre-bureau",
+  "fichiers": [
+   "CAP-UI-index-sombre-bureau.png"
+  ],
+  "date": "2026-12-09 01:10",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "cd tests/ui && node run-ui-tests.mjs --captures",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA (Chromium sans tête)"
+ },
+ {
+  "id": "CAP-UI-index-sombre-mobile",
+  "fichiers": [
+   "CAP-UI-index-sombre-mobile.png"
+  ],
+  "date": "2026-12-09 01:10",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "cd tests/ui && node run-ui-tests.mjs --captures",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA (Chromium sans tête)"
+ }
+]

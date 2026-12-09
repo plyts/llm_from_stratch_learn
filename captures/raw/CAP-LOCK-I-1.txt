@@ -1,0 +1,39 @@
+$ uv run python scripts/demo_porte_reference.py I-1
+# date 2026-12-09 01:09 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+### 1. Porte I-1 fermée : élève sans réponse
+SKIP  E1 parse_version (pas de réponse ou exception)
+SKIP  E2 tensor_bytes (pas de réponse ou exception)
+SKIP  E3 Budget AdamW float32 (pas de réponse ou exception)
+SKIP  E4 Corriger batch_max (pas de réponse ou exception)
+SKIP  E5 Remettre l'installation dans l'ordre du guide (pas de réponse ou exception)
+SKIP  E6 Explication notée (pas de réponse ou exception)
+SKIP  E7 Cartes Anki J+1 (pas de réponse ou exception)
+
+Fragments gagnés : 0/7 (présentés dans le désordre)
+
+### 2. Porte I-1 avec les solutions de référence (fragments masqués)
+PASS  E1 parse_version
+PASS  E2 tensor_bytes
+PASS  E3 Budget AdamW float32
+PASS  E4 Corriger batch_max
+PASS  E5 Remettre l'installation dans l'ordre du guide
+PASS  E6 Explication notée
+PASS  E7 Cartes Anki J+1
+
+Fragments gagnés : 7/7 (présentés dans le désordre)
+  [Lire les versions] ■■■
+  [Mesurer un tenseur] ■■■
+  [Pourquoi figer les versions] ■■■
+  [Taille de lot] ■■■
+  [Révision J+1] ■■■
+  [Mémoire d'entraînement] ■■■
+  [Installer] ■■■
+
+Tous les exercices sont réussis. Remets les fragments dans l'ordre logique du module,
+joins-les par des tirets, puis : python porte.py open I-2 <clé>
+
+### 3. Mauvaise clé pour le bloc suivant
+Le bloc I-2 n'est pas encore scellé dans le dépôt (pas encore produit).
+Clé : INCORRECTE
+
+# code de retour : 0

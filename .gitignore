@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+rust/target/
+node_modules/
+build/
+golden/heavy/
+*.safetensors.part
+.env
+# Code page blanche de l'élève : commité par l'élève sur sa propre branche si souhaité
+/exercises/*/porte_*.py
+exercises/*/reponses.toml
+progress/porte_state.json

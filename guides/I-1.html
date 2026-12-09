@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>I-1 Environnement — LLM from scratch</title>
+<link rel="stylesheet" href="assets/style.css">
+<script>try{var t=localStorage.getItem("llmfs-theme");if(t)document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
+</head>
+<body data-scenario="install">
+<header class="top">
+  <a class="brand" href="index.html">LLM from scratch</a>
+  <span class="chip">Installation · I-1</span>
+  <span class="spacer"></span>
+  <button id="theme-toggle" type="button" aria-pressed="false">☾ Thème sombre</button>
+</header>
+
+<div class="layout">
+<nav class="toc" aria-label="Sommaire"><details class="toc-fold" open><summary><strong>I-1 Environnement</strong></summary>
+  <ol>
+    <li><a href="#besoin">Besoin</a></li>
+    <li><a href="#attendu">Résultat attendu</a></li>
+    <li><a href="#tests">Tests d'abord</a></li>
+    <li><a href="#impl">Implémentation</a>
+      <ol>
+        <li><a href="#installer">Installer</a></li>
+        <li><a href="#versions">Lire les versions</a></li>
+        <li><a href="#figer">Pourquoi figer</a></li>
+        <li><a href="#tenseur">Mesurer un tenseur</a></li>
+        <li><a href="#entrainement">Mémoire d'entraînement</a></li>
+        <li><a href="#lot">Taille de lot</a></li>
+      </ol></li>
+    <li><a href="#execution">Exécution</a></li>
+    <li><a href="#verification">Vérification</a></li>
+    <li><a href="#retenir">À retenir</a></li>
+    <li><a href="#page-blanche">Page blanche</a></li>
+    <li><a href="#porte">Porte I-1</a></li>
+    <li><a href="#notebooklm">NotebookLM et Anki</a></li>
+  </ol>
+</details></nav>
+
+<main id="contenu">
+<h1>I-1 Environnement : un seul résultat sur trois machines</h1>
+<table>
+<thead><tr><th>Mémoire estimée</th><th>Durée estimée</th><th>Lieu recommandé</th><th>Plan B</th></tr></thead>
+<tbody><tr><td>RAM &lt; 1 Gio ; VRAM &lt; 0,1 Go (test matmul) ; disque ≈ 5 Go (roues CUDA de PyTorch)</td>
+<td>4 à 6 h (installation, lecture, porte)</td><td>PC Windows (natif), puis Colab pour comparer</td>
+<td>WSL2 Ubuntu si l'installation native bloque ; index cu126 (torch 2.14.1) si le pilote ne prend pas en charge CUDA 13.2</td></tr></tbody>
+</table>
+
+<section id="besoin">
+<h2>1. Besoin <span class="proof" data-s="propose">PROPOSÉ</span></h2>
+<p>Tout le parcours repose sur une idée : <strong>un résultat se compare à une référence</strong>. Un
+même test doit donner la même réponse sur ton PC Windows (RTX 3050 Laptop, 6 Go), sur Colab et sur
+ma machine Linux sans GPU. Quand un test échoue, il faut savoir si la faute vient du code ou de
+l'environnement. On commence donc par figer les versions et par mesurer la machine.</p>
+<div class="box pourquoi"><span class="box-title">Pourquoi ?</span>
+Plus tard, on comparera des logits à 1e-5 près. Un simple changement de version de PyTorch peut
+modifier l'ordre des additions flottantes, donc les derniers chiffres. Sans versions figées, on ne
+peut pas trancher.</div>
+</section>
+
+<section id="attendu">
+<h2>2. Résultat attendu <span class="proof" data-s="propose">PROPOSÉ</span></h2>
+<div class="box attendu"><span class="box-title">Résultat attendu</span>
+<ul>
+<li><code>uv run python scripts/check_env.py --strict</code> se termine par <code>OK : minimums I-1 satisfaits</code> et le code de retour 0.</li>
+<li>Sur ton PC : <code>python</code> = 3.12.x, <code>torch</code> = 2.15.0+cu132, <code>cuda_available : True</code>, une ligne <code>gpu[0]</code> qui affiche environ 6 Go de VRAM, et <code>cuda_matmul_check : 1024.00</code>.</li>
+<li>Sur Colab : un GPU (souvent T4), <code>cuda_matmul_check : 1024.00</code>. La version de torch est celle de Colab, pas forcément 2.15.0 : c'est un écart connu, documenté.</li>
+<li><code>cargo test</code> dans <code>rust/</code> : 4 tests réussis.</li>
+</ul></div>
+</section>
+
+<section id="tests">
+<h2>3. Tests d'abord <span class="proof" data-s="verifie">EXÉCUTÉ ET VÉRIFIÉ</span></h2>
+<p>Les tests de ce module :</p>
+<ul>
+<li><code>tests/test_check_env.py</code> : lecture des versions, présence des clés du rapport, <strong>aucune information privée</strong> dans la sortie (ni nom de machine, ni dossier personnel), et un code de retour 0 avec <code>--strict</code>.</li>
+<li><code>rust/check-env/src/lib.rs</code> : 4 tests <code>cargo test</code> (versions et taille de <code>wte</code> de GPT-2).</li>
+<li><code>exercises/I-1/test_page_blanche.py</code> : la suite de ta page blanche. La CI la lance aussi sur la référence.</li>
+</ul>
+<div class="box attention"><span class="box-title">Attention</span>
+Pour l'infrastructure (check_env, porte.py), les tests ont été écrits juste après un premier jet du
+code, pas avant. Le développement piloté par les tests strict s'applique à partir de I-2. Cet écart
+est noté dans le rapport de validation.</div>
+</section>
+
+<section id="impl">
+<h2>4. Implémentation</h2>
+
+<h3 id="installer">4.1 Installer (Windows natif) <span class="proof" data-s="non-teste">NON TESTÉ</span></h3>
+<div class="box non-teste"><span class="box-title">Non testé</span>
+Je n'ai pas de machine Windows. Ces commandes viennent de la documentation des outils et n'ont pas
+été exécutées. Ta capture CAP-000-USER-WIN leur donnera le statut EXÉCUTÉ PAR L'UTILISATEUR.</div>
+<div class="code"><pre>winget install --id Git.Git -e
+git clone https://github.com/plyts/llm_from_stratch_learn.git
+cd llm_from_stratch_learn
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+uv python install 3.12
+uv sync
+uv run python scripts/check_env.py --strict
+winget install --id Rustlang.Rustup -e
+cd rust
+cargo test</pre></div>
+<div class="box attention"><span class="box-title">Attention</span>
+Sous Windows, Rust a besoin des « Build Tools » C++ de Visual Studio (éditeur de liens MSVC). Si
+<code>cargo test</code> signale l'absence de <code>link.exe</code>, installe la charge de travail
+« Développement Desktop en C++ ». Pour les roues cu132, la ligne « CUDA Version » de
+<code>nvidia-smi</code> doit afficher au moins 13.2. Sinon, mets à jour le pilote NVIDIA.</div>
+<p>Sur Colab ou Kaggle, une cellule suffit. Le notebook est
+<code>python/install/colab_check_env.ipynb</code>.</p>
+<div class="code"><pre>!git clone https://github.com/plyts/llm_from_stratch_learn.git
+%cd llm_from_stratch_learn
+!python scripts/check_env.py</pre></div>
+
+<h3 id="versions">4.2 Lire les versions <span class="proof" data-s="verifie">EXÉCUTÉ ET VÉRIFIÉ</span></h3>
+<p>Le script lance <code>git --version</code>, <code>rustc --version</code>, etc. Il en extrait le
+premier mot de la forme <code>a.b[.c]</code>. Les formats sont piégeux :
+<code>2.15.0+cu132</code>, <code>git version 2.43.0.windows.1</code>, <code>rustc 1.97.0 (2d8144b78 2026-07-07)</code>.
+Dans chaque partie, seuls les chiffres de tête comptent.</p>
+
+<h3 id="figer">4.3 Pourquoi figer <span class="proof" data-s="verifie">EXÉCUTÉ ET VÉRIFIÉ</span></h3>
+<table>
+<thead><tr><th>Fichier</th><th>Ce qu'il fige</th></tr></thead>
+<tbody>
+<tr><td><code>pyproject.toml</code></td><td>Python <code>&gt;=3.12,&lt;3.13</code>, <code>torch==2.15.0</code>, deux index PyTorch : <code>cpu</code> (Linux) et <code>cu132</code> (Windows)</td></tr>
+<tr><td><code>uv.lock</code></td><td>Toutes les dépendances transitives avec leurs hachages, pour Linux x86_64 et Windows AMD64</td></tr>
+<tr><td><code>rust-toolchain.toml</code></td><td>Rust 1.97.0 + rustfmt + clippy</td></tr>
+<tr><td><code>rust/Cargo.lock</code></td><td>Versions exactes des crates</td></tr>
+</tbody></table>
+<div class="box pratique"><span class="box-title">Bonne pratique</span>
+En CI, <code>uv sync --locked</code> échoue si <code>uv.lock</code> ne correspond plus à
+<code>pyproject.toml</code>. Une dépendance ne peut donc pas changer en silence.</div>
+
+<h3 id="tenseur">4.4 Mesurer un tenseur <span class="proof" data-s="verifie">EXÉCUTÉ ET VÉRIFIÉ</span></h3>
+<p>Un tenseur dense contigu occupe <em>produit des dimensions × octets par élément</em>. Exemple :
+la table d'embeddings <code>wte</code> de GPT-2 a la shape <code>(50257, 768)</code>. En float32,
+elle pèse 154 389 504 octets, soit 147,2 Mio. En bfloat16, c'est la moitié.</p>
+<div class="box main"><span class="box-title">Vérification à la main</span>
+50257 × 768 = 38 597 376 éléments ; × 4 = 154 389 504 octets ; ÷ 1 048 576 = 147,24 Mio. La même
+valeur est vérifiée par <code>cargo test</code> (<code>bytes_of_gpt2_wte</code>) et contre
+<code>t.numel() * t.element_size()</code> dans les tests Python.</div>
+
+<h3 id="entrainement">4.5 Mémoire d'entraînement <span class="proof">DÉDUIT</span></h3>
+<p>Entraîner en float32 avec AdamW demande, pour chaque paramètre, le poids, son gradient et deux
+moments : 4 valeurs × 4 octets = <strong>16 octets par paramètre</strong>, avant les activations.</p>
+<table>
+<thead><tr><th>Paramètres</th><th>Octets (×16)</th><th>Gio</th><th>Tient dans 6 Gio (sans activations) ?</th></tr></thead>
+<tbody>
+<tr><td>124 M (GPT-2 small)</td><td>1 984 000 000</td><td>1,85</td><td>oui</td></tr>
+<tr><td>400 M</td><td>6 400 000 000</td><td>5,96</td><td>tout juste, en théorie seulement</td></tr>
+</tbody></table>
+<div class="box piege"><span class="box-title">Piège vérifié</span>
+Ma première version de la carte Anki sur 400 M paramètres affirmait « ne tient pas ». Le calcul
+exécuté (<code>400e6*16 &lt;= 6*2**30</code> → <code>True</code>) a montré l'erreur : 6,40e9 ≤ 6,44e9.
+La carte est corrigée. En pratique, les activations et le contexte CUDA dépassent quand même la
+marge. Journal : ERR-0002.</div>
+<div class="box piege"><span class="box-title">Piège vérifié</span>
+1 Mio = 1 048 576 octets, mais 1 Mo = 1 000 000 octets. Confondre les deux fausse tous les budgets
+d'environ 4,9 %. La porte E4 tire parfois exactement ce bug.</div>
+
+<h3 id="lot">4.6 Taille de lot <span class="proof" data-s="verifie">EXÉCUTÉ ET VÉRIFIÉ</span></h3>
+<p>Quand la mémoire manque, le premier réglage est la taille de lot. On cherche la plus grande
+puissance de 2 dont le lot tient dans <em>libre − réserve</em>. Fais bien attention au bord : si
+exactement 1024 exemples tiennent, la réponse est 1024, pas 512.</p>
+<div class="box attention"><span class="box-title">Attention</span>
+La RAM de ton PC est presque pleine au repos. Le plan compte au plus <strong>8 Gio</strong>
+utilisables en local, sauf si une mesure de <code>check_env.py</code> (<code>ram_available_gib</code>)
+montre autre chose.</div>
+</section>
+
+<section id="execution">
+<h2>5. Exécution <span class="proof" data-s="verifie">EXÉCUTÉ ET VÉRIFIÉ</span></h2>
+<div class="box obtenu"><span class="box-title">Résultat obtenu (machine de l'IA, CPU)</span>
+<figure class="cap"><img src="../captures/CAP-000.png" alt="CAP-000 : sortie de check_env.py --strict sur la machine cloud de l'IA, verdict OK" loading="lazy">
+<figcaption>CAP-000 — sortie texte brute : <a href="../captures/raw/CAP-000.txt">captures/raw/CAP-000.txt</a></figcaption></figure>
+<figure class="cap"><img src="../captures/CAP-000-RUST.png" alt="CAP-000-RUST : sortie du binaire Rust check-env" loading="lazy">
+<figcaption>CAP-000-RUST — <a href="../captures/raw/CAP-000-RUST.txt">texte brut</a></figcaption></figure>
+<figure class="cap"><img src="../captures/CAP-TEST-I1.png" alt="CAP-TEST-I1 : pytest et cargo test" loading="lazy">
+<figcaption>CAP-TEST-I1 — <a href="../captures/raw/CAP-TEST-I1.txt">texte brut</a></figcaption></figure>
+</div>
+<div class="box non-teste"><span class="box-title">Non testé — à toi</span>
+<ul>
+<li><strong>CAP-000-USER-WIN</strong> : <code>uv run python scripts/check_env.py --strict</code> sur ton PC, à déposer dans <code>captures/user/CAP-000-USER-WIN.txt</code> (+ image si tu veux).</li>
+<li><strong>CAP-000-USER-COLAB</strong> : la cellule Colab ci-dessus, avec un environnement d'exécution GPU, dans <code>captures/user/CAP-000-USER-COLAB.txt</code>.</li>
+</ul></div>
+</section>
+
+<section id="verification">
+<h2>6. Vérification <span class="proof" data-s="verifie">EXÉCUTÉ ET VÉRIFIÉ</span></h2>
+<table>
+<thead><tr><th>Vérification</th><th>Attendu</th><th>Obtenu (IA)</th><th>Statut</th></tr></thead>
+<tbody>
+<tr><td>Python</td><td>3.12.x</td><td>3.12.13</td><td><span class="status pass">PASS</span></td></tr>
+<tr><td>torch</td><td>2.15.0 (+cpu ici, +cu132 chez toi)</td><td>2.15.0+cpu</td><td><span class="status pass">PASS</span></td></tr>
+<tr><td>GPU CUDA</td><td>absent ici, présent chez toi</td><td>aucun GPU CUDA détecté</td><td><span class="status skip">SKIP</span> (à toi)</td></tr>
+<tr><td>Rust</td><td>1.97.0</td><td>rustc 1.97.0</td><td><span class="status pass">PASS</span></td></tr>
+<tr><td>Verdict --strict</td><td>code 0</td><td>code 0</td><td><span class="status pass">PASS</span></td></tr>
+</tbody></table>
+</section>
+
+<section id="retenir">
+<h2>7. À retenir</h2>
+<div class="box retenir"><span class="box-title">À retenir</span>
+<ol>
+<li>On compare toujours à une référence. Avec des versions figées, un écart vient du code, pas de la machine.</li>
+<li><code>uv.lock</code> et <code>rust-toolchain.toml</code> figent tout ; <code>uv sync --locked</code> refuse un lock périmé.</li>
+<li>Taille d'un tenseur = numel × octets par élément ; <code>wte</code> de GPT-2 pèse 147,2 Mio en float32.</li>
+<li>AdamW en float32 : 16 octets par paramètre, avant les activations.</li>
+<li>Un GPU « détecté » ne prouve rien. Seul un vrai calcul (matmul) le prouve.</li>
+<li>Mio ≠ Mo. La RAM locale utilisable est d'au plus 8 Gio.</li>
+</ol></div>
+<details class="fold"><summary>Questions de récitation</summary><div class="fold-body">
+<ol>
+<li>Récite l'ordre d'installation du guide, de Git jusqu'à <code>cargo test</code>.</li>
+<li>Combien d'octets pour <code>wte</code> de GPT-2 en float32 ? Détaille le calcul.</li>
+<li>Quels fichiers figent quoi ?</li>
+<li>Pourquoi deux index PyTorch ?</li>
+<li>Combien de mémoire pour entraîner 124 M paramètres avec AdamW en float32 ?</li>
+</ol></div></details>
+</section>
+
+<section id="page-blanche">
+<h2>Page blanche <span class="proof" data-s="verifie">EXÉCUTÉ ET VÉRIFIÉ</span></h2>
+<p>Réécris <code>parse_version</code>, <code>tensor_bytes</code> et <code>batch_max</code> sans aide,
+chronomètre en main. La suite de tests est la même que celle de la référence (la CI l'exécute sur la
+référence : 18 tests réussis, voir CAP-TEST-I1).</p>
+<div class="code"><pre>uv run python porte.py init I-1
+uv run pytest exercises/I-1 -q</pre></div>
+<details class="fold"><summary>Indices gradués (cachés par défaut)</summary><div class="fold-body">
+<ol class="hint-list" id="hints-i1">
+<li hidden><code>text.split()</code> donne les mots ; <code>mot.split(".")</code> donne les parties.</li>
+<li hidden>Pour le correctif, garde les chiffres de tête : <code>itertools.takewhile(str.isdigit, partie)</code>.</li>
+<li hidden><code>batch_max</code> : convertis d'abord les Mio en octets, puis double <code>b</code> tant que <code>2*b</code> exemples tiennent.</li>
+</ol>
+<button type="button" data-reveal="hints-i1">Afficher l'indice suivant</button>
+</div></details>
+</section>
+
+<section id="porte">
+<h2>Porte I-1 <span class="proof" data-s="verifie">EXÉCUTÉ ET VÉRIFIÉ</span></h2>
+<p>La porte compte 7 exercices : 2 de code, 1 bug à corriger, 1 calcul, 1 remise en ordre, 1
+explication notée et 1 série de cartes Anki J+1. Lis les énoncés avec <code>uv run python porte.py
+enonce I-1</code>. Chaque réussite révèle 1 ou 2 syllabes, étiquetées par leur section du guide.
+La clé est formée par les fragments <strong>dans l'ordre des sections 4.1 à 4.6</strong>, suivis de
+la révision.</p>
+<figure class="cap"><img src="../captures/CAP-LOCK-I-1.png" alt="CAP-LOCK-I-1 : porte fermée puis ouverte avec fragments masqués" loading="lazy">
+<figcaption>CAP-LOCK-I-1 — porte fermée (élève sans réponse) puis ouverte par la référence, fragments masqués (■■■). <a href="../captures/raw/CAP-LOCK-I-1.txt">texte brut</a></figcaption></figure>
+<div class="box attention"><span class="box-title">Explication notée (E6)</span>
+Grille publiée à l'avance, sur 20 : exactitude 8, pourquoi 6, limites 4, clarté 2. Envoie-moi ton
+explication. Si ta note est d'au moins 16, je te remets un jeton à saisir dans
+<code>reponses.toml</code>. Ce jeton n'est pas un fragment.</div>
+</section>
+
+<section id="notebooklm">
+<h2>NotebookLM et Anki</h2>
+<p>Paquet Anki : <a href="../companions/anki/I-1.csv">companions/anki/I-1.csv</a> (dans Anki :
+Fichier › Importer ; séparateur, paquet et étiquettes sont lus dans l'en-tête). Pack NotebookLM :
+<code>companions/notebooklm/I-1/</code>.</p>
+<div class="box pratique"><span class="box-title">Scénarios d'usage</span>
+<ul>
+<li><strong>Avant la page blanche</strong> : écoute le résumé audio (prompt audio) dans les transports.</li>
+<li><strong>Après</strong> : quiz NotebookLM, puis compare avec les cartes Anki pour repérer tes trous.</li>
+<li><strong>Révision J+7</strong> : carte mentale, puis récitation à voix haute sans notes.</li>
+</ul>
+Outils : NotebookLM (import manuel ; je ne pilote pas NotebookLM, capacité non vérifiée) et Anki
+(répétition espacée).</div>
+<p>
+<button type="button" data-copy-from="nlm-pack">Copier le pack</button>
+<button type="button" data-copy-from="nlm-quiz">Copier prompt quiz</button>
+<button type="button" data-copy-from="nlm-mindmap">Copier prompt carte mentale</button>
+<button type="button" data-copy-from="nlm-audio">Copier prompt audio</button>
+<a class="btn" href="https://notebooklm.google.com" target="_blank" rel="noopener">Ouvrir NotebookLM</a>
+</p>
+<details class="fold"><summary>Contenu du pack (source)</summary><div class="fold-body">
+<textarea id="nlm-pack" readonly rows="10" style="width:100%" aria-label="Pack NotebookLM I-1" data-embed="companions/notebooklm/I-1/01_source_I-1.md"># I-1 Environnement — notes de cours (source originale pour NotebookLM)
+
+## Le problème
+Un projet d&#x27;apprentissage profond tourne à trois endroits : le PC Windows de l&#x27;élève (GPU RTX 3050
+Laptop 6 Go), Colab/Kaggle (GPU gratuit, sessions coupées), et une machine cloud Linux sans GPU
+(l&#x27;IA tutrice). Si les versions diffèrent, un même test peut passer ici et échouer là, et l&#x27;on ne
+sait plus si l&#x27;écart vient du code ou de l&#x27;environnement.
+
+## La réponse : tout figer
+- `pyproject.toml` déclare Python `&gt;=3.12,&lt;3.13` et `torch==2.15.0`.
+- `uv.lock` fige toutes les dépendances transitives, avec leurs hachages, pour Linux x86_64 et
+  Windows AMD64. `uv sync --locked` installe exactement ce contenu.
+- Deux index PyTorch : CPU sous Linux (léger, pas de bibliothèques CUDA inutiles), cu132 sous
+  Windows (roues compilées pour CUDA 13.2). Le pilote NVIDIA doit annoncer « CUDA Version ≥ 13.2 »
+  dans `nvidia-smi`.
+- `rust-toolchain.toml` fige Rust 1.97.0 ; `Cargo.lock` fige les crates.
+
+## Vérifier, pas supposer
+`scripts/check_env.py` affiche OS, CPU, RAM totale et disponible, disque, versions (Python, torch,
+git, uv, rustc, cargo) et les GPU CUDA. Sur GPU il exécute un vrai produit matriciel : la case
+[0, 0] de ones(1024,1024) @ ones(1024,1024) doit valoir 1024. `--strict` renvoie le code 1 si un
+minimum manque. Le script n&#x27;affiche ni nom d&#x27;utilisateur, ni nom de machine, ni chemin privé.
+
+## Budget mémoire, à la main
+- Taille d&#x27;un tenseur = nombre d&#x27;éléments × octets par élément (float32 : 4, bfloat16 : 2, int8 : 1).
+- Entraîner en float32 avec AdamW coûte 16 octets par paramètre (poids, gradient, deux moments),
+  avant les activations. 124 M paramètres → environ 1,85 Gio ; 400 M → environ 5,96 Gio : la limite
+  des 6 Go de VRAM est déjà atteinte sans activations.
+- La RAM de l&#x27;élève est presque pleine au repos : on compte au plus 8 Gio utilisables.
+- Mio (2^20 octets) ≠ Mo (10^6 octets) : une erreur classique de 4,9 %.
+
+## Ordre d&#x27;installation
+Git → cloner le dépôt → uv → Python 3.12 (uv) → uv sync → check_env --strict → rustup → cargo test.
+Repli : WSL2 si l&#x27;installation native bloque (surtout candle + CUDA en S4b).
+</textarea>
+<textarea id="nlm-quiz" readonly rows="4" style="width:100%" aria-label="Prompt quiz" data-embed="companions/notebooklm/I-1/03_prompt_quiz.md">Crée un quiz de 12 questions sur les sources « I-1 Environnement ». Mélange : 4 questions de calcul
+(taille d&#x27;un tenseur en octets, budget AdamW float32 à 16 octets/paramètre, conversion Mio/Mo),
+4 questions « pourquoi » (lockfile, deux index PyTorch, check_env --strict, vrai matmul GPU),
+4 questions d&#x27;ordre ou de piège (ordre d&#x27;installation, CUDA Version de nvidia-smi, RAM utilisable
+8 Gio). Donne la réponse et une explication d&#x27;une phrase après chaque question. Réponds en français.
+</textarea>
+<textarea id="nlm-mindmap" readonly rows="4" style="width:100%" aria-label="Prompt carte mentale" data-embed="companions/notebooklm/I-1/04_prompt_carte_mentale.md">Construis une carte mentale centrée sur « Environnement reproductible pour un LLM from scratch ».
+Branches : 1) Où s&#x27;exécute quoi (PC Windows GPU, Colab/Kaggle, cloud CPU) ; 2) Ce qui est figé et
+par quel fichier ; 3) Vérification (check_env, matmul GPU, --strict) ; 4) Budget mémoire (formules,
+exemples chiffrés) ; 5) Pièges (Mio/Mo, pilote CUDA, RAM pleine au repos). En français.
+</textarea>
+<textarea id="nlm-audio" readonly rows="4" style="width:100%" aria-label="Prompt audio" data-embed="companions/notebooklm/I-1/05_prompt_audio.md">Résumé audio de 6 à 8 minutes, en français, sous forme de dialogue entre une formatrice et un
+élève qui reprend PyTorch après 3 ans. L&#x27;élève pose les questions naïves (« pourquoi ne pas juste
+faire pip install torch ? »), la formatrice répond avec des exemples chiffrés tirés des sources
+(16 octets par paramètre, 6 Go de VRAM, Mio contre Mo). Terminer par l&#x27;ordre d&#x27;installation récité.
+</textarea>
+</div></details>
+</section>
+
+<div class="prevnext">
+  <a class="btn" href="index.html">← Parcours</a>
+  <a class="btn" href="index.html#parcours">I-2 (verrouillé) →</a>
+</div>
+</main>
+</div>
+<footer>Explications originales. Statuts de preuve par section. Code sous licence MIT.</footer>
+<script src="assets/app.js"></script>
+</body>
+</html>

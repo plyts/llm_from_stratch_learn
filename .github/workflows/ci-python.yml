@@ -1,0 +1,56 @@
+name: ci-python
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  PORTE_MASQUER: "1"   # aucune syllabe dans les logs
+
+jobs:
+  python:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Installer uv (version figée)
+        run: python -m pip install uv==0.11.32
+      - name: Synchroniser l'environnement (uv.lock)
+        run: uv sync --locked
+      - name: Ruff
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+      - name: Tests CPU (les tests GPU sont exclus par marqueur, jamais supprimés)
+        run: uv run pytest -q -m "not gpu"
+      - name: Page blanche I-1 exécutée sur la référence (même suite que l'élève)
+        run: IMPL=python/portelib/solutions/i1.py uv run pytest exercises/I-1 -q
+      - name: Données du guide à jour
+        run: uv run python scripts/build_guides_data.py --check
+      - name: Tenseurs dorés (sommes de contrôle)
+        run: uv run python golden/verify.py
+      - name: Portes (solutions de référence, mauvaise réponse refusée, 0 secret en clair)
+        run: uv run python porte.py ci-verify --scan
+      - name: check_env
+        run: uv run python scripts/check_env.py
+
+  ui:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+      - name: Installer Playwright (version figée)
+        working-directory: tests/ui
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Tests de l'interface HTML
+        working-directory: tests/ui
+        run: node run-ui-tests.mjs

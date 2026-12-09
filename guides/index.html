@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LLM from scratch — parcours et tableau de bord</title>
+<link rel="stylesheet" href="assets/style.css">
+<script>try{var t=localStorage.getItem("llmfs-theme");if(t)document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
+</head>
+<body data-scenario="install">
+<a href="#contenu" class="muted" style="position:absolute;left:-999px">Aller au contenu</a>
+<header class="top">
+  <a class="brand" href="index.html">LLM from scratch</a>
+  <span class="chip">Parcours</span>
+  <span class="spacer"></span>
+  <button id="theme-toggle" type="button" aria-pressed="false">☾ Thème sombre</button>
+</header>
+
+<div class="layout">
+<nav class="toc" aria-label="Sommaire"><details class="toc-fold" open><summary><strong>Sommaire</strong></summary>
+  <ol>
+    <li><a href="#mission">Mission</a></li>
+    <li><a href="#parcours">Parcours et clés</a></li>
+    <li><a href="#tableau">Tableau de bord</a></li>
+    <li><a href="#statuts">Statuts de preuve</a></li>
+    <li><a href="#couleurs">Couleurs et contraste</a></li>
+  </ol>
+  <p><a href="I-1.html">→ Commencer : I-1 Environnement</a></p>
+</details></nav>
+
+<main id="contenu">
+<h1>Construire un LLM de zéro, puis en Rust, puis le post-training</h1>
+
+<section id="mission">
+<h2>Mission <span class="proof" data-s="propose">PROPOSÉ</span></h2>
+<p>Un parcours en six blocs de couleur : Installation, puis S1 à S5. GPT-2 sert de fil conducteur.
+On le construit pièce par pièce en PyTorch, on le compare aux tenseurs dorés et à Hugging Face, puis
+on passe aux architectures modernes. On réécrit ensuite le tout en Rust, et on termine par le
+post-training (SFT, LoRA, DPO, GRPO).</p>
+<div class="box attention"><span class="box-title">Verrou pédagogique</span>
+Les clés de passage sont un verrou pédagogique, pas une sécurité forte. Le code et les solutions de
+référence sont dans le dépôt, car la CI en a besoin pour prouver que chaque porte s'ouvre. Tu
+t'engages à ne pas les lire avant d'avoir réussi.</div>
+</section>
+
+<section id="parcours">
+<h2>Parcours et clés <span class="proof" data-s="verifie">EXÉCUTÉ ET VÉRIFIÉ</span></h2>
+<p>Chaque bloc s'ouvre avec la clé du bloc précédent. Quand tu réussis un exercice de porte, il révèle
+une ou deux syllabes. Remets-les dans l'ordre logique du module, joins-les par des tirets et saisis
+la clé ci-dessous ou dans <code>python porte.py open</code>. La vérification se fait hors ligne
+(PBKDF2-SHA256 puis AES-256-GCM, via WebCrypto).</p>
+<div id="dashboard" class="scenarios" aria-live="polite"></div>
+</section>
+
+<section id="tableau" class="dash">
+<h2>Tableau de bord <span class="proof" data-s="verifie">EXÉCUTÉ ET VÉRIFIÉ</span></h2>
+<p>Tes données restent dans ce navigateur (localStorage). Exporte-les régulièrement, puis commite le
+fichier dans <code>progress/progress.json</code>. Un module est validé quand ses quatre épreuves sont
+réussies : page blanche à 100 %, Anki J+1 ≥ 90 %, explication ≥ 16/20 et récitation exacte. Les
+révisions J+7 et J+30 se poursuivent en arrière-plan sans bloquer la clé.</p>
+<table>
+  <thead><tr><th>Module</th><th>Début</th><th>Page blanche (min)</th><th>Quiz %</th><th>Anki J+1 %</th><th>Anki J+7 %</th><th>Anki J+30 %</th><th>Explication /20</th><th>Récitation</th><th>Révisions (J+1 · J+7 · J+30)</th><th>Clé</th></tr></thead>
+  <tbody id="progress-rows"></tbody>
+</table>
+<p>
+  <button id="export-json" type="button">Exporter la progression (JSON)</button>
+  <label class="btn" for="import-json">Importer un JSON</label>
+  <input id="import-json" type="file" accept="application/json" style="position:absolute;left:-999px">
+</p>
+</section>
+
+<section id="statuts">
+<h2>Statuts de preuve</h2>
+<table>
+<thead><tr><th>Statut</th><th>Sens</th></tr></thead>
+<tbody>
+<tr><td><span class="proof" data-s="verifie">EXÉCUTÉ ET VÉRIFIÉ</span></td><td>Exécuté par l'IA ; le résultat correspond à l'attendu.</td></tr>
+<tr><td><span class="proof" data-s="anomalie">EXÉCUTÉ AVEC ANOMALIE</span></td><td>Exécuté ; un écart subsiste et il est décrit.</td></tr>
+<tr><td><span class="proof" data-s="utilisateur">EXÉCUTÉ PAR L'UTILISATEUR</span></td><td>Exécuté par l'élève, capture fournie.</td></tr>
+<tr><td><span class="proof">DOCUMENTÉ PAR UNE SOURCE</span></td><td>Fait tiré d'une source citée (lien + date).</td></tr>
+<tr><td><span class="proof">DÉDUIT</span></td><td>Raisonnement sans exécution.</td></tr>
+<tr><td><span class="proof" data-s="propose">PROPOSÉ</span></td><td>Suggestion non validée par l'élève.</td></tr>
+<tr><td><span class="proof" data-s="non-teste">NON TESTÉ</span></td><td>Pas encore exécuté.</td></tr>
+<tr><td><span class="proof">NON RÉALISABLE</span></td><td>Impossible dans l'environnement disponible.</td></tr>
+</tbody></table>
+<p>Statuts de test : <span class="status pass">PASS</span> <span class="status warn">WARN</span>
+<span class="status error">ERROR</span> <span class="status skip">SKIP</span>. Chaque statut a sa
+propre icône et son libellé, donc il reste lisible sans la couleur.</p>
+</section>
+
+<section id="couleurs">
+<h2>Couleurs et contraste <span class="proof" data-s="verifie">EXÉCUTÉ ET VÉRIFIÉ</span></h2>
+<p>La mesure est automatique : <code>tests/ui/run-ui-tests.mjs</code> parcourt chaque texte visible,
+dans les deux thèmes, et calcule son ratio de contraste WCAG avec le fond réel. Les ratios mesurés
+sont publiés dans <a href="../captures/raw/CAP-TEST-UI-CONTRAST.txt">CAP-TEST-UI-CONTRAST</a>.</p>
+<p>
+<span class="chip" style="background:#64748B;color:#fff;border-color:#64748B">Installation #64748B</span>
+<span class="chip" style="background:#2563EB;color:#fff;border-color:#2563EB">S1 #2563EB</span>
+<span class="chip" style="background:#EAB308;color:#422006;border-color:#EAB308">S2 #EAB308</span>
+<span class="chip" style="background:#16A34A;color:#052e16;border-color:#16A34A">S3 #16A34A</span>
+<span class="chip" style="background:#EA580C;color:#1c0a03;border-color:#EA580C">S4 #EA580C</span>
+<span class="chip" style="background:#7C3AED;color:#fff;border-color:#7C3AED">S5 #7C3AED</span>
+</p>
+</section>
+</main>
+</div>
+<footer>Code sous licence MIT. Crédits : <code>CREDITS.md</code>. Explications et schémas originaux.</footer>
+<script src="assets/parcours.js"></script>
+<script src="assets/gates-data.js"></script>
+<script src="assets/locked-data.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

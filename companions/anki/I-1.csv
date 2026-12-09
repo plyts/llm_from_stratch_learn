@@ -1,0 +1,20 @@
+#separator:Semicolon
+#html:false
+#notetype:Basic
+#deck:LLM from scratch::I-1 Environnement
+#tags column:3
+"Octets par paramètre pour entraîner en float32 avec AdamW (poids + gradients + 2 moments) ?";"16 (4 valeurs × 4 octets). Les activations s'ajoutent en plus.";I-1 memoire formule
+"Octets d'un élément float32 / bfloat16 / float16 / int8 ?";"4 / 2 / 2 / 1";I-1 memoire
+"Taille en octets d'un tenseur dense contigu ?";"numel × element_size, où numel = produit des dimensions";I-1 formule shape
+"Taille de wte de GPT-2 124M en float32 ?";"50257 × 768 × 4 = 154 389 504 octets (≈ 147 Mio)";I-1 shape gpt2
+"Python est figé en quelle version mineure dans le projet ?";"3.12 (requires-python >=3.12,<3.13)";I-1 versions
+"Commande uv qui installe exactement le contenu de uv.lock ?";"uv sync (en CI : uv sync --locked, qui échoue si le lock n'est pas à jour)";I-1 outils
+"Fichier qui fige la version de Rust ?";"rust-toolchain.toml (channel 1.97.0, composants rustfmt et clippy)";I-1 outils rust
+"Pourquoi deux index PyTorch dans pyproject.toml ?";"Linux (CI, IA) : roues CPU légères ; Windows (élève) : roues CUDA cu132. Un même uv.lock couvre les deux plateformes.";I-1 pourquoi
+"Que montre la ligne « CUDA Version » de nvidia-smi ?";"La version CUDA maximale que le pilote installé supporte. Elle doit être ≥ celle de la roue PyTorch (13.2 pour cu132).";I-1 piege gpu
+"Combien de RAM compter comme utilisable en local, sauf mesure contraire ?";"8 Gio (la RAM de 16 Go est presque pleine au repos).";I-1 memoire contrainte
+"VRAM de la RTX 3050 Laptop ? Un modèle de 400 M paramètres en entraînement AdamW float32 tient-il ?";"6 Go. Tout juste en théorie : 400e6 × 16 = 6,40e9 octets ≤ 6 × 2^30 ≈ 6,44e9. En pratique non : activations, contexte CUDA et fragmentation dépassent la marge.";I-1 memoire calcul
+"1 Mio vaut combien d'octets ? Et 1 Mo ?";"1 Mio = 1024 × 1024 = 1 048 576 octets ; 1 Mo = 10^6 octets.";I-1 piege unites
+"Quel test prouve que le GPU calcule vraiment (pas seulement détecté) ?";"Un matmul réel sur le GPU : (ones(1024,1024) @ ones(1024,1024))[0,0] doit valoir 1024.0 (cuda_matmul_check).";I-1 verification
+"Ordre d'installation du guide I-1 ?";"Git → cloner → uv → Python 3.12 → uv sync → check_env --strict → rustup → cargo test";I-1 recitation
+"Repli recommandé si candle + CUDA ne compile pas sous Windows ?";"WSL2 (Ubuntu) avec le pilote NVIDIA Windows ; défaut retenu, modifiable.";I-1 pratique

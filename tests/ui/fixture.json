@@ -1,0 +1,29 @@
+{
+ "key": "ka-lo-test",
+ "gates": {
+  "I-1": {
+   "bloc_suivant": "I-2",
+   "cle": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "+l1ogKZlzUQ1q/aHttMiuw==",
+    "hash": "FX8hRmz2gLtcznHvm4vrMk/Q5RDwxqjbIQlx4sQqZpU="
+   }
+  }
+ },
+ "blocks": {
+  "I-2": {
+   "format": 1,
+   "bloc": "I-2",
+   "ouvert_par": "I-1",
+   "archive": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "EYAr/Oax7JGSAiVl5b7JdA==",
+    "nonce": "8rZrF/Un/wUSeMcU",
+    "aad": "bloc/I-2",
+    "ct": "/+YIKaD6sUpa4HdN5ljW/H5tFbzZzeiA9tIrdonmLwt6wFJ+2grE/vTqNvU2XJyKh4LL5BcnzNJLZyPxIB+qhPzGkyPLxkjYvEy2T+Vghb0TdjDupAAuNUGj9vD5z/Sydd2JCOZpsbrNcbtFYc7u56x80U68n2odpj2ttR3WR6NXjh2BQMdLf3iRnVxIL/7kluZ+fsdDQv/3yL8/8L8PSSJq3Pkb+qxV5jpJgllsJkjYeN8z2L5KDkiHIlqCRvKE3Jen5f2MbB64ZrH+yAdbKlbrmGappPoqZOHEoJAZO8kjbNYWs99lssBfjK5yj0rxWqWH"
+   }
+  }
+ }
+}

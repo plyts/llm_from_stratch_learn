@@ -1,0 +1,268 @@
+{
+ "format": 1,
+ "porte": "I-1",
+ "titre": "I-1 Environnement : versions, mémoire, installation",
+ "bloc_suivant": "I-2",
+ "genere_le": "2026-12-09",
+ "exercices": [
+  {
+   "id": "E1",
+   "type": "code",
+   "etape": "Lire les versions",
+   "titre": "parse_version",
+   "enonce": "Dans `exercises/I-1/porte_i1.py`, implémente `parse_version(text) -> tuple[int, int, int]` : trouve le premier mot dont les deux premières parties séparées par des points sont des entiers, et renvoie (majeur, mineur, correctif). Le correctif vaut 0 s'il manque ; dans une partie, seuls les chiffres de tête comptent (`0+cu132` -> 0).",
+   "donnees": {
+    "entrees": [
+     "Python 3.4.35",
+     "NVIDIA driver 601.84",
+     "git version 6.9.36.windows.1",
+     "uv 5.12.21 (x86_64-pc-windows-msvc)",
+     "rustc 8.76.6 (9625b37b2 2026-02-12)"
+    ]
+   },
+   "indices": [
+    "Découpe d'abord la chaîne en mots avec `split()`, puis chaque mot avec `split('.')`.",
+    "Pour `'0+cu132'`, garde les caractères tant que `ch.isdigit()` est vrai.",
+    "Un mot comme `(2d8144b78` n'a pas de point : il est ignoré."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "ld7sWUnfvq5CgW2YpwF7BA==",
+    "nonce": "oIZ+8qxAdmdr4eTg",
+    "aad": "I-1/E1",
+    "ct": "Kzets6RWBki1+UK3w6KzKGHwxoNSehr/5XXNWyI/n9wB/lU7AHoec6iunttRCPBiPxEGCTsUgZQcHDEAfXICBg=="
+   }
+  },
+  {
+   "id": "E2",
+   "type": "code",
+   "etape": "Mesurer un tenseur",
+   "titre": "tensor_bytes",
+   "enonce": "Implémente `tensor_bytes(shape, dtype) -> int` : nombre d'octets d'un tenseur dense contigu. dtype ∈ ['bfloat16', 'float16', 'float32', 'float64', 'int8'].",
+   "donnees": {
+    "entrees": [
+     {
+      "shape": [
+       2,
+       2,
+       3
+      ],
+      "dtype": "int8"
+     },
+     {
+      "shape": [
+       1024,
+       64
+      ],
+      "dtype": "float64"
+     },
+     {
+      "shape": [
+       3072,
+       1024,
+       8
+      ],
+      "dtype": "int8"
+     },
+     {
+      "shape": [
+       2
+      ],
+      "dtype": "float32"
+     },
+     {
+      "shape": [
+       12,
+       3,
+       2
+      ],
+      "dtype": "float32"
+     }
+    ]
+   },
+   "indices": [
+    "Nombre d'éléments = produit des dimensions.",
+    "float16 et bfloat16 occupent tous deux 2 octets ; float64 en occupe 8.",
+    "Vérifie contre PyTorch : `t.numel() * t.element_size()`."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "PCTQ3G62ofeTrvPSpxo3AA==",
+    "nonce": "grOTb0Xjil3iYRhc",
+    "aad": "I-1/E2",
+    "ct": "zi/1fty62TbAelwr/1D+k3R8t8AUb3iXmesxj0iJXK/ytKK0KUNYUOLs+HfZ5wYtiC4gmdoOy0SbYQMMFO/S89op"
+   }
+  },
+  {
+   "id": "E3",
+   "type": "calcul",
+   "etape": "Mémoire d'entraînement",
+   "titre": "Budget AdamW float32",
+   "enonce": "Un modèle a 258 000 000 paramètres. On l'entraîne en float32 avec AdamW (poids + gradients + 2 moments), activations ignorées. Donne `E3 = [mio, tient]` dans `reponses.toml` : mio = octets // 2**20 (entier), tient = true si les octets ≤ 6 × 2**30 (VRAM de la RTX 3050 Laptop).",
+   "donnees": {
+    "n_params": 258000000
+   },
+   "indices": [
+    "Compte 4 octets par valeur float32, et 4 valeurs par paramètre.",
+    "Division entière : `//` en Python.",
+    "6 Gio = 6 * 1024**3 octets."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "Xc8j0wtHwM0jX4YF830BNw==",
+    "nonce": "coRyi+5pos1l7Zf0",
+    "aad": "I-1/E3",
+    "ct": "gRg9CkMAis7NtPYOAU3XtTkfK+Ns1sohEEzQb2FKC7cfSj3muNb+oCcYFQAKyuuoXO0f7APoCnSoM6XM5Q022h5hQdy3K0dm1tK6wE4mQfX2D7Y="
+   }
+  },
+  {
+   "id": "E4",
+   "type": "bug",
+   "etape": "Taille de lot",
+   "titre": "Corriger batch_max",
+   "enonce": "La fonction ci-dessous contient exactement un bug. Copie-la dans `exercises/I-1/porte_i1.py`, corrige-la, sans changer sa signature. Elle doit renvoyer la plus grande taille de lot, puissance de 2, telle que lot × octets_par_exemple ≤ (libre − réserve) Mio, ou 0 si un exemple ne tient pas.\n\n```python\ndef batch_max(libre_mio, reserve_mio, octets_par_exemple):\n    \"\"\"Plus grande taille de lot, puissance de 2, qui tient dans (libre - réserve) Mio.\n\n    Renvoie 0 si même un seul exemple ne tient pas.\n    \"\"\"\n    dispo = (libre_mio - reserve_mio) * 1000 * 1000\n    if dispo < octets_par_exemple:\n        return 0\n    b = 1\n    while b * 2 * octets_par_exemple <= dispo:\n        b *= 2\n    return b\n```",
+   "donnees": {
+    "code_bogue": "def batch_max(libre_mio, reserve_mio, octets_par_exemple):\n    \"\"\"Plus grande taille de lot, puissance de 2, qui tient dans (libre - réserve) Mio.\n\n    Renvoie 0 si même un seul exemple ne tient pas.\n    \"\"\"\n    dispo = (libre_mio - reserve_mio) * 1000 * 1000\n    if dispo < octets_par_exemple:\n        return 0\n    b = 1\n    while b * 2 * octets_par_exemple <= dispo:\n        b *= 2\n    return b\n",
+    "entrees": [
+     [
+      3676,
+      819,
+      3145728
+     ],
+     [
+      3287,
+      969,
+      8388608
+     ],
+     [
+      5684,
+      728,
+      1048576
+     ],
+     [
+      6581,
+      449,
+      1048576
+     ],
+     [
+      228,
+      100,
+      1048576
+     ]
+    ]
+   },
+   "indices": [
+    "Teste à la main avec libre=1124, reserve=100, octets=1 Mio : la réponse est 1024.",
+    "1 Mio = 1024 × 1024 octets, pas 10**6.",
+    "Relis chaque comparaison : < ou <= ? Et la valeur renvoyée ?"
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "N/8uTUTYiqpERYbclOP+GA==",
+    "nonce": "QmeyqTyq08NlPOc8",
+    "aad": "I-1/E4",
+    "ct": "eoZwj76a/Obk0amJKbyNsIPMdnuDyEnX8j/nqOUScP7C4+qPkSZF35OvPfNLPhT9sJNzT/LJMgcc7g5I"
+   }
+  },
+  {
+   "id": "E5",
+   "type": "ordre",
+   "etape": "Installer",
+   "titre": "Remettre l'installation dans l'ordre du guide",
+   "enonce": "Remets ces étapes dans l'ordre du guide I-1. Réponse : `E5 = \"<lettres>\"` dans reponses.toml (ex. \"HGFEDCBA\").",
+   "donnees": {
+    "etapes": {
+     "A": "Lancer `uv sync` (crée .venv à partir de uv.lock)",
+     "B": "Cloner le dépôt llm_from_stratch_learn",
+     "C": "Lancer `uv run python scripts/check_env.py --strict`",
+     "D": "Installer Python 3.12 avec `uv python install 3.12`",
+     "E": "Installer Git",
+     "F": "Lancer `cargo test` dans rust/",
+     "G": "Installer uv",
+     "H": "Installer Rust avec rustup (la version vient de rust-toolchain.toml)"
+    }
+   },
+   "indices": [
+    "On ne clone pas sans Git ; on ne synchronise pas sans uv.",
+    "La partie Python passe entièrement avant la partie Rust.",
+    "Le script de vérification vient juste après la synchronisation."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "hwp7Y9j8KRjfJJaEVU+2Bg==",
+    "nonce": "nR1qc55i2arcNCac",
+    "aad": "I-1/E5",
+    "ct": "LYKSj0whxpF3TKDRv2N3fKWJBPxVIyl92qBNQkl4FLKuRHYZCnbYlde9SXOM0I0W6MCdifNOUhfu"
+   }
+  },
+  {
+   "id": "E6",
+   "type": "expliquer",
+   "etape": "Pourquoi figer les versions",
+   "titre": "Explication notée",
+   "enonce": "Explique au tuteur, en 10 à 20 lignes : pourquoi le projet fige Python, PyTorch et Rust (uv.lock, rust-toolchain.toml) ; pourquoi deux index PyTorch (CPU sous Linux, cu132 sous Windows) ; ce qui casserait sans cela ; une limite de l'approche. Grille sur 20 : exactitude 8, pourquoi 6, limites 4, clarté 2. Si la note ≥ 16, le tuteur te remet un jeton : `E6 = \"<jeton>\"`.",
+   "donnees": {
+    "sel_tuteur": "5cc173f0d6fb87c4",
+    "note_min": 16
+   },
+   "indices": [
+    "Pense à la reproductibilité : même commande, même résultat, sur un clone neuf.",
+    "Que se passe-t-il si `pip install torch` choisit une roue CUDA sur une machine sans GPU ?",
+    "Limite : un lockfile ne fige pas le pilote NVIDIA ni le système."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "U7iJYKqJyBFC/2+PieOGpQ==",
+    "nonce": "MtDtrT26jjkgPi9m",
+    "aad": "I-1/E6",
+    "ct": "C6cDQH4Y+i/yoDVi13zNBTFcQ/vHyh0Qg0cR+taDjsApCpLCRERb1SHzfxD0H6oHVhKlrykoqBcJEZ/6MzI7075VoIU3PtUzE/OrGl4y"
+   }
+  },
+  {
+   "id": "E7",
+   "type": "anki",
+   "etape": "Révision J+1",
+   "titre": "Cartes Anki J+1",
+   "enonce": "À faire au moins un jour après avoir commencé I-1, sans notes. Réponds aux 4 cartes dans l'ordre : `E7 = [r1, r2, r3, r4]` (entiers ou chaînes).",
+   "donnees": {
+    "cartes": [
+     "Python est figé en 3.x : quelle est la valeur de x ?",
+     "Octets par paramètre pour entraîner en float32 avec AdamW (poids + gradients + 2 moments) ?",
+     "VRAM (en Go) de la RTX 3050 Laptop de l'élève ?",
+     "Combien de Gio de RAM le plan considère-t-il utilisables en local, sauf mesure contraire ?"
+    ],
+    "idx": [
+     2,
+     0,
+     6,
+     5
+    ]
+   },
+   "indices": [
+    "Révise le paquet companions/anki/I-1.csv.",
+    "Les chaînes sont comparées en minuscules, espaces normalisés.",
+    "Les réponses figurent toutes dans le guide I-1."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "UXTjZHrigAqPnIXleUpNYg==",
+    "nonce": "/As3QXVXeaN1C6QH",
+    "aad": "I-1/E7",
+    "ct": "pmDdgDlsQgksFCcWk2dqWZTIPhAOK70VeDzyTDmJ4QzJkYyl+GdoiYQ1C39hEX1VDmFOk4pI/gUj8tabrN6IDV9KFkk="
+   }
+  }
+ ],
+ "cle": {
+  "kdf": "pbkdf2-sha256",
+  "iter": 200000,
+  "salt": "pNe3LioaXCHUi1bwgGwIYg==",
+  "hash": "K+x/kEqjq2ZjibAFXyZVZCtVhBmNnGptZID/RVGOLg8="
+ }
+}

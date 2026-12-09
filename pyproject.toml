@@ -1,0 +1,63 @@
+[project]
+name = "llm-from-scratch"
+version = "0.1.0"
+description = "Parcours d'apprentissage : construire un LLM de zéro (GPT-2 -> architectures modernes), le réécrire en Rust, puis maîtriser le post-training."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "torch==2.15.0",
+    "numpy>=2.2",
+    "safetensors>=0.5",
+    "tiktoken>=0.9",
+    "cryptography>=44",
+    "psutil>=6",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "ruff>=0.9",
+]
+
+[tool.uv]
+default-groups = ["dev"]
+environments = [
+    "sys_platform == 'linux' and platform_machine == 'x86_64'",
+    "sys_platform == 'win32' and platform_machine == 'AMD64'",
+]
+
+[tool.uv.sources]
+torch = [
+    { index = "pytorch-cpu", marker = "sys_platform != 'win32'" },
+    { index = "pytorch-cu132", marker = "sys_platform == 'win32'" },
+]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[[tool.uv.index]]
+name = "pytorch-cu132"
+url = "https://download.pytorch.org/whl/cu132"
+explicit = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+markers = [
+    "gpu: test qui demande un GPU CUDA (exclu de la CI, jamais supprimé)",
+    "slow: test long (> 30 s)",
+]
+addopts = "-m 'not gpu'"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["exercises"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+# Longueur de ligne gérée par `ruff format` ; les longues chaînes françaises sont tolérées.
+ignore = ["E501"]

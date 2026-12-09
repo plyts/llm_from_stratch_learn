@@ -1,0 +1,10 @@
+$ cd rust && cargo run -q -p check-env
+# date 2026-12-09 01:04 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+=== check-env (Rust) ===
+rustc        : rustc 1.97.0 (2d8144b78 2026-07-07)
+version lue  : Some((1, 97, 0))
+os / arch    : linux / x86_64
+threads      : 4
+profil       : debug
+
+# code de retour : 0
