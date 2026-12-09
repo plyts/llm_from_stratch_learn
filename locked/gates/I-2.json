@@ -1,0 +1,331 @@
+{
+ "format": 1,
+ "porte": "I-2",
+ "titre": "I-2 Remise à niveau PyTorch : shapes, broadcasting, autograd, boucle d'entraînement",
+ "bloc_suivant": "I-3",
+ "genere_le": "2026-12-09",
+ "exercices": [
+  {
+   "id": "E1",
+   "type": "code",
+   "etape": "Broadcasting",
+   "titre": "broadcast_shape",
+   "enonce": "Dans `exercises/I-2/porte_i2.py`, implémente `broadcast_shape(a, b) -> tuple` sans appeler torch : la shape issue du broadcasting, ou `ValueError` si incompatibles.",
+   "donnees": {
+    "paires": [
+     [
+      [
+       1,
+       2,
+       1,
+       5
+      ],
+      [
+       1
+      ]
+     ],
+     [
+      [
+       7,
+       2
+      ],
+      [
+       2,
+       5,
+       3
+      ]
+     ],
+     [
+      [
+       2,
+       5
+      ],
+      [
+       5
+      ]
+     ],
+     [
+      [
+       3,
+       3,
+       1
+      ],
+      [
+       1,
+       3,
+       5,
+       1
+      ]
+     ],
+     [
+      [],
+      [
+       2,
+       7
+      ]
+     ],
+     [
+      [
+       1,
+       7,
+       2
+      ],
+      [
+       5,
+       3
+      ]
+     ]
+    ]
+   },
+   "indices": [
+    "Aligne les shapes par la DROITE (complète la plus courte avec des 1 à gauche).",
+    "Deux dimensions sont compatibles si elles sont égales ou si l'une vaut 1.",
+    "Vérifie avec torch.broadcast_shapes(a, b)."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "M8g7tYydMqz7oeC8F3NTTg==",
+    "nonce": "4xDcRtqGNQ6Hjj4x",
+    "aad": "I-2/E1",
+    "ct": "TMel+qD0k+Szf9h199plFGabY2HC5zKto+oQYSikzgxn/SGHlo4wmsWqQEHkcdUvIpuKn6mx7AYDTpue"
+   }
+  },
+  {
+   "id": "E2",
+   "type": "code",
+   "etape": "Autograd à la main",
+   "titre": "linear_backward",
+   "enonce": "Implémente `linear_backward(x, W, b, dy) -> (dx, dW, db)` pour y = x @ W.T + b, SANS autograd (la porte t'appelle sous torch.no_grad()). x peut être (N, d_in) ou (B, T, d_in).",
+   "donnees": {
+    "cas": [
+     {
+      "seed": 41599,
+      "x_shape": [
+       2,
+       2,
+       4
+      ],
+      "d_out": 6
+     },
+     {
+      "seed": 956950,
+      "x_shape": [
+       6,
+       4
+      ],
+      "d_out": 4
+     },
+     {
+      "seed": 290753,
+      "x_shape": [
+       4,
+       7
+      ],
+      "d_out": 3
+     }
+    ]
+   },
+   "indices": [
+    "Écris les shapes : dW doit avoir la shape de W, (d_out, d_in).",
+    "Aplatis les dimensions de tête : x -> (N, d_in), dy -> (N, d_out).",
+    "dW = dy.T @ x ; db = dy.sum(0) ; dx = dy @ W."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "34MInAHN/Apsh/0Rkn0J4Q==",
+    "nonce": "a0GrL5W50WvE8neD",
+    "aad": "I-2/E2",
+    "ct": "tMH33TSAWeTZqqp0yjOKg7XxrnyoFJ45tfggf2S+jvWpOp2byadhrhuu8MpYupWoDxHsM52/vFF2S9YNC5LqXoziO+ZQCg=="
+   }
+  },
+  {
+   "id": "E3",
+   "type": "code",
+   "etape": "Entropie croisée",
+   "titre": "cross_entropy stable",
+   "enonce": "Implémente `cross_entropy(logits, targets) -> tenseur scalaire ()` sans torch.nn.functional : moyenne de -log softmax(logits)[cible]. Le 3e cas a des logits de l'ordre de 1000.",
+   "donnees": {
+    "cas": [
+     {
+      "seed": 758522,
+      "n": 4,
+      "v": 29,
+      "echelle": 1.0
+     },
+     {
+      "seed": 995939,
+      "n": 5,
+      "v": 29,
+      "echelle": 5.0
+     },
+     {
+      "seed": 522716,
+      "n": 4,
+      "v": 14,
+      "echelle": 1000.0
+     }
+    ]
+   },
+   "indices": [
+    "log softmax(z) = z - log(sum(exp(z))).",
+    "Retire le max de chaque ligne avant exp : le résultat ne change pas, mais exp ne déborde plus.",
+    "Sélectionne la bonne colonne avec logits[torch.arange(N), targets]."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "y/HR6OKXqWcAChVb7EACFA==",
+    "nonce": "lzj+DZk+iqZ0+hkn",
+    "aad": "I-2/E3",
+    "ct": "fK1NcsmGxdJ1xQeL0XisYCDpyB9UQRq0JHsscKLdRvraDrpL6QVVAf0jv2ZVQDGeW+Fe1rPeMzhugE95SaYDPyBmGTU="
+   }
+  },
+  {
+   "id": "E4",
+   "type": "bug",
+   "etape": "Boucle d'entraînement",
+   "titre": "Corriger entrainer_et_predire",
+   "enonce": "Cette fonction contient exactement un bug. Copie-la dans `exercises/I-2/porte_i2.py` et corrige-la sans changer sa signature. La porte l'appelle sur ses propres données.\n\n```python\ndef entrainer_et_predire(X, y, sondes, steps, lr, seed):\n    \"\"\"Entraîne un MLP 2-16-2 (SGD, entropie croisée) puis renvoie\n    (nombre de bonnes prédictions sur X, liste des classes prédites pour les sondes).\"\"\"\n    import torch\n    import torch.nn as nn\n\n    torch.manual_seed(seed)\n    model = nn.Sequential(nn.Linear(2, 16), nn.ReLU(), nn.Linear(16, 2))\n    opt = torch.optim.SGD(model.parameters(), lr=lr)\n    for _ in range(steps):\n        opt.zero_grad()\n        logits = model(X)\n        loss = nn.functional.cross_entropy(logits, y)\n        loss.backward()\n        opt.step()\n    with torch.no_grad():\n        correct = int((model(X).argmax(dim=-1) == y).sum())\n        preds = model(sondes).argmax(dim=0).tolist()\n    return correct, preds\n```",
+   "donnees": {
+    "code_bogue": "def entrainer_et_predire(X, y, sondes, steps, lr, seed):\n    \"\"\"Entraîne un MLP 2-16-2 (SGD, entropie croisée) puis renvoie\n    (nombre de bonnes prédictions sur X, liste des classes prédites pour les sondes).\"\"\"\n    import torch\n    import torch.nn as nn\n\n    torch.manual_seed(seed)\n    model = nn.Sequential(nn.Linear(2, 16), nn.ReLU(), nn.Linear(16, 2))\n    opt = torch.optim.SGD(model.parameters(), lr=lr)\n    for _ in range(steps):\n        opt.zero_grad()\n        logits = model(X)\n        loss = nn.functional.cross_entropy(logits, y)\n        loss.backward()\n        opt.step()\n    with torch.no_grad():\n        correct = int((model(X).argmax(dim=-1) == y).sum())\n        preds = model(sondes).argmax(dim=0).tolist()\n    return correct, preds\n",
+    "n": 48,
+    "seed_donnees": 645657,
+    "n_sondes": 12,
+    "seed_sondes": 796165,
+    "steps": 150,
+    "lr": 0.1,
+    "seed": 898
+   },
+   "indices": [
+    "Récite les 5 étapes d'un pas : zero_grad, forward, perte, backward, step. Rien ne manque ? Ordre ?",
+    "Le graphe de calcul est-il conservé jusqu'à la perte ?",
+    "logits a la shape (N, 2) : sur quelle dimension prendre l'argmax ?"
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "sPhdKrF/+Bn2SLuIFsKgSQ==",
+    "nonce": "27AEm5cjnB8U5b5w",
+    "aad": "I-2/E4",
+    "ct": "FpNR9F1+j4Pu65eMPDfwq7NMNdPqSrZNtHiq6jHpUqZCwIzIkDoZSmyhFMtOT6qaL/kWetRlunmP9Qf8V1Qw99XTckDeZ5HZSSs="
+   }
+  },
+  {
+   "id": "E5",
+   "type": "shape",
+   "etape": "Tenseurs et shapes",
+   "titre": "Prédire 5 shapes",
+   "enonce": "Sans exécuter, donne les shapes de a, s, m, p, q (lignes A à E) :\n\n```python\nx = torch.randn(2, 5, 4)\na = x.view(2, 5, 2, 2).transpose(1, 2)   # ligne A\ns = a @ a.transpose(-2, -1)                          # ligne B\nm = s.sum(dim=-1, keepdim=True)                      # ligne C\np = x.mean(dim=1)                                    # ligne D\nW = torch.randn(2, 4)\nq = x[:, :, None, :] * W                             # ligne E\n```\nRéponse : `E5 = [[...], [...], [...], [...], [...]]` dans reponses.toml.",
+   "donnees": {
+    "code": "x = torch.randn(2, 5, 4)\na = x.view(2, 5, 2, 2).transpose(1, 2)   # ligne A\ns = a @ a.transpose(-2, -1)                          # ligne B\nm = s.sum(dim=-1, keepdim=True)                      # ligne C\np = x.mean(dim=1)                                    # ligne D\nW = torch.randn(2, 4)\nq = x[:, :, None, :] * W                             # ligne E\n"
+   },
+   "indices": [
+    "view découpe la dernière dimension C en (H, C/H) ; transpose(1, 2) échange T et H.",
+    "a @ a.transpose(-2, -1) : (..., T, d) @ (..., d, T) -> (..., T, T).",
+    "x[:, :, None, :] insère une dimension de taille 1, puis broadcasting avec W (H, C)."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "Nv5TiGi+6NeuR8hjlaemTw==",
+    "nonce": "5djngOJcvKp625Ss",
+    "aad": "I-2/E5",
+    "ct": "5bc4hCA+GHSffqlH9qJ8TjsysT9Vhf57ubrfgo9B3vy11PO7mK7/+GBJm4JbVhmTS9uvr9Oy6sEbYQown1TPbBEa"
+   }
+  },
+  {
+   "id": "E6",
+   "type": "calcul",
+   "etape": "nn.Module et paramètres",
+   "titre": "Compter les paramètres",
+   "enonce": "Un MLP empile nn.Linear de tailles [128, 256, 128, 48] (donc 3 couches). Toutes ont un biais SAUF la dernière (bias=False). Nombre total de paramètres ? `E6 = <entier>`.",
+   "donnees": {
+    "tailles": [
+     128,
+     256,
+     128,
+     48
+    ]
+   },
+   "indices": [
+    "nn.Linear(a, b) a un poids (b, a) et un biais (b,).",
+    "Additionne couche par couche, sans biais pour la dernière.",
+    "Vérifie : sum(p.numel() for p in model.parameters())."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "q1yuGNdbJbpscuw/ZjZBNA==",
+    "nonce": "xjIHLucyI7RSxI7Y",
+    "aad": "I-2/E6",
+    "ct": "kiGzYUWo0YIBNMRrWqHeQ36nIgpIdVKpKmQ4W7PsW5PuvwCTcCRQO+C2YPb1Mba3JuwGVSdkfQlRTJfZKUrBw+C86W8fqGtsexapBQ=="
+   }
+  },
+  {
+   "id": "E7",
+   "type": "expliquer",
+   "etape": "Pourquoi autograd",
+   "titre": "Explication notée",
+   "enonce": "Explique au tuteur (10 à 20 lignes) : ce qu'est le graphe de calcul, ce qu'une feuille (requires_grad) reçoit dans .grad, pourquoi zero_grad est nécessaire, à quoi sert torch.no_grad(), et pourquoi on vérifie un gradient écrit à la main contre autograd. Grille /20 : exactitude 8, shapes 4, pourquoi 4, limites 4. Note ≥ 16 → jeton `E7 = \"...\"`.",
+   "donnees": {
+    "sel_tuteur": "e89936314546fdde",
+    "note_min": 16
+   },
+   "indices": [
+    "Chaque opération enregistre comment propager le gradient vers ses entrées.",
+    "Expérience 3 du guide : w.grad passe de 3 à 6 puis 9.",
+    "Limite : autograd calcule exactement le gradient du code écrit, même si ce code est faux."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "Rm4a91SpTsYsNV4uTXpOMw==",
+    "nonce": "X7BUZ3cZbUmqo/G3",
+    "aad": "I-2/E7",
+    "ct": "7WY6oI+XnYyvdW7CC4/gyK/7Jm8CsAp3KAyMxnKLLQHUnVIMWBbd01VJGe4emjyJseTWtYkoawUUBNnJxh2vMnw="
+   }
+  },
+  {
+   "id": "E8",
+   "type": "anki",
+   "etape": "Révision J+1",
+   "titre": "Cartes Anki J+1",
+   "enonce": "Au moins un jour après le début de I-2, sans notes : `E8 = [r1, r2, r3, r4]`.",
+   "donnees": {
+    "cartes": [
+     "Dimension (entier) de l'argmax pour prédire la classe à partir de logits (N, C) ?",
+     "w = tensor([2.], requires_grad=True) ; deux fois (w*3).sum().backward() sans zero_grad : w.grad ?",
+     "Les 5 étapes d'un pas d'entraînement, initiales dans l'ordre (z=zero_grad f=forward l=loss b=backward s=step) ?",
+     "Shape de dW pour une couche dont W a la shape (768, 3072) ? (liste)"
+    ],
+    "idx": [
+     5,
+     1,
+     7,
+     2
+    ]
+   },
+   "indices": [
+    "Révise companions/anki/I-2.csv.",
+    "Écris les réponses exactement comme au dos des cartes (minuscules et espaces normalisés).",
+    "Les shapes s'écrivent comme des listes TOML : [3, 3]."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "+qrVrWaoe+DpBfuO6KFNSw==",
+    "nonce": "ElUD7VkVBiPCZqyZ",
+    "aad": "I-2/E8",
+    "ct": "pkF8emuh4gnJgvyxVTXrpm3i3+iruwxaos+nGgkGAIGELDvRn1R1XlG5gl5mwi/aagD9voIC6Fn9mYiNbjizhg=="
+   }
+  }
+ ],
+ "cle": {
+  "kdf": "pbkdf2-sha256",
+  "iter": 200000,
+  "salt": "7v1/PxwUMtVMDTktHTitKA==",
+  "hash": "8F4h+8v8F2cL8zKJ/p9myswIx5pDjuEAqFKCmpYpFfE="
+ }
+}

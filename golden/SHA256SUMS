@@ -1,1 +1,3 @@
 # SHA-256  fichier (relatif à golden/). Régénérer avec golden/generate.py.
+ca2232c6709f311b7961f49bc3e20073eb771b269a2dcfbf12536c1ffdbb00dc  I-2/cross_entropy.safetensors
+e9f5ad9c8b527e53f8ab554abfacfd4e5866f38bda9502068219b49cdf3d436c  I-2/linear.safetensors

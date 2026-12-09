@@ -43,6 +43,7 @@ Guide : ouvrir `guides/index.html` dans un navigateur (fonctionne hors ligne).
 ```bash
 uv run python porte.py enonce I-1     # énoncés
 uv run python porte.py init I-1       # squelettes page blanche
+uv run python porte.py test I-2       # page blanche : même suite de tests que la référence
 uv run python porte.py check I-1      # fragments gagnés
 uv run python porte.py open I-2 <clé> # ouvre le bloc suivant
 ```

@@ -1,0 +1,30 @@
+$ uv run pytest tests/test_i2_pytorch.py tests/test_golden_i2.py -v 2>&1 | grep -E 'PASSED|FAILED|passed|failed' && uv run python golden/generate.py --check && uv run python golden/verify.py
+# date 2026-12-09 04:55 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+tests/test_i2_pytorch.py::test_broadcast_shape_matches_torch[a0-b0] PASSED [  4%]
+tests/test_i2_pytorch.py::test_broadcast_shape_matches_torch[a1-b1] PASSED [  9%]
+tests/test_i2_pytorch.py::test_broadcast_shape_matches_torch[a2-b2] PASSED [ 14%]
+tests/test_i2_pytorch.py::test_broadcast_shape_matches_torch[a3-b3] PASSED [ 19%]
+tests/test_i2_pytorch.py::test_broadcast_shape_matches_torch[a4-b4] PASSED [ 23%]
+tests/test_i2_pytorch.py::test_broadcast_shape_incompatible[a0-b0] PASSED [ 28%]
+tests/test_i2_pytorch.py::test_broadcast_shape_incompatible[a1-b1] PASSED [ 33%]
+tests/test_i2_pytorch.py::test_linear_forward_shape_and_value PASSED     [ 38%]
+tests/test_i2_pytorch.py::test_linear_backward_matches_autograd PASSED   [ 42%]
+tests/test_i2_pytorch.py::test_linear_backward_3d_input PASSED           [ 47%]
+tests/test_i2_pytorch.py::test_linear_backward_does_not_use_autograd PASSED [ 52%]
+tests/test_i2_pytorch.py::test_log_softmax_stable_with_huge_logits PASSED [ 57%]
+tests/test_i2_pytorch.py::test_cross_entropy_matches_torch PASSED        [ 61%]
+tests/test_i2_pytorch.py::test_cross_entropy_uniform_is_log_vocab PASSED [ 66%]
+tests/test_i2_pytorch.py::test_mlp_shapes_and_param_count PASSED         [ 71%]
+tests/test_i2_pytorch.py::test_mlp_param_formula PASSED                  [ 76%]
+tests/test_i2_pytorch.py::test_make_blobs_is_deterministic_and_balanced PASSED [ 80%]
+tests/test_i2_pytorch.py::test_training_reaches_full_accuracy PASSED     [ 85%]
+tests/test_i2_pytorch.py::test_count_correct PASSED                      [ 90%]
+tests/test_golden_i2.py::test_golden_linear PASSED                       [ 95%]
+tests/test_golden_i2.py::test_golden_cross_entropy PASSED                [100%]
+============================== 21 passed in 1.70s ==============================
+régénération identique
+OK     I-2/cross_entropy.safetensors
+OK     I-2/linear.safetensors
+2 fichier(s) vérifié(s), 0 problème(s)
+
+# code de retour : 0

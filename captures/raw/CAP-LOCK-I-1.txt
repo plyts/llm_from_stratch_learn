@@ -1,5 +1,5 @@
 $ uv run python scripts/demo_porte_reference.py I-1
-# date 2026-12-09 01:09 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+# date 2026-12-09 04:59 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
 ### 1. Porte I-1 fermée : élève sans réponse
 SKIP  E1 parse_version (pas de réponse ou exception)
 SKIP  E2 tensor_bytes (pas de réponse ou exception)
@@ -21,19 +21,35 @@ PASS  E6 Explication notée
 PASS  E7 Cartes Anki J+1
 
 Fragments gagnés : 7/7 (présentés dans le désordre)
-  [Lire les versions] ■■■
   [Mesurer un tenseur] ■■■
-  [Pourquoi figer les versions] ■■■
   [Taille de lot] ■■■
-  [Révision J+1] ■■■
-  [Mémoire d'entraînement] ■■■
   [Installer] ■■■
+  [Révision J+1] ■■■
+  [Lire les versions] ■■■
+  [Pourquoi figer les versions] ■■■
+  [Mémoire d'entraînement] ■■■
 
 Tous les exercices sont réussis. Remets les fragments dans l'ordre logique du module,
 joins-les par des tirets, puis : python porte.py open I-2 <clé>
 
 ### 3. Mauvaise clé pour le bloc suivant
-Le bloc I-2 n'est pas encore scellé dans le dépôt (pas encore produit).
-Clé : INCORRECTE
+ÉCHEC : clé incorrecte
+
+### 4. Bloc I-2 déchiffré avec la clé reconstituée par la référence (clé non affichée)
+   captures/ui/CAP-UI-I-2-clair-bureau.png
+   captures/ui/CAP-UI-I-2-clair-mobile.png
+   captures/ui/CAP-UI-I-2-sombre-bureau.png
+   captures/ui/CAP-UI-I-2-sombre-mobile.png
+   companions/anki/I-2.csv
+   companions/notebooklm/I-2/01_source_I-2.md
+   companions/notebooklm/I-2/02_liens.md
+   companions/notebooklm/I-2/03_prompt_quiz.md
+   companions/notebooklm/I-2/04_prompt_carte_mentale.md
+   companions/notebooklm/I-2/05_prompt_audio.md
+   companions/notebooklm/I-2/06_prompt_video.md
+   companions/notebooklm/I-2/README.md
+   exercises/I-2/README.md
+   exercises/I-2/i2_pytorch.py
+   guides/I-2.html
 
 # code de retour : 0

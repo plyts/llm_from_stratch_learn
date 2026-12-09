@@ -1,4 +1,4 @@
-# Rapport de validation — livraison 0 (démarrage + I-1)
+# Rapport de validation — livraisons 0 (démarrage + I-1) et 1 (I-2)
 
 Date : 2026-12-09. Machine IA : cloud Linux CPU (Intel Xeon 2,30 GHz, 4 vCPU, 15,7 Gio), sans GPU.
 
@@ -38,3 +38,34 @@ Date : 2026-12-09. Machine IA : cloud Linux CPU (Intel Xeon 2,30 GHz, 4 vCPU, 15
 - Erreur trouvée et corrigée : carte Anki 400 M (ERR-0002).
 - Les commandes Windows du guide sont marquées NON TESTÉ (aucune machine Windows côté IA).
 - Aucune syllabe ni clé n'apparaît dans la conversation, les captures ou les logs (sortie masquée ■■■).
+
+---
+
+## Livraison 1 — I-2 Remise à niveau PyTorch (2026-12-09)
+
+Rôles : architecte (découpage en 7 sections = ordre de la clé) ; développeur (i2_pytorch.py,
+expériences, tenseurs dorés, porte I-2) ; QA (tests d'abord, CI, rejeu) ; rédacteur (guide, Anki 15
+cartes, pack NotebookLM) ; concepteur HTML (guide scellé, tests UI étendus aux pages scellées) ;
+auditeur de vérité (ci-dessous).
+
+| Exigence | Statut de preuve | Preuve / écart |
+|---|---|---|
+| Tests commités avant le code | EXÉCUTÉ ET VÉRIFIÉ | commit « I-2 : tests d'abord » précède l'implémentation ; état rouge CAP-I-001 |
+| Shape + valeur pour chaque fonction | EXÉCUTÉ ET VÉRIFIÉ | 19 tests (tests/test_i2_pytorch.py) |
+| Tenseurs dorés I-2 + SHA256SUMS + régénération identique | EXÉCUTÉ ET VÉRIFIÉ | golden/I-2/*.safetensors ; CAP-I-003 |
+| Écart ≤ 1e-5 float32 | EXÉCUTÉ ET VÉRIFIÉ | écart mesuré 0,00e+00 (dx, dW, db) CAP-I-002 ; golden PASS |
+| Pièges vérifiés (reproduits) | EXÉCUTÉ ET VÉRIFIÉ | MSE 1,333 au lieu de 0 ; softmax naïf nan ; grad 3/6/9 (CAP-I-002) |
+| Page blanche : même suite que la référence | EXÉCUTÉ ET VÉRIFIÉ | `porte.py test I-2` : référence 21 PASS ; squelette 21 FAILED (NotImplementedError), attendu |
+| Porte I-2 : 8 exercices, réponses discrètes non devinables | EXÉCUTÉ ET VÉRIFIÉ | booléen + argmax + floor(1000·x) loin des bords ; CAP-LOCK-I-2 ; tests/test_portes.py |
+| Bloc I-2 scellé par la clé I-1, ouvert en CI | EXÉCUTÉ ET VÉRIFIÉ | ci-verify : I-1 bloc_suivant=OK ; CAP-LOCK-I-1 (liste des fichiers déchiffrés) |
+| Guide I-2 : contraste, images, copier, mobile | EXÉCUTÉ ET VÉRIFIÉ | 11 tests UI sur 3 pages ; ratio min 4,86:1 (clair) / 6,41:1 (sombre) |
+| Captures CAP-UI I-2 | EXÉCUTÉ ET VÉRIFIÉ | scellées avec le bloc (captures/ui/ après ouverture) pour ne pas exposer la page |
+| Benchmarks | NON TESTÉ (non applicable) | pas de modèle de langage en I-2 ; début en S1 |
+
+Compte rendu QA : 58 tests pytest PASS, 11 tests UI PASS, ruff/rustfmt/clippy propres,
+`ci-verify --scan` OK (0 secret en clair). Défauts trouvés et corrigés : ERR-0004, ERR-0005.
+
+Compte rendu de l'auditeur : chiffres du guide recontrôlés sur les sorties réelles (0,6532 → 0,0028 ;
+64/64 ; 82 paramètres ; 0,63 s ; MLP GPT-2 4 722 432 = 2·768·3072 + 3072 + 768 ; floor(1000 ln 8) = 2079).
+Statement « ln 50257 ≈ 10,82 » vérifié par le test `test_cross_entropy_uniform_is_log_vocab`.
+Les captures d'expériences (CAP-I-00x) restent publiques : elles montrent des sorties, pas des solutions.

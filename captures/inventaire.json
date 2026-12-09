@@ -24,14 +24,62 @@
   "origine": "IA"
  },
  {
+  "id": "CAP-I-001",
+  "fichiers": [
+   "raw/CAP-I-001.txt",
+   "CAP-I-001.png"
+  ],
+  "date": "2026-12-09 04:50",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "uv run pytest tests/test_i2_pytorch.py -q 2>&1 | tail -6",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ (échec attendu : module absent)",
+  "origine": "IA"
+ },
+ {
+  "id": "CAP-I-002",
+  "fichiers": [
+   "raw/CAP-I-002.txt",
+   "CAP-I-002.png"
+  ],
+  "date": "2026-12-09 04:54",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "uv run python python/install/i2_experiences.py",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
+  "id": "CAP-I-003",
+  "fichiers": [
+   "raw/CAP-I-003.txt",
+   "CAP-I-003.png"
+  ],
+  "date": "2026-12-09 04:55",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "uv run pytest tests/test_i2_pytorch.py tests/test_golden_i2.py -v 2>&1 | grep -E 'PASSED|FAILED|passed|failed' && uv run python golden/generate.py --check && uv run python golden/verify.py",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
   "id": "CAP-LOCK-I-1",
   "fichiers": [
    "raw/CAP-LOCK-I-1.txt",
    "CAP-LOCK-I-1.png"
   ],
-  "date": "2026-12-09 01:09",
+  "date": "2026-12-09 04:59",
   "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
   "commande": "uv run python scripts/demo_porte_reference.py I-1",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
+  "id": "CAP-LOCK-I-2",
+  "fichiers": [
+   "raw/CAP-LOCK-I-2.txt",
+   "CAP-LOCK-I-2.png"
+  ],
+  "date": "2026-12-09 04:57",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "uv run python scripts/demo_porte_reference.py I-2",
   "statut": "EXÉCUTÉ ET VÉRIFIÉ",
   "origine": "IA"
  },
@@ -53,9 +101,9 @@
    "raw/CAP-TEST-UI.txt",
    "CAP-TEST-UI.png"
   ],
-  "date": "2026-12-09 01:10",
+  "date": "2026-12-09 04:58",
   "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
-  "commande": "cd tests/ui && node run-ui-tests.mjs --captures",
+  "commande": "uv run python scripts/ui_prepare.py && cd tests/ui && GUIDES_DIR=build/ui/guides node run-ui-tests.mjs --captures",
   "statut": "EXÉCUTÉ ET VÉRIFIÉ",
   "origine": "IA"
  },
@@ -64,9 +112,9 @@
   "fichiers": [
    "raw/CAP-TEST-UI-CONTRAST.txt"
   ],
-  "date": "2026-12-09 01:10",
+  "date": "2026-12-09 04:58",
   "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
-  "commande": "cd tests/ui && node run-ui-tests.mjs --captures",
+  "commande": "uv run python scripts/ui_prepare.py && cd tests/ui && GUIDES_DIR=build/ui/guides node run-ui-tests.mjs --captures",
   "statut": "EXÉCUTÉ ET VÉRIFIÉ",
   "origine": "IA"
  },
@@ -75,9 +123,9 @@
   "fichiers": [
    "CAP-UI-I-1-clair-bureau.png"
   ],
-  "date": "2026-12-09 01:10",
+  "date": "2026-12-09 04:58",
   "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
-  "commande": "cd tests/ui && node run-ui-tests.mjs --captures",
+  "commande": "uv run python scripts/ui_prepare.py && cd tests/ui && GUIDES_DIR=build/ui/guides node run-ui-tests.mjs --captures",
   "statut": "EXÉCUTÉ ET VÉRIFIÉ",
   "origine": "IA (Chromium sans tête)"
  },
@@ -86,9 +134,9 @@
   "fichiers": [
    "CAP-UI-I-1-clair-mobile.png"
   ],
-  "date": "2026-12-09 01:10",
+  "date": "2026-12-09 04:58",
   "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
-  "commande": "cd tests/ui && node run-ui-tests.mjs --captures",
+  "commande": "uv run python scripts/ui_prepare.py && cd tests/ui && GUIDES_DIR=build/ui/guides node run-ui-tests.mjs --captures",
   "statut": "EXÉCUTÉ ET VÉRIFIÉ",
   "origine": "IA (Chromium sans tête)"
  },
@@ -97,9 +145,9 @@
   "fichiers": [
    "CAP-UI-I-1-sombre-bureau.png"
   ],
-  "date": "2026-12-09 01:10",
+  "date": "2026-12-09 04:58",
   "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
-  "commande": "cd tests/ui && node run-ui-tests.mjs --captures",
+  "commande": "uv run python scripts/ui_prepare.py && cd tests/ui && GUIDES_DIR=build/ui/guides node run-ui-tests.mjs --captures",
   "statut": "EXÉCUTÉ ET VÉRIFIÉ",
   "origine": "IA (Chromium sans tête)"
  },
@@ -108,9 +156,53 @@
   "fichiers": [
    "CAP-UI-I-1-sombre-mobile.png"
   ],
-  "date": "2026-12-09 01:10",
+  "date": "2026-12-09 04:58",
   "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
-  "commande": "cd tests/ui && node run-ui-tests.mjs --captures",
+  "commande": "uv run python scripts/ui_prepare.py && cd tests/ui && GUIDES_DIR=build/ui/guides node run-ui-tests.mjs --captures",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA (Chromium sans tête)"
+ },
+ {
+  "id": "CAP-UI-I-2-clair-bureau",
+  "fichiers": [
+   "scellé dans locked/I-2.enc.json → captures/ui/CAP-UI-I-2-clair-bureau.png"
+  ],
+  "date": "2026-12-09 04:58",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "uv run python scripts/ui_prepare.py && cd tests/ui && GUIDES_DIR=build/ui/guides node run-ui-tests.mjs --captures",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA (Chromium sans tête)"
+ },
+ {
+  "id": "CAP-UI-I-2-clair-mobile",
+  "fichiers": [
+   "scellé dans locked/I-2.enc.json → captures/ui/CAP-UI-I-2-clair-mobile.png"
+  ],
+  "date": "2026-12-09 04:58",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "uv run python scripts/ui_prepare.py && cd tests/ui && GUIDES_DIR=build/ui/guides node run-ui-tests.mjs --captures",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA (Chromium sans tête)"
+ },
+ {
+  "id": "CAP-UI-I-2-sombre-bureau",
+  "fichiers": [
+   "scellé dans locked/I-2.enc.json → captures/ui/CAP-UI-I-2-sombre-bureau.png"
+  ],
+  "date": "2026-12-09 04:58",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "uv run python scripts/ui_prepare.py && cd tests/ui && GUIDES_DIR=build/ui/guides node run-ui-tests.mjs --captures",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA (Chromium sans tête)"
+ },
+ {
+  "id": "CAP-UI-I-2-sombre-mobile",
+  "fichiers": [
+   "scellé dans locked/I-2.enc.json → captures/ui/CAP-UI-I-2-sombre-mobile.png"
+  ],
+  "date": "2026-12-09 04:58",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "uv run python scripts/ui_prepare.py && cd tests/ui && GUIDES_DIR=build/ui/guides node run-ui-tests.mjs --captures",
   "statut": "EXÉCUTÉ ET VÉRIFIÉ",
   "origine": "IA (Chromium sans tête)"
  },
@@ -119,9 +211,9 @@
   "fichiers": [
    "CAP-UI-index-clair-bureau.png"
   ],
-  "date": "2026-12-09 01:10",
+  "date": "2026-12-09 04:58",
   "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
-  "commande": "cd tests/ui && node run-ui-tests.mjs --captures",
+  "commande": "uv run python scripts/ui_prepare.py && cd tests/ui && GUIDES_DIR=build/ui/guides node run-ui-tests.mjs --captures",
   "statut": "EXÉCUTÉ ET VÉRIFIÉ",
   "origine": "IA (Chromium sans tête)"
  },
@@ -130,9 +222,9 @@
   "fichiers": [
    "CAP-UI-index-clair-mobile.png"
   ],
-  "date": "2026-12-09 01:10",
+  "date": "2026-12-09 04:58",
   "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
-  "commande": "cd tests/ui && node run-ui-tests.mjs --captures",
+  "commande": "uv run python scripts/ui_prepare.py && cd tests/ui && GUIDES_DIR=build/ui/guides node run-ui-tests.mjs --captures",
   "statut": "EXÉCUTÉ ET VÉRIFIÉ",
   "origine": "IA (Chromium sans tête)"
  },
@@ -141,9 +233,9 @@
   "fichiers": [
    "CAP-UI-index-sombre-bureau.png"
   ],
-  "date": "2026-12-09 01:10",
+  "date": "2026-12-09 04:58",
   "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
-  "commande": "cd tests/ui && node run-ui-tests.mjs --captures",
+  "commande": "uv run python scripts/ui_prepare.py && cd tests/ui && GUIDES_DIR=build/ui/guides node run-ui-tests.mjs --captures",
   "statut": "EXÉCUTÉ ET VÉRIFIÉ",
   "origine": "IA (Chromium sans tête)"
  },
@@ -152,9 +244,9 @@
   "fichiers": [
    "CAP-UI-index-sombre-mobile.png"
   ],
-  "date": "2026-12-09 01:10",
+  "date": "2026-12-09 04:58",
   "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
-  "commande": "cd tests/ui && node run-ui-tests.mjs --captures",
+  "commande": "uv run python scripts/ui_prepare.py && cd tests/ui && GUIDES_DIR=build/ui/guides node run-ui-tests.mjs --captures",
   "statut": "EXÉCUTÉ ET VÉRIFIÉ",
   "origine": "IA (Chromium sans tête)"
  }

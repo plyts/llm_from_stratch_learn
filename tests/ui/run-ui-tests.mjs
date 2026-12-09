@@ -3,17 +3,20 @@
 //   node run-ui-tests.mjs --captures   -> tests + captures CAP-UI (clair/sombre, bureau/mobile)
 // Écrit le rapport de contraste mesuré dans captures/raw/CAP-TEST-UI-CONTRAST.txt (si --captures).
 import { chromium, devices } from "playwright";
-import { readFileSync, writeFileSync, existsSync } from "node:fs";
+import { readFileSync, writeFileSync, readdirSync, existsSync, mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "..", "..");
-const GUIDES = path.join(ROOT, "guides");
+// GUIDES_DIR=build/ui/guides : inclut les guides des blocs scellés (préparés par scripts/ui_prepare.py)
+const GUIDES = process.env.GUIDES_DIR ? path.resolve(ROOT, process.env.GUIDES_DIR) : path.join(ROOT, "guides");
 const CAPTURES = process.argv.includes("--captures");
 const fixture = JSON.parse(readFileSync(path.join(HERE, "fixture.json"), "utf8"));
 const url = (p) => "file://" + path.join(GUIDES, p);
-const PAGES = ["index.html", "I-1.html"];
+const PAGES = readdirSync(GUIDES).filter((f) => f.endsWith(".html")).sort((a, b) => (a === "index.html" ? -1 : b === "index.html" ? 1 : a.localeCompare(b)));
+console.log("pages testées :", PAGES.join(", "));
+const MODULE_PAGES = PAGES.filter((p) => p !== "index.html");
 
 let failures = 0, passes = 0;
 const results = [];
@@ -76,7 +79,8 @@ await test("bascule de thème + mémorisation après rechargement", async () => 
 await test("boutons Copier (code) et NotebookLM", async () => {
   const { ctx, page } = await newPage();
   await ctx.grantPermissions(["clipboard-read", "clipboard-write"]).catch(() => {});
-  await page.goto(url("I-1.html"));
+  for (const mp of MODULE_PAGES) {
+  await page.goto(url(mp));
   const n = await page.$$eval(".code", (els) => els.length);
   const btns = await page.$$eval(".code .copy", (els) => els.length);
   assert(n > 0 && n === btns, `chaque bloc de code doit avoir un bouton (${btns}/${n})`);
@@ -92,10 +96,11 @@ await test("boutons Copier (code) et NotebookLM", async () => {
   for (const [label, id] of [["Copier le pack", "nlm-pack"], ["Copier prompt quiz", "nlm-quiz"], ["Copier prompt carte mentale", "nlm-mindmap"], ["Copier prompt audio", "nlm-audio"]]) {
     const c = await clickAndCopied(`button:has-text("${label}")`);
     const v = await page.$eval("#" + id, (e) => e.value);
-    assert(v.length > 50 && c === v, `${label} : contenu copié incorrect`);
+    assert(v.length > 50 && c === v, `${mp} ${label} : contenu copié incorrect`);
   }
   const href = await page.getAttribute('a:has-text("Ouvrir NotebookLM")', "href");
   assert(href === "https://notebooklm.google.com", "lien NotebookLM");
+  }
   await ctx.close();
 });
 
@@ -247,7 +252,11 @@ if (CAPTURES) {
         await page.addInitScript((t) => localStorage.setItem("llmfs-theme", t), theme);
         await page.goto(url(p));
         const name = `CAP-UI-${p.replace(".html", "")}-${theme === "light" ? "clair" : "sombre"}-${dev}.png`;
-        await page.screenshot({ path: path.join(ROOT, "captures", name), fullPage: false });
+        // Pages des blocs scellés : captures rangées à part (elles seront scellées avec le bloc).
+        const sealed = !existsSync(path.join(ROOT, "guides", p));
+        const dir = sealed ? path.join(ROOT, "build", "ui", "sealed-captures") : path.join(ROOT, "captures");
+        mkdirSync(dir, { recursive: true });
+        await page.screenshot({ path: path.join(dir, name), fullPage: false });
         shots.push(name);
         await ctx.close();
       }

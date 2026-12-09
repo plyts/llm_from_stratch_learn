@@ -32,17 +32,14 @@ jobs:
         run: IMPL=python/portelib/solutions/i1.py uv run pytest exercises/I-1 -q
       - name: Données du guide à jour
         run: uv run python scripts/build_guides_data.py --check
-      - name: Tenseurs dorés (sommes de contrôle)
-        run: uv run python golden/verify.py
+      - name: Tenseurs dorés (sommes de contrôle + régénération identique)
+        run: |
+          uv run python golden/verify.py
+          uv run python golden/generate.py --check
       - name: Portes (solutions de référence, mauvaise réponse refusée, 0 secret en clair)
         run: uv run python porte.py ci-verify --scan
       - name: check_env
         run: uv run python scripts/check_env.py
-
-  ui:
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
           node-version: "22"
@@ -51,6 +48,8 @@ jobs:
         run: |
           npm ci
           npx playwright install --with-deps chromium
-      - name: Tests de l'interface HTML
-        working-directory: tests/ui
-        run: node run-ui-tests.mjs
+      - name: Tests de l'interface HTML (guides publics + guides scellés déchiffrés en mémoire)
+        run: |
+          uv run python scripts/ui_prepare.py
+          cd tests/ui && GUIDES_DIR=build/ui/guides node run-ui-tests.mjs
+

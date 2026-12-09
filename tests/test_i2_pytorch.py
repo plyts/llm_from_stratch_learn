@@ -6,8 +6,9 @@ Chaque fonction : au moins un test de shape et un test de valeur (contre PyTorch
 import pytest
 import torch
 import torch.nn.functional as F
+from portelib.impl import load
 
-from install import i2_pytorch as i2  # noqa: E402
+i2 = load("install.i2_pytorch")
 
 TOL = 1e-5
 
@@ -57,7 +58,11 @@ def test_linear_backward_matches_autograd():
 def test_linear_backward_3d_input():
     """(B, T, d_in) : les gradients des poids somment sur B ET T."""
     g = torch.Generator().manual_seed(2)
-    x, W, b = torch.randn(2, 3, 5, generator=g), torch.randn(4, 5, generator=g), torch.randn(4, generator=g)
+    x, W, b = (
+        torch.randn(2, 3, 5, generator=g),
+        torch.randn(4, 5, generator=g),
+        torch.randn(4, generator=g),
+    )
     dy = torch.randn(2, 3, 4, generator=g)
     dx, dW, db = i2.linear_backward(x, W, b, dy)
     xr, Wr, br = (t.clone().requires_grad_(True) for t in (x, W, b))

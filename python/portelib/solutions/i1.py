@@ -71,23 +71,15 @@ def write_reference_student(gate: dict[str, Any], dest) -> None:
     """Écrit un « élève parfait » (démonstrations et CI) dans le dossier `dest`."""
     from pathlib import Path
 
+    from ..core import toml_value
+
     dest = Path(dest)
     ref = reference_answers(gate)
     (dest / "porte_i1.py").write_text(
         "from portelib.solutions.i1 import batch_max, parse_version, tensor_bytes  # noqa: F401\n",
         encoding="utf-8",
     )
-
-    def toml(v):
-        if isinstance(v, bool):
-            return "true" if v else "false"
-        if isinstance(v, str):
-            return f'"{v}"'
-        if isinstance(v, list):
-            return "[" + ", ".join(toml(x) for x in v) + "]"
-        return str(v)
-
     (dest / "reponses.toml").write_text(
-        "\n".join(f"{k} = {toml(ref[k])}" for k in ("E3", "E5", "E6", "E7")) + "\n",
+        "\n".join(f"{k} = {toml_value(ref[k])}" for k in ("E3", "E5", "E6", "E7")) + "\n",
         encoding="utf-8",
     )

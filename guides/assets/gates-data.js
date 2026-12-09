@@ -8,5 +8,14 @@ window.GATES = {
    "salt": "pNe3LioaXCHUi1bwgGwIYg==",
    "hash": "K+x/kEqjq2ZjibAFXyZVZCtVhBmNnGptZID/RVGOLg8="
   }
+ },
+ "I-2": {
+  "bloc_suivant": "I-3",
+  "cle": {
+   "kdf": "pbkdf2-sha256",
+   "iter": 200000,
+   "salt": "7v1/PxwUMtVMDTktHTitKA==",
+   "hash": "8F4h+8v8F2cL8zKJ/p9myswIx5pDjuEAqFKCmpYpFfE="
+  }
  }
 };

@@ -4,6 +4,7 @@
 Commandes élève
   python porte.py enonce I-1            affiche les exercices de la porte (+ indices débloqués)
   python porte.py init I-1              crée les fichiers page blanche de la porte
+  python porte.py test I-2              page blanche : même suite de tests que la référence
   python porte.py check I-1             teste tes réponses, affiche les fragments gagnés (dans le désordre)
   python porte.py open I-2 <clé>        vérifie la clé et déchiffre le bloc suivant
 
@@ -152,6 +153,24 @@ def cmd_open(args) -> int:
     return 0
 
 
+PAGE_BLANCHE = {
+    # bloc : (fichiers de tests, fichier de l'élève)
+    "I-1": (["exercises/I-1/test_page_blanche.py"], "exercises/I-1/porte_i1.py"),
+    "I-2": (["tests/test_i2_pytorch.py", "tests/test_golden_i2.py"], "exercises/I-2/i2_pytorch.py"),
+}
+
+
+def cmd_test(args) -> int:
+    """Lance sur le code de l'élève la même suite de tests que sur la référence."""
+    tests, default = PAGE_BLANCHE[args.bloc]
+    impl = args.fichier or default
+    env = dict(os.environ, IMPL=impl)
+    print(f"Suite de référence {tests} sur {impl}")
+    return subprocess.run(
+        [sys.executable, "-m", "pytest", "-q", *tests], cwd=ROOT, env=env
+    ).returncode
+
+
 def cmd_tuteur(args) -> int:
     gate = core.load_gate(args.bloc)
     ex = {e["id"]: e for e in gate["exercices"]}[args.exercice]
@@ -200,8 +219,8 @@ def cmd_ci_verify(args) -> int:
 
             with tempfile.TemporaryDirectory() as tmp:
                 try:
-                    core.open_block(nxt, key, Path(tmp))
-                    block_ok = "OK"
+                    names = core.open_block(nxt, key, Path(tmp))
+                    block_ok = "OK" if f"guides/{nxt}.html" in names else "ÉCHEC (guide absent)"
                 except Exception:  # noqa: BLE001
                     block_ok = "ÉCHEC"
         if args.scan and key is not None:
@@ -215,6 +234,19 @@ def cmd_ci_verify(args) -> int:
                         continue
                     if any(n in text for n in needles):
                         secrets_found.append(str(path.relative_to(ROOT)))
+        if block_ok == "OK":
+            # le contenu scellé ne doit pas exister en clair dans le dépôt
+            rec_names = set()
+            import tempfile as _tf
+
+            with _tf.TemporaryDirectory() as tmp2:
+                # seuls les guides comptent : l'élève peut commiter son code page blanche
+                rec_names = {
+                    n for n in core.open_block(nxt, key, Path(tmp2)) if n.startswith("guides/")
+                }
+            tracked = {str(p.relative_to(ROOT)) for p in _tracked_files()}
+            if rec_names & tracked:
+                block_ok = f"ÉCHEC (en clair : {len(rec_names & tracked)} fichier(s))"
         ok = fragments_ok and wrong_fails and bad_key_fails and block_ok in ("OK", "N/A")
         ok_all &= ok
         print(
@@ -263,6 +295,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("bloc")
     p.add_argument("cle")
     p.set_defaults(fn=cmd_open)
+    p = sub.add_parser("test", help="page blanche : même suite de tests que la référence")
+    p.add_argument("bloc")
+    p.add_argument("--fichier", help="fichier de l'élève (défaut selon le bloc)")
+    p.set_defaults(fn=cmd_test)
     p = sub.add_parser("tuteur-jeton")
     p.add_argument("bloc")
     p.add_argument("exercice")

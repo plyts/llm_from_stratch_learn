@@ -16,8 +16,8 @@ window.PARCOURS = [
     "id": "I-2",
     "titre": "Remise à niveau PyTorch",
     "ouvert_par": "I-1",
-    "produit": false,
-    "fichier": null
+    "produit": true,
+    "fichier": "I-2.html"
    },
    {
     "id": "I-3",

@@ -1,5 +1,12 @@
 # Journal des modifications
 
+## [0.2.0] — 2026-12-09
+### Ajouté
+- I-2 Remise à niveau PyTorch : `python/install/i2_pytorch.py` (tests d'abord), expériences, tenseurs dorés `golden/I-2/`.
+- Porte I-2 (8 exercices) ; bloc I-2 scellé avec la clé de I-1 (`locked/I-2.enc.json`).
+- `porte.py test <bloc>` : la page blanche passe la même suite que la référence (`IMPL=`).
+- Tests UI étendus aux guides scellés (déchiffrés en mémoire en CI) ; `scripts/seal_block.py`, `scripts/ui_prepare.py`.
+
 ## [0.1.0] — 2026-12-09
 ### Ajouté
 - Structure du dépôt (section 8), licence MIT, README, CREDITS.

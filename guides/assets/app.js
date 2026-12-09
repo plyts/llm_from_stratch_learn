@@ -120,9 +120,13 @@
     }
     const files = untar(await gunzip(await unseal(sealed.archive, key)));
     const html = Object.keys(files).find((n) => n.startsWith("guides/") && n.endsWith(".html"));
-    out.innerHTML = '<span class="status pass">PASS</span> Bloc déchiffré : ' + Object.keys(files).length + " fichier(s). ";
+    out.innerHTML = '<span class="status pass">PASS</span> Bloc déchiffré : ' + Object.keys(files).length +
+      " fichier(s). Pour l'installer dans le dépôt : <code>python porte.py open " + blockId + " &lt;clé&gt;</code>. ";
     if (html) {
-      const url = URL.createObjectURL(new Blob([files[html]], { type: "text/html" }));
+      // Aperçu dans le navigateur : <base> pour que assets/ et ../captures/ se résolvent.
+      const base = location.href.replace(/[^/]*$/, "");
+      const page = new TextDecoder().decode(files[html]).replace("<head>", '<head><base href="' + base + '">');
+      const url = URL.createObjectURL(new Blob([page], { type: "text/html" }));
       const a = document.createElement("a"); a.href = url; a.target = "_blank"; a.textContent = "Ouvrir " + html;
       out.appendChild(a);
     }

@@ -16,10 +16,17 @@ uv run pytest -q
 echo "== 4b. Page blanche sur la référence"
 IMPL=python/portelib/solutions/i1.py uv run pytest exercises/I-1 -q
 uv run python scripts/build_guides_data.py --check
+echo "== 4c. Tenseurs dorés : régénération identique"
+uv run python golden/generate.py --check
 echo "== 5. Tenseurs dorés : sommes de contrôle"
 uv run python golden/verify.py
 echo "== 6. Portes : ouverture avec les solutions de référence"
 uv run python porte.py ci-verify --scan
 echo "== 7. Rust"
 (cd rust && cargo fmt --all -- --check && cargo clippy --all-targets --locked -- -D warnings && cargo test --locked -q)
+if command -v node >/dev/null 2>&1; then
+  echo "== 8. Interface (guides publics + scellés déchiffrés en mémoire)"
+  uv run python scripts/ui_prepare.py
+  (cd tests/ui && npm ci --no-audit --no-fund >/dev/null && GUIDES_DIR=build/ui/guides node run-ui-tests.mjs)
+fi
 echo "== REPRODUCTION OK"

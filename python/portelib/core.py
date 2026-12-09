@@ -42,9 +42,11 @@ BLOCK_SRC = ROOT / "build" / "blocks"  # sources en clair des blocs, jamais comm
 # Ordre du parcours. (module de porte, module de solutions de référence)
 REGISTRY: dict[str, str] = {
     "I-1": "i1",
+    "I-2": "i2",
 }
 NEXT_BLOCK: dict[str, str] = {
     "I-1": "I-2",
+    "I-2": "I-3",
 }
 
 MASK = "■■■"
@@ -190,7 +192,7 @@ def _tar_dir(src: Path) -> bytes:
     buf = io.BytesIO()
     with tarfile.open(fileobj=buf, mode="w:gz", format=tarfile.PAX_FORMAT) as tar:
         for p in sorted(src.rglob("*")):
-            if p.is_file():
+            if p.is_file() and "__pycache__" not in p.parts and p.suffix != ".pyc":
                 info = tar.gettarinfo(str(p), arcname=p.relative_to(src).as_posix())
                 info.mtime, info.uid, info.gid, info.uname, info.gname = 0, 0, 0, "", ""
                 with p.open("rb") as fh:
@@ -263,6 +265,30 @@ def jeton_tuteur(gate_id: str, ex_id: str, sel: str) -> str:
 
     digest = hashlib.sha256(f"tuteur|{gate_id}|{ex_id}|{sel}".encode()).digest()
     return base64.b32encode(digest).decode("ascii").lower()[:10]
+
+
+def toml_value(v: Any) -> str:
+    """Valeur Python -> littéral TOML (réponses de référence écrites pour les démonstrations)."""
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    if isinstance(v, str):
+        return json.dumps(v, ensure_ascii=False)
+    if isinstance(v, (list, tuple)):
+        return "[" + ", ".join(toml_value(x) for x in v) + "]"
+    return str(v)
+
+
+def floor_milli(x: float) -> int:
+    """floor(1000 x) : valeur discrète tirée d'un flottant (la génération évite les bords)."""
+    import math
+
+    return math.floor(x * 1000)
+
+
+def far_from_edge(x: float, margin: float = 0.02) -> bool:
+    """Vrai si 1000 x est à plus de `margin` d'un entier (floor stable malgré le bruit 1e-5)."""
+    f = (x * 1000) % 1.0
+    return margin < f < 1 - margin
 
 
 def new_salt() -> str:

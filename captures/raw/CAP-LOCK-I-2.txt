@@ -1,0 +1,42 @@
+$ uv run python scripts/demo_porte_reference.py I-2
+# date 2026-12-09 04:57 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+### 1. Porte I-2 fermée : élève sans réponse
+SKIP  E1 broadcast_shape (pas de réponse ou exception)
+SKIP  E2 linear_backward (pas de réponse ou exception)
+SKIP  E3 cross_entropy stable (pas de réponse ou exception)
+SKIP  E4 Corriger entrainer_et_predire (pas de réponse ou exception)
+SKIP  E5 Prédire 5 shapes (pas de réponse ou exception)
+SKIP  E6 Compter les paramètres (pas de réponse ou exception)
+SKIP  E7 Explication notée (pas de réponse ou exception)
+SKIP  E8 Cartes Anki J+1 (pas de réponse ou exception)
+
+Fragments gagnés : 0/8 (présentés dans le désordre)
+
+### 2. Porte I-2 avec les solutions de référence (fragments masqués)
+PASS  E1 broadcast_shape
+PASS  E2 linear_backward
+PASS  E3 cross_entropy stable
+PASS  E4 Corriger entrainer_et_predire
+PASS  E5 Prédire 5 shapes
+PASS  E6 Compter les paramètres
+PASS  E7 Explication notée
+PASS  E8 Cartes Anki J+1
+
+Fragments gagnés : 8/8 (présentés dans le désordre)
+  [Entropie croisée] ■■■
+  [Tenseurs et shapes] ■■■
+  [Révision J+1] ■■■
+  [Broadcasting] ■■■
+  [Pourquoi autograd] ■■■
+  [Autograd à la main] ■■■
+  [Boucle d'entraînement] ■■■
+  [nn.Module et paramètres] ■■■
+
+Tous les exercices sont réussis. Remets les fragments dans l'ordre logique du module,
+joins-les par des tirets, puis : python porte.py open I-3 <clé>
+
+### 3. Mauvaise clé pour le bloc suivant
+Le bloc I-3 n'est pas encore scellé dans le dépôt (pas encore produit).
+Clé : INCORRECTE
+
+# code de retour : 0

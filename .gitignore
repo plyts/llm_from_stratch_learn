@@ -13,3 +13,7 @@ golden/heavy/
 /exercises/*/porte_*.py
 exercises/*/reponses.toml
 progress/porte_state.json
+# Guides des blocs scellés une fois ouverts par l'élève (le contenu reste dans locked/)
+/guides/*.html
+!/guides/index.html
+!/guides/I-1.html

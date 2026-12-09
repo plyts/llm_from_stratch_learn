@@ -34,3 +34,15 @@ with tempfile.TemporaryDirectory() as tmp:
     run("check", gate_id, "--dossier", str(ref))
     print("\n### 3. Mauvaise clé pour le bloc suivant")
     run("open", core.NEXT_BLOCK[gate_id], "ma-mau-vai-se-cle")
+
+nxt = core.NEXT_BLOCK[gate_id]
+if core.block_path(nxt).exists():
+    print(
+        f"\n### 4. Bloc {nxt} déchiffré avec la clé reconstituée par la référence (clé non affichée)"
+    )
+    with tempfile.TemporaryDirectory() as tmp:
+        key = core.reference_key(gate_id)
+        names = core.open_block(nxt, key, Path(tmp))
+        del key
+        for n in names:
+            print("  ", n)

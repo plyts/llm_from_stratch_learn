@@ -1,0 +1,10 @@
+$ uv run pytest tests/test_i2_pytorch.py -q 2>&1 | tail -6
+# date 2026-12-09 04:50 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   ImportError: cannot import name 'i2_pytorch' from 'install' (/home/user/llm_from_stratch_learn/python/install/__init__.py)
+=========================== short test summary info ============================
+ERROR tests/test_i2_pytorch.py
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+1 error in 1.12s
+
+# code de retour : 0
