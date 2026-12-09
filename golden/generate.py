@@ -66,6 +66,38 @@ def build() -> dict[str, bytes]:
     return files
 
 
+# Entrées tirées d'un générateur à graine : identiques bit à bit partout.
+# Sorties calculées (matmul, exp…) : le dernier bit peut dépendre du CPU (chemins SIMD) -> tolérance.
+INPUT_KEYS = {"x", "W", "b", "dy", "logits", "targets"}
+REGEN_TOL = 1e-6
+
+
+def check(files: dict[str, bytes]) -> int:
+    from safetensors.torch import load
+
+    worst, ok = 0.0, True
+    for name, data in sorted(files.items()):
+        new, old = load(data), load((HERE / name).read_bytes())
+        if set(new) != set(old):
+            print(f"ÉCHEC {name} : clés différentes")
+            ok = False
+            continue
+        for k in sorted(new):
+            same_bits = torch.equal(new[k], old[k])
+            diff = 0.0 if same_bits else (new[k].double() - old[k].double()).abs().max().item()
+            worst = max(worst, diff)
+            if k in INPUT_KEYS and not same_bits:
+                print(f"ÉCHEC {name}:{k} entrée non identique bit à bit")
+                ok = False
+            elif diff > REGEN_TOL:
+                print(f"ÉCHEC {name}:{k} écart {diff:.3e} > {REGEN_TOL}")
+                ok = False
+            elif not same_bits:
+                print(f"note  {name}:{k} écart {diff:.3e} (≤ {REGEN_TOL}, dû au CPU)")
+    print(f"régénération : {'OK' if ok else 'ÉCHEC'} (écart max {worst:.3e} ; entrées identiques bit à bit)")
+    return 0 if ok else 1
+
+
 def main() -> int:
     files = build()
     lines = ["# SHA-256  fichier (relatif à golden/). Régénérer avec golden/generate.py."]
@@ -73,11 +105,7 @@ def main() -> int:
         lines.append(f"{hashlib.sha256(files[name]).hexdigest()}  {name}")
     text = "\n".join(lines) + "\n"
     if "--check" in sys.argv:
-        ok = (HERE / "SHA256SUMS").read_text() == text and all(
-            (HERE / n).read_bytes() == b for n, b in files.items()
-        )
-        print("régénération identique" if ok else "ÉCART à la régénération")
-        return 0 if ok else 1
+        return check(files)
     for name, data in files.items():
         (HERE / name).parent.mkdir(parents=True, exist_ok=True)
         (HERE / name).write_bytes(data)
