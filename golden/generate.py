@@ -536,7 +536,34 @@ def gen_s2_4() -> dict[str, bytes]:
     return {"S2-4/class_logits.safetensors": save(tensors)}
 
 
+def gen_s2_5() -> dict[str, bytes]:
+    """Entropie croisée avec ignore_index = -100, calculée avec math (log-sum-exp) sur les seules
+    positions gardées ; moyenne sur ces positions. Plus le gradient dL/dz (nul aux positions ignorées)."""
+    import math
+
+    g = torch.Generator().manual_seed(2505)
+    B, T, V = 2, 5, 7
+    logits = torch.randn(B, T, V, generator=g) * 2
+    targets = torch.randint(0, V, (B, T), generator=g)
+    targets[0, 0] = targets[0, 1] = -100  # le prompt
+    targets[1, 3] = targets[1, 4] = -100  # le remplissage
+    kept = [(b, t) for b in range(B) for t in range(T) if int(targets[b, t]) != -100]
+    total = 0.0
+    grad = torch.zeros(B, T, V, dtype=torch.float64)
+    for b, t in kept:
+        z = [float(v) for v in logits[b, t]]
+        m = max(z)
+        lse = m + math.log(sum(math.exp(v - m) for v in z))
+        total += lse - z[int(targets[b, t])]
+        for v in range(V):  # d(-log softmax_y)/dz_v = softmax_v - [v == y], divisé par N gardés
+            grad[b, t, v] = (math.exp(z[v] - lse) - (v == int(targets[b, t]))) / len(kept)
+    loss = torch.tensor(total / len(kept), dtype=torch.float64)
+    tensors = {"logits": logits, "targets": targets, "loss": loss.float(), "grad": grad.float()}
+    return {"S2-5/ignore_index.safetensors": save(tensors)}
+
+
 GENERATORS = {
+    "S2-5": gen_s2_5,
     "S2-4": gen_s2_4,
     "S2-3": gen_s2_3,
     "S2-2": gen_s2_2,
