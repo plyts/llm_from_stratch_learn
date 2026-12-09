@@ -313,3 +313,33 @@ corpus » : affirmation d'abord non mesurée, remplacée par une mesure (CAP-S2-
 (4) Coût de top-p : « environ le quart d'un forward » ne valait qu'à B = 1 ; le guide donne les deux
 rapports (B = 1 et B = 8). (5) Piège du top-k : formulation corrigée (« au plus k − 1 tokens »). (6) Aucun
 réglage n'est présenté comme donnant un bon texte : le modèle de S2-1 a vu 72 096 tokens.
+
+## Livraison 13 — S2-3 Poids publiés de GPT-2 (2026-12-09)
+
+| Exigence | Statut de preuve | Preuve / écart |
+|---|---|---|
+| Tests d'abord, état rouge capturé | EXÉCUTÉ ET VÉRIFIÉ | commit de1191d ; CAP-S2-009 (module absent : erreur de collection) |
+| Lecture, conversion, chargement tout-ou-rien | EXÉCUTÉ ET VÉRIFIÉ | CAP-S2-011 : 15 tests PASS (dont 3 sur les poids publiés), 1 test GPU désélectionné ; tenseur doré au format OpenAI (1e-5) ; égalité avec transformers sur un GPT minuscule ; échec sans modification du modèle |
+| Poids publiés intacts et égaux à la référence | EXÉCUTÉ ET VÉRIFIÉ | SHA-256 et taille vérifiés (548 105 171 octets, révision figée) ; CAP-S2-010 : 160 tenseurs, en-tête de 14 283 octets, 12 masques ; écart relatif aux logits de transformers 3,8e-7 (phrase du test) et 1,4e-5 (1 024 tokens), argmax identique à 100 % ; 124 439 808 paramètres |
+| Tests de mutation du chargeur | EXÉCUTÉ ET VÉRIFIÉ | CAP-S2-013 : 5 mutants sur 5 tués (c_proj non transposé, c_attn.bias perdu, alias au lieu de copie, tête non liée, formes non vérifiées) |
+| Expériences | EXÉCUTÉ ET VÉRIFIÉ | CAP-S2-010 : c_proj non transposé ne lève aucune erreur, la perte passe de 4,834 à 8,586 ; sur notre corpus, à T = 128, GPT-2 fait moins bien que le modèle de S2-1 sur le texte (4,834 contre 4,596) et à peu près pareil sur le code (3,215 contre 3,233) ; à T = 1 024 : 3,719 et 2,332 ; répétition des 4-grammes 0,835 en glouton |
+| Budget mémoire | EXÉCUTÉ ET VÉRIFIÉ | CAP-S2-012 : calcul, pas une mesure GPU ; AdamW fp32 hors activations : 1,85 Gio (124M) à 23,21 Gio (xl) |
+| Banc d'essai en CSV | EXÉCUTÉ ET VÉRIFIÉ | chargement 1,67 s ; forward 82,3 / 921,4 / 637,4 ms ; 24,6 tokens/s (CPU de l'IA) ; le guide signale l'écart avec le passage précédent (116,7 ms) |
+| Poids sur GPU | NON TESTÉ | pas de GPU chez l'IA ; `test_poids_sur_gpu` est marqué `gpu`, à lancer par l'élève ; aucun chiffre GPU donné |
+| Porte S2-3, bloc scellé par la clé S2-2 | EXÉCUTÉ ET VÉRIFIÉ | ci-verify : S2-2 bloc_suivant=OK, S2-3 fragments=OK, aucun secret en clair ; CAP-LOCK-S2-3 ; 30 tirages sur 30 sans problème, pire génération 0,10 s ; les 6 bugs de conversion et les 4 bugs de chargement sont détectés |
+| Guide HTML | EXÉCUTÉ ET VÉRIFIÉ | 12 tests UI PASS (15 pages) ; contraste min 4,86:1 (clair) et 6,41:1 (sombre) sur S2-3 ; CAP-UI-S2-3-* dans le bloc |
+| Page blanche, explication, Anki, récitation | PROPOSÉ | à réaliser par l'élève (Phase B) ; squelette : 13 échecs et 2 erreurs de fixture, sans erreur de collection |
+
+Compte rendu QA : 292 tests pytest PASS (3 tests GPU désélectionnés), 12 tests UI PASS, ruff propre,
+ci-verify OK, tenseurs dorés vérifiés, captures du bloc identiques à `captures/`. Défaut trouvé avant
+publication : ERR-0018 (génération de la porte sans fin). Les tests sur les poids échouent si le fichier
+manque : la CI les télécharge (avec cache) au lieu de les sauter. `transformers` est importé directement :
+son absence fait échouer le test au lieu de le sauter.
+
+Compte rendu de l'auditeur : (1) deux écarts relatifs (3,5e-7 et 1,4e-6) venaient de scripts jetables ;
+ils ont été retirés et remplacés par des mesures capturées (expérience 4 de CAP-S2-010). (2) La marge du
+test (1e-5 contre 3,8e-7 mesuré) est écrite dans le test avec sa capture. (3) La licence des poids est
+celle de la fiche du modèle à la révision figée (« license: mit »), citée dans CREDITS. (4) Le budget
+mémoire est présenté comme un calcul, pas comme une mesure sur RTX 3050. (5) « GPT-2 fait moins bien sur
+notre texte » ne vaut qu'à T = 128 ; le guide donne aussi T = 1 024. (6) Les temps du banc sont présentés
+comme variables d'une exécution à l'autre, avec les deux passages.

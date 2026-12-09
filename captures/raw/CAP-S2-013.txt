@@ -1,0 +1,10 @@
+$ uv run python scripts/mutants_s2_3.py
+# date 2026-12-09 19:51 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+tué     transposition de attn.c_proj oubliée             5 failed, 10 passed, 1 deselected in 8.85s
+tué     masques filtrés trop large (c_attn.bias perdu)   6 failed, 7 passed, 1 deselected, 2 errors in 5.01s
+tué     alias au lieu de copie                           1 failed, 14 passed, 1 deselected in 8.30s
+tué     tête non liée (zéros)                            5 failed, 10 passed, 1 deselected in 8.36s
+tué     formes non vérifiées                             1 failed, 14 passed, 1 deselected in 8.76s
+5/5 mutants tués
+
+# code de retour : 0

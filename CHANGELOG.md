@@ -1,5 +1,16 @@
 # Journal des modifications
 
+## [0.14.0] — 2026-12-09
+### Ajouté
+- S2-3 Poids publiés de GPT-2 : `python/s2/s2_3_weights.py` (tests d'abord, 15 tests dont 3 marqués `poids` + 1 test GPU marqué, exclu de la CI) : lecture de l'en-tête safetensors à la main, configuration déduite des formes, conversion des noms OpenAI (Conv1D transposés, masques `attn.bias` ignorés, `c_attn.bias` gardé, tête liée à `wte`), chargement tout-ou-rien (aucune copie si une clé manque, est en trop ou a une forme fausse), `from_pretrained` ; tenseur doré `golden/S2-3` au format OpenAI (logits calculés à la main en float64).
+- `scripts/telecharger_gpt2.py` : poids GPT-2 124M à révision figée, vérifiés par SHA-256 et taille (548 105 171 octets), téléchargés dans `data/weights/` (ignoré par git) ; cache des poids en CI ; `transformers` en dépendance de développement (oracle des tests).
+- Expériences (anatomie du fichier, mémoire, piège c_proj non transposé, écart avec transformers, perte par genre contre le modèle de S2-1, génération, répétition) : CAP-S2-010 ; banc `benchmarks/results/s2_3_gpt2_cpu.csv`.
+- `python/s2/s2_3_memoire.py` (budget mémoire des quatre tailles de GPT-2 sur 6 Gio, CAP-S2-012) et `scripts/mutants_s2_3.py` (5 mutants du chargeur, tous tués, CAP-S2-013).
+- Porte S2-3 (8 exercices) ; bloc S2-3 scellé avec la clé de S2-2 ; sa clé ouvrira S2-4.
+- CREDITS : poids publiés de GPT-2 124M (licence MIT de la fiche du modèle, révision figée) et transformers (Apache-2.0).
+### Corrigé
+- ERR-0018 : génération de la porte S2-3 sans fin (un « bug » indétectable dans la liste, écarts de E5 multiples de 0,01) ; trouvé avant la construction de la porte.
+
 ## [0.13.0] — 2026-12-09
 ### Ajouté
 - S2-2 Décodage : `python/s2/s2_2_decoding.py` (tests d'abord, 21 tests) : température, entropie, top-k (égalités au seuil gardées), top-p (noyau minimal, premier token toujours gardé), `sample_next` reproductible avec un `torch.Generator` (T = 0 : glouton), `generate` avec recadrage et arrêt par ligne sur `eos_id` ; tenseur doré `golden/S2-2` (calculé avec `sorted()` et `math`).

@@ -1,5 +1,5 @@
 $ uv run python python/s2/s2_3_experiences.py --bench 2>&1 | grep -v '^\[transformers\]'
-# date 2026-12-09 19:26 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+# date 2026-12-09 19:47 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
 
 ## 1. Le fichier publié, vu de l'intérieur
   en-tête JSON : 14283 octets | 160 tenseurs | types ['F32']
@@ -11,7 +11,7 @@ $ uv run python python/s2/s2_3_experiences.py --bench 2>&1 | grep -v '^\[transfo
   pas de lm_head dans le fichier : True
 
 ## 2. Chargement
-  124,439,808 paramètres, float32 : 474.7 Mio | chargé en 1.78 s (cpu)
+  124,439,808 paramètres, float32 : 474.7 Mio | chargé en 1.67 s (cpu)
   mémoire du processus : +477 Mio après chargement
   tête liée : lm_head.weight is wte.weight = True
 
@@ -20,7 +20,9 @@ $ uv run python python/s2/s2_3_experiences.py --bench 2>&1 | grep -v '^\[transfo
   c_attn rectangulaire mal orienté -> refusé : h.0.attn.c_attn.weight : forme (768, 2304) dans le fichier, (2304, 768) attendue
 
 ## 4. Comparaison avec transformers (même fichier, code indépendant)
-  1 024 tokens : écart max 4.65e-03 pour |logit| max 339.4 | argmax identiques : 100.0%
+  phrase du test (9 tokens) : écart max 6.87e-05 pour |logit| max 179.8 (relatif 3.8e-07) | argmax identiques : 100.0%
+  validation texte (1 024 tokens) : écart max 4.65e-03 pour |logit| max 339.4 (relatif 1.4e-05) | argmax identiques : 100.0%
+  tenseur doré golden/S2-3 (calcul à la main, float64) contre transformers : écart max 1.4e-06
 
 ## 5. Notre corpus : GPT-2 124M contre le modèle de S2-1 (perte, perplexité)
 modèle S2-1 rechargé : pas 630, 11,453,760 paramètres
@@ -55,10 +57,10 @@ modèle S2-1 rechargé : pas 630, 11,453,760 paramètres
     T=1,0 top-p=0,9    : répétition moyenne 0.002 | suites distinctes 5/5
 
 ## 8. Banc d'essai GPT-2 124M (cpu, float32)
-  forward B = 1, T =  128 :    116.7 ms
-  forward B = 1, T = 1024 :    984.8 ms
-  forward B = 8, T =  128 :    641.8 ms
-  génération gloutonne, 50 tokens, sans cache :   20.3 tokens/s
+  forward B = 1, T =  128 :     82.3 ms
+  forward B = 1, T = 1024 :    921.4 ms
+  forward B = 8, T =  128 :    637.4 ms
+  génération gloutonne, 50 tokens, sans cache :   24.6 tokens/s
   écrit : benchmarks/results/s2_3_gpt2_cpu.csv
 
 # code de retour : 0

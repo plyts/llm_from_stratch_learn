@@ -141,15 +141,44 @@ def main() -> int:
     ref = transformers.GPT2LMHeadModel(transformers.GPT2Config(attn_implementation="eager"))
     ref.transformer.load_state_dict(load_file(str(PATH)), strict=False)
     ref.to(device).eval()
-    x = texte[:1024].view(1, -1).to(device)
-    with torch.no_grad():
-        a, b = model(x), ref(x).logits
-    diff = float((a - b).abs().max())
-    print(
-        f"  1 024 tokens : écart max {diff:.2e} pour |logit| max {float(b.abs().max()):.1f} | "
-        f"argmax identiques : {float((a.argmax(-1) == b.argmax(-1)).float().mean()):.1%}"
-    )
+    phrase = torch.tensor([enc.encode("Hello, I'm a language model, and")], device=device)
+    for nom, x in (
+        (f"phrase du test ({phrase.shape[1]} tokens)", phrase),
+        ("validation texte (1 024 tokens)", texte[:1024].view(1, -1).to(device)),
+    ):
+        with torch.no_grad():
+            a, b = model(x), ref(x).logits
+        diff, top = float((a - b).abs().max()), float(b.abs().max())
+        print(
+            f"  {nom} : écart max {diff:.2e} pour |logit| max {top:.1f} (relatif {diff / top:.1e}) | "
+            f"argmax identiques : {float((a.argmax(-1) == b.argmax(-1)).float().mean()):.1%}"
+        )
     del ref
+    gd = load_file(str(ROOT / "golden" / "S2-3" / "openai_format.safetensors"))
+    V, ctx, C, h, L = (int(v) for v in gd["cfg"])
+    tiny = transformers.GPT2LMHeadModel(
+        transformers.GPT2Config(
+            vocab_size=V,
+            n_positions=ctx,
+            n_embd=C,
+            n_layer=L,
+            n_head=h,
+            resid_pdrop=0.0,
+            embd_pdrop=0.0,
+            attn_pdrop=0.0,
+            bos_token_id=None,
+            eos_token_id=None,
+            attn_implementation="eager",
+        )
+    ).eval()
+    tiny.transformer.load_state_dict(
+        {k[3:]: v for k, v in gd.items() if k.startswith("hf.")}, strict=False
+    )
+    with torch.no_grad():
+        ecart = float((tiny(gd["idx"]).logits - gd["out"]).abs().max())
+    print(
+        f"  tenseur doré golden/S2-3 (calcul à la main, float64) contre transformers : écart max {ecart:.1e}"
+    )
 
     titre("5. Notre corpus : GPT-2 124M contre le modèle de S2-1 (perte, perplexité)")
     s21 = x22.load_model().to(device)

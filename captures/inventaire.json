@@ -252,6 +252,18 @@
   "origine": "IA"
  },
  {
+  "id": "CAP-LOCK-S2-3",
+  "fichiers": [
+   "raw/CAP-LOCK-S2-3.txt",
+   "CAP-LOCK-S2-3.png"
+  ],
+  "date": "2026-12-09 19:42",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "PORTE_MASQUER=1 uv run python scripts/demo_porte_reference.py S2-3",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
   "id": "CAP-S1-001",
   "fichiers": [
    "raw/CAP-S1-001.txt",
@@ -581,9 +593,45 @@
    "raw/CAP-S2-010.txt",
    "CAP-S2-010.png"
   ],
-  "date": "2026-12-09 19:26",
+  "date": "2026-12-09 19:47",
   "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
   "commande": "uv run python python/s2/s2_3_experiences.py --bench 2>&1 | grep -v '^\\[transformers\\]'",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
+  "id": "CAP-S2-011",
+  "fichiers": [
+   "raw/CAP-S2-011.txt",
+   "CAP-S2-011.png"
+  ],
+  "date": "2026-12-09 19:28",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "uv run pytest tests/test_s2_3_weights.py -q 2>&1 | tail -3",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
+  "id": "CAP-S2-012",
+  "fichiers": [
+   "raw/CAP-S2-012.txt",
+   "CAP-S2-012.png"
+  ],
+  "date": "2026-12-09 19:48",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "uv run python python/s2/s2_3_memoire.py",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
+  "id": "CAP-S2-013",
+  "fichiers": [
+   "raw/CAP-S2-013.txt",
+   "CAP-S2-013.png"
+  ],
+  "date": "2026-12-09 19:51",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "uv run python scripts/mutants_s2_3.py",
   "statut": "EXÉCUTÉ ET VÉRIFIÉ",
   "origine": "IA"
  },

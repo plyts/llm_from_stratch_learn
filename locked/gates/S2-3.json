@@ -1,0 +1,357 @@
+{
+ "format": 1,
+ "porte": "S2-3",
+ "titre": "S2-3 Poids OpenAI : charger GPT-2 124M",
+ "bloc_suivant": "S2-4",
+ "genere_le": "2026-12-09",
+ "exercices": [
+  {
+   "id": "E1",
+   "type": "calcul",
+   "etape": "Le fichier publié",
+   "titre": "Paramètres, tenseurs et octets du fichier",
+   "enonce": "Un GPT-2 publié au même format que le fichier 124M : V tokens, contexte ctx, dimension C, L blocs, tête liée (pas de lm_head), un masque attn.bias float32 (1, 1, ctx, ctx) par bloc, tout en float32, en-tête JSON de n_header octets. Donne le nombre de paramètres, le nombre de tenseurs du fichier et sa taille en octets. `E1 = [parametres, tenseurs, octets]`.",
+   "donnees": {
+    "V": 31074,
+    "ctx": 512,
+    "C": 256,
+    "L": 7,
+    "n_header": 17704
+   },
+   "indices": [
+    "Par bloc : 12·C² + 13·C paramètres (S1-5) ; plus wte, wpe et ln_f.",
+    "Par bloc : 12 tenseurs de paramètres + 1 masque.",
+    "Octets = 8 + n_header + 4 × (paramètres + nombres des masques)."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "AuiGXiBQZ3BMLal5Y2GB0w==",
+    "nonce": "d+e1hEVKK2eOy26O",
+    "aad": "S2-3/E1",
+    "ct": "dHqdKCp3AENozKMmLIVDji+LBsOv8XMXr30nvyDZgtlsNbaoHUvEQzplhwKkauSSNf0TexFBICoZlYrQbc3gPRfFCyalUg=="
+   }
+  },
+  {
+   "id": "E2",
+   "type": "calcul",
+   "etape": "Conv1D contre nn.Linear",
+   "titre": "La même matrice, deux conventions",
+   "enonce": "W est rangé comme dans le fichier publié (Conv1D, forme (entrée, sortie)). Calcule y = x @ W + b (ce que voulait OpenAI), puis ce que donnerait nn.Linear avec la même matrice non transposée : x @ W.T + b. `E2 = [[y0, y1, y2], [z0, z1, z2]]`.",
+   "donnees": {
+    "x": [
+     -2,
+     3,
+     3
+    ],
+    "W": [
+     [
+      2,
+      2,
+      -2
+     ],
+     [
+      -1,
+      -2,
+      -2
+     ],
+     [
+      -2,
+      1,
+      -1
+     ]
+    ],
+    "b": [
+     -2,
+     -2,
+     2
+    ]
+   },
+   "indices": [
+    "y_j = Σ_i x_i · W[i][j] + b_j : on parcourt une COLONNE de W.",
+    "Avec W.T, on parcourt une LIGNE de W : z_j = Σ_i x_i · W[j][i] + b_j.",
+    "Les deux ont la même forme : seule la valeur trahit l'erreur."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "2fabJPukIbtwG5eficq79A==",
+    "nonce": "Gslrnk5ddj6D+e2O",
+    "aad": "S2-3/E2",
+    "ct": "h+elXdYq6Xv7m9WiLeKtJPwEfjNOOW5UHu2o2UrKsi5MJjrwUe/kU5Q+MCd3gNETTwrzYAA/XbGnNSg8fZVK860x0NfLRxc="
+   }
+  },
+  {
+   "id": "E3",
+   "type": "code",
+   "etape": "Convertir les noms et les formes",
+   "titre": "convert_hf",
+   "enonce": "Dans `exercises/S2-3/porte_s2_3.py`, écris `convert_hf(sd)` : un dict au format du fichier publié -> un dict pour notre GPTModel. Retire un préfixe « transformer. », ignore les masques h.i.attn.bias (et h.i.attn.masked_bias) et un lm_head.weight éventuel, transpose les quatre poids Conv1D de chaque bloc, et pose lm_head.weight = wte.weight. La porte charge ton dict (strict) dans un mini-GPT caché (V = 11, ctx = 6, C = 8, 2 blocs) et compare les logits de la dernière position.",
+   "donnees": {
+    "seed": 800181,
+    "prefix": "",
+    "lm_head": false,
+    "idx": [
+     [
+      5,
+      8,
+      4,
+      5,
+      8,
+      2
+     ],
+     [
+      2,
+      1,
+      8,
+      7,
+      9,
+      4
+     ]
+    ]
+   },
+   "indices": [
+    "h.0.attn.c_attn.bias est un paramètre : ne l'enlève pas avec les masques.",
+    "Les quatre poids à transposer finissent par attn.c_attn.weight, attn.c_proj.weight, mlp.c_fc.weight, mlp.c_proj.weight.",
+    "attn.c_proj.weight est carré : l'oublier ne lève aucune erreur."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "7XrUwNdlob8ijw8t4mLC9A==",
+    "nonce": "iqk8A8FGix9P2G0n",
+    "aad": "S2-3/E3",
+    "ct": "fxXpC5MFSvLdgn3QMu+atBG/Q0FhWDAqg1ZIWg2eWvAb4gxquSCdsqV0pHq4L6DYdr+Hx1VIASHuWQ6bGygLztRYiv+Lj/6aWM6/C8i6Ji8="
+   }
+  },
+  {
+   "id": "E4",
+   "type": "bug",
+   "etape": "Charger tout ou rien",
+   "titre": "load_checked bogue",
+   "enonce": "Cette fonction copie un dict déjà converti dans le modèle ; elle contient exactement un bug. Copie-la dans `exercises/S2-3/porte_s2_3.py` (même nom ; `import torch`) et corrige-la. La porte la teste sur cinq scénarios : bon chargement, clé manquante, clé en trop, forme fausse, source modifiée après coup.\n\n```python\ndef load_checked(model, ours):\n    target = model.state_dict()\n    missing = sorted(set(target) - set(ours))\n    extra = sorted(set(ours) - set(target))\n    if missing or extra:\n        raise KeyError(f\"clés manquantes {missing}, clés en trop {extra}\")\n    params = dict(model.named_parameters(remove_duplicate=False))\n    with torch.no_grad():\n        for k, t in ours.items():\n            if tuple(t.shape) != tuple(target[k].shape):\n                raise ValueError(f\"{k} : forme {tuple(t.shape)}, {tuple(target[k].shape)} attendue\")\n            params[k].copy_(t)\n    return model\n```",
+   "donnees": {
+    "code_bogue": "def load_checked(model, ours):\n    target = model.state_dict()\n    missing = sorted(set(target) - set(ours))\n    extra = sorted(set(ours) - set(target))\n    if missing or extra:\n        raise KeyError(f\"clés manquantes {missing}, clés en trop {extra}\")\n    params = dict(model.named_parameters(remove_duplicate=False))\n    with torch.no_grad():\n        for k, t in ours.items():\n            if tuple(t.shape) != tuple(target[k].shape):\n                raise ValueError(f\"{k} : forme {tuple(t.shape)}, {tuple(target[k].shape)} attendue\")\n            params[k].copy_(t)\n    return model\n",
+    "seed": 310209,
+    "idx": [
+     [
+      5,
+      10,
+      6,
+      5,
+      7,
+      9
+     ],
+     [
+      6,
+      8,
+      1,
+      8,
+      5,
+      2
+     ]
+    ],
+    "missing": "h.0.attn.c_proj.bias",
+    "bad_shape": "ln_f.weight"
+   },
+   "indices": [
+    "Tout vérifier (clés manquantes ET en trop, formes) avant la première copie.",
+    "copy_ copie les nombres ; .data = t partagerait la mémoire de la source.",
+    "lm_head.weight et wte.weight sont le même paramètre : named_parameters() le cache par défaut."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "REcj6E5k2TmlUf5leeItzQ==",
+    "nonce": "vHWKcIt0wKQ5otxp",
+    "aad": "S2-3/E4",
+    "ct": "mIf/wXoB/X74L89zwkQ4cYMUUpAMIlqygez4VRAly8ERZiMEkBiNTKmXOnEbk5eAiIPGM+JCqZ9QLH1n9QuUxDIDcQ=="
+   }
+  },
+  {
+   "id": "E5",
+   "type": "calcul",
+   "etape": "Vérifier contre une référence",
+   "titre": "Écart avec une référence indépendante",
+   "enonce": "Logits de notre modèle (ours) et d'une référence (ref), 4 positions × 5 tokens. Donne floor(1000 × écart absolu max), le nombre de positions où les deux argmax coïncident, et si l'écart relatif (écart max / |ref| max) est ≤ tol. `E5 = [ecart_milli, argmax_egaux, true|false]`.",
+   "donnees": {
+    "ours": [
+     [
+      3.3861,
+      -1.6156,
+      4.3,
+      2.3296,
+      0.8772
+     ],
+     [
+      -1.22,
+      1.5929,
+      1.5027,
+      -5.37,
+      -4.47
+     ],
+     [
+      5.8643,
+      -4.3709,
+      0.2732,
+      -1.5256,
+      0.0914
+     ],
+     [
+      -2.3384,
+      -5.773,
+      4.14,
+      -5.1976,
+      -5.26
+     ]
+    ],
+    "ref": [
+     [
+      3.36,
+      -1.63,
+      4.3,
+      2.34,
+      0.85
+     ],
+     [
+      -1.22,
+      1.58,
+      1.5,
+      -5.37,
+      -4.47
+     ],
+     [
+      5.86,
+      -4.36,
+      0.3,
+      -1.53,
+      0.12
+     ],
+     [
+      -2.35,
+      -5.79,
+      4.14,
+      -5.19,
+      -5.26
+     ]
+    ],
+    "tol": 0.02
+   },
+   "indices": [
+    "Écart absolu max : le plus grand |ours − ref| sur les 20 valeurs.",
+    "Divise par le plus grand |ref|, pas par la valeur à la même place.",
+    "Un écart minuscule ne garantit pas le même argmax si deux logits sont proches."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "zu3DFMC4UvpdQjqCL986bQ==",
+    "nonce": "fwPhCsKitz5Q3mSB",
+    "aad": "S2-3/E5",
+    "ct": "6SXXaK7x49moP9VZDozeRchW0YU/OGukNYBdRnB8AXIByklzX4umvVBtkr5iKdlrv2LvSJ1dX4U+mZ/hYsZwN7x9DY7GwyNxDTgNo9cucmKwVsFDfeye4ssU0w=="
+   }
+  },
+  {
+   "id": "E6",
+   "type": "calcul",
+   "etape": "Comparer sur notre corpus",
+   "titre": "Perte et perplexité de deux modèles",
+   "enonce": "Deux modèles, A et B, donnent ces probabilités au bon token sur les mêmes 6 positions. Calcule pour chacun la perte (moyenne de −ln p) et la perplexité (exp de la perte), en floor(1000·x). `E6 = [perteA, pplA, perteB, pplB]`.",
+   "donnees": {
+    "A": [
+     0.29,
+     0.15,
+     0.1,
+     0.17,
+     0.13,
+     0.46
+    ],
+    "B": [
+     0.59,
+     0.22,
+     0.06,
+     0.23,
+     0.31,
+     0.82
+    ]
+   },
+   "indices": [
+    "Perte = −(ln p1 + … + ln p6) / 6, logarithme népérien.",
+    "Perplexité = exp(perte) : un nombre « moyen » de choix équiprobables.",
+    "Plus la perte est basse, meilleur est le modèle sur ces tokens."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "nZhwTJy4GIocCxVtGD/jqg==",
+    "nonce": "4Cw+B09GzxbKMD+I",
+    "aad": "S2-3/E6",
+    "ct": "Fo9UQylc+nE7Mi3M/DR/ejO39G5FsT4dUSbGhlHxFjQRmUv8ifUd95yf6Z1QhehHQjIrIgBm2CRxpjzMMSYy9gxSxyX7+hvZfA=="
+   }
+  },
+  {
+   "id": "E7",
+   "type": "expliquer",
+   "etape": "Mémoire et vitesse sur ta machine",
+   "titre": "Explication notée",
+   "enonce": "Explique au tuteur (10 à 20 lignes) : ce que contient le fichier publié (CAP-S2-010), pourquoi il faut transposer, pourquoi le piège de c_proj est silencieux et ce qu'il coûte (perte 4,834 -> 8,586), comment on sait que notre chargement est juste, pourquoi GPT-2 fait moins bien que le modèle de S2-1 sur notre texte à T = 128 mais mieux à T = 1 024, et ce que GPT-2 124M demande en mémoire sur ta carte de 6 Go. Grille /20 : exactitude 8, pourquoi 6, limites 4, clarté 2. Note ≥ 16 -> jeton `E7 = \"...\"`.",
+   "donnees": {
+    "sel_tuteur": "ffcc77e07ded0121",
+    "note_min": 16
+   },
+   "indices": [
+    "CAP-S2-010 : 148 tenseurs de paramètres, 12 masques, 48 poids Conv1D dont 12 carrés.",
+    "Deux oracles indépendants : le tenseur doré calculé à la main et transformers.",
+    "S2-1 a appris NOTRE corpus ; GPT-2 a vu bien plus de texte, surtout anglais, et profite d'un long contexte."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "617quRTDgkDhxhIHNJOe6A==",
+    "nonce": "m//6M6/HAmq4+1Aq",
+    "aad": "S2-3/E7",
+    "ct": "YmSwv+oxEh01iTXlbsWWGAQDPwrs+BRU59qG18grliUZ6+Iqcl9NZIGHaM6FHCg4qTZE6XV0Nbh9meV0cdN7tAV5fzBIFob3MypdTZjD4jUy0A20ffI="
+   }
+  },
+  {
+   "id": "E8",
+   "type": "anki",
+   "etape": "Révision J+1",
+   "titre": "Cartes Anki J+1",
+   "enonce": "Au moins un jour après le début de S2-3, sans notes : `E8 = [r1, r2, r3, r4]`.",
+   "donnees": {
+    "cartes": [
+     "Le fichier publié contient-il lm_head.weight ? (oui/non)",
+     "Paramètres de GPT-2 124M (tête liée) ?",
+     "Forme de h.0.attn.c_attn.weight dans le fichier ? (écris 768x2304)",
+     "Combien de ces tenseurs sont des masques attn.bias ?"
+    ],
+    "idx": [
+     4,
+     7,
+     2,
+     1
+    ]
+   },
+   "indices": [
+    "Révise companions/anki/S2-3.csv.",
+    "La réponse attendue est le début du dos de la carte, avant le tiret long.",
+    "Les nombres sans guillemets ni espaces, les mots entre guillemets."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "paEc2QW2s+zJj4EIQqPiqg==",
+    "nonce": "/egtms3TKt9zDW+F",
+    "aad": "S2-3/E8",
+    "ct": "O8jcNCJhv0xov8fA90hl5fIh48zl0IWzlqiJ7lcS/oVrlOJDeuHCyeJ1ygDpuOLDKQfL6MeS4IwfkvntWkXvjA=="
+   }
+  }
+ ],
+ "cle": {
+  "kdf": "pbkdf2-sha256",
+  "iter": 200000,
+  "salt": "S6d78avttGrmzweif1I3DQ==",
+  "hash": "V6jtgHoIaO4L9dVPXwLl32WOPmY4g9ldhrj7nJ6uZpw="
+ }
+}

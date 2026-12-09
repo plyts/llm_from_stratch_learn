@@ -55,6 +55,7 @@ REGISTRY: dict[str, str] = {
     "S1-EXAM": "s1exam",
     "S2-1": "s2_1",
     "S2-2": "s2_2",
+    "S2-3": "s2_3",
 }
 NEXT_BLOCK: dict[str, str] = {
     "I-1": "I-2",
@@ -70,6 +71,7 @@ NEXT_BLOCK: dict[str, str] = {
     "S1-EXAM": "S2-1",
     "S2-1": "S2-2",
     "S2-2": "S2-3",
+    "S2-3": "S2-4",
 }
 
 MASK = "■■■"

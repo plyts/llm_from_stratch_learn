@@ -261,7 +261,7 @@ def test_from_pretrained_egal_a_transformers(deux_modeles):
     ids = torch.tensor([tiktoken.get_encoding("gpt2").encode("Hello, I'm a language model, and")])
     with torch.no_grad():
         a, b = ours(ids), ref(ids).logits
-    assert (a - b).abs().max() <= 1e-5 * b.abs().max()  # mesuré : 3,5e-7 (marge × 28)
+    assert (a - b).abs().max() <= 1e-5 * b.abs().max()  # mesuré : 3,8e-7 (CAP-S2-010), marge × 26
     assert torch.equal(a.argmax(-1), b.argmax(-1))
 
 
