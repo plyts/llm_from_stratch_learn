@@ -193,3 +193,23 @@ Compte rendu QA : 194 tests pytest PASS, 12 tests UI PASS, ruff propre, ci-verif
 Compte rendu de l'auditeur : le titre de l'expérience 1 annonçait T = 5 pour une phrase de 6 tokens ;
 corrigé avant capture. Le guide signale que les poids de l'expérience 1 viennent de matrices non
 entraînées et n'ont pas de sens linguistique.
+
+## Livraison 8 — S1-5 Bloc Transformer (2026-12-09)
+
+| Exigence | Statut de preuve | Preuve / écart |
+|---|---|---|
+| Tests d'abord, état rouge capturé | EXÉCUTÉ ET VÉRIFIÉ | commit b40ec7e ; CAP-S1-013 |
+| LayerNorm, GELU, MLP, bloc pré-normalisé | EXÉCUTÉ ET VÉRIFIÉ | 13 tests (CAP-S1-015) : = nn.LayerNorm (1e-5), = F.gelu tanh (1e-6), composition pré-norm, identité si sorties nulles, causalité, tenseur doré float64 |
+| Expériences | EXÉCUTÉ ET VÉRIFIÉ | CAP-S1-014 : 7 087 872 paramètres par bloc (= module réel) ; sans résidus, gradient d'entrée 17 à 41 fois plus petit ; pré-norm et post-norm égaux à l'initialisation |
+| Banc d'essai en CSV | EXÉCUTÉ ET VÉRIFIÉ | 12 072 à 8 534 tokens/s de T = 128 à 1024 (CPU de l'IA, B = 1, forward) |
+| Porte S1-5, bloc scellé par la clé S1-4 | EXÉCUTÉ ET VÉRIFIÉ | ci-verify : S1-4 bloc_suivant=OK ; CAP-LOCK-S1-5 ; 30 générations : références déterministes, pire durée 0,05 s |
+| Guide HTML | EXÉCUTÉ ET VÉRIFIÉ | 12 tests UI PASS (10 pages) ; CAP-UI-S1-5-* dans le bloc |
+| Page blanche, explication, Anki, récitation | PROPOSÉ | à réaliser par l'élève (Phase B) ; squelette : 13 tests rouges (NotImplementedError), aucun échec d'import |
+
+Compte rendu QA : 209 tests pytest PASS, 12 tests UI PASS, ruff propre, ci-verify OK.
+
+Compte rendu de l'auditeur : la première version de l'expérience 4 (perte `out²`) produisait un gradient
+post-norm d'environ 1e-8, artefact de la perte et non propriété du bloc ; corrigée avant capture. Le guide
+dit explicitement que l'avantage de la pré-normalisation en entraînement profond n'est pas mesuré ici.
+La phrase sur la lenteur du bloc par rapport à l'attention seule est marquée comme explication non
+mesurée séparément.

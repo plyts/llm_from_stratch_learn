@@ -1,0 +1,42 @@
+$ PORTE_MASQUER=1 uv run python scripts/demo_porte_reference.py S1-5
+# date 2026-12-09 12:13 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.10GHz, 4 vCPU, 15.7 Gio RAM)
+### 1. Porte S1-5 fermée : élève sans réponse
+SKIP  E1 LayerNorm à la main (pas de réponse ou exception)
+SKIP  E2 layer_norm (pas de réponse ou exception)
+SKIP  E3 GELU (tanh) (pas de réponse ou exception)
+SKIP  E4 Paramètres d'un bloc (pas de réponse ou exception)
+SKIP  E5 BlocBogue (pas de réponse ou exception)
+SKIP  E6 Étapes d'un bloc (pas de réponse ou exception)
+SKIP  E7 Explication notée (pas de réponse ou exception)
+SKIP  E8 Cartes Anki J+1 (pas de réponse ou exception)
+
+Fragments gagnés : 0/8 (présentés dans le désordre)
+
+### 2. Porte S1-5 avec les solutions de référence (fragments masqués)
+PASS  E1 LayerNorm à la main
+PASS  E2 layer_norm
+PASS  E3 GELU (tanh)
+PASS  E4 Paramètres d'un bloc
+PASS  E5 BlocBogue
+PASS  E6 Étapes d'un bloc
+PASS  E7 Explication notée
+PASS  E8 Cartes Anki J+1
+
+Fragments gagnés : 8/8 (présentés dans le désordre)
+  [Normaliser une ligne] ■■■
+  [Révision J+1] ■■■
+  [LayerNorm à la main] ■■■
+  [GELU et MLP] ■■■
+  [Pourquoi résidus et normalisation] ■■■
+  [Déboguer un bloc] ■■■
+  [Compter les paramètres du bloc] ■■■
+  [Le bloc pré-normalisé] ■■■
+
+Tous les exercices sont réussis. Remets les fragments dans l'ordre logique du module,
+joins-les par des tirets, puis : python porte.py open S1-6 <clé>
+
+### 3. Mauvaise clé pour le bloc suivant
+Le bloc S1-6 n'est pas encore scellé dans le dépôt (pas encore produit).
+Clé : INCORRECTE
+
+# code de retour : 0

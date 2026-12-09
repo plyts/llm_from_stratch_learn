@@ -72,8 +72,8 @@ window.PARCOURS = [
     "id": "S1-5",
     "titre": "Bloc Transformer",
     "ouvert_par": "S1-4",
-    "produit": false,
-    "fichier": null
+    "produit": true,
+    "fichier": "S1-5.html"
    },
    {
     "id": "S1-6",

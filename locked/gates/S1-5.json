@@ -1,0 +1,259 @@
+{
+ "format": 1,
+ "porte": "S1-5",
+ "titre": "S1-5 Bloc Transformer : LayerNorm, GELU, MLP, résidus",
+ "bloc_suivant": "S1-6",
+ "genere_le": "2026-12-09",
+ "exercices": [
+  {
+   "id": "E1",
+   "type": "calcul",
+   "etape": "Normaliser une ligne",
+   "titre": "LayerNorm à la main",
+   "enonce": "LayerNorm (gamma = 1, beta = 0, eps = 1e-5) du vecteur x. Donne floor(1000·y) pour chaque composante. `E1 = [y1, y2, y3, y4]`.",
+   "donnees": {
+    "x": [
+     -1,
+     3,
+     -5,
+     -8
+    ]
+   },
+   "indices": [
+    "Moyenne, puis variance BIAISÉE (division par 4).",
+    "y = (x - moyenne) / sqrt(variance + eps).",
+    "floor(-1234,5) = -1235."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "fuv5ICUko+iVNWeUe7vxKg==",
+    "nonce": "5UqEzP8mf8mG443u",
+    "aad": "S1-5/E1",
+    "ct": "kIbBNRTZkkk5stpEW7pn/rFsQ7AoPKa7NWSwOvEfsAVEWsTnZHrIjV/d0cNDJNMVggehy6cjTyng+8Uknm3OP6OwCGs="
+   }
+  },
+  {
+   "id": "E2",
+   "type": "code",
+   "etape": "LayerNorm à la main",
+   "titre": "layer_norm",
+   "enonce": "Dans `exercises/S1-5/porte_s1_5.py`, écris `layer_norm(x, gamma, beta, eps)` (tenseurs 1D ou plus, normalisation sur la dernière dimension) sans `torch.nn`. La porte compare floor(1000·y) sur les données ci-dessous (float64).",
+   "donnees": {
+    "x": [
+     -1.7502,
+     -2.6315,
+     2.0478,
+     -2.0662,
+     1.921,
+     -2.741
+    ],
+    "gamma": [
+     1.4574,
+     0.5838,
+     1.371,
+     0.9273,
+     1.0627,
+     0.7898
+    ],
+    "beta": [
+     0.4016,
+     -0.1963,
+     -0.2187,
+     0.4015,
+     -0.1235,
+     -0.3758
+    ]
+   },
+   "indices": [
+    "mean(dim=-1, keepdim=True) garde la dimension pour la diffusion.",
+    "var(..., unbiased=False) : variance biaisée.",
+    "gamma multiplie, beta s'ajoute, après la normalisation."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "3tUCK73O9/ml77w8oMduNw==",
+    "nonce": "zn56v7JM6GcDuq3s",
+    "aad": "S1-5/E2",
+    "ct": "LZ/+WI22hrDlM8aKkyxc68bJeoKYvEUwbHSpXnsHXpn7PV7FRGrWMQ/yMxFBcq8lxaqXM0LGIV9SMzhR1IHzhuGCFOyO2Qxrae4="
+   }
+  },
+  {
+   "id": "E3",
+   "type": "calcul",
+   "etape": "GELU et MLP",
+   "titre": "GELU (tanh)",
+   "enonce": "GELU, approximation tanh de GPT-2, pour chaque valeur. Donne floor(1000·y). `E3 = [g1, g2, g3, g4]`.",
+   "donnees": {
+    "x": [
+     1.25,
+     1.606,
+     -1.598,
+     -1.079
+    ]
+   },
+   "indices": [
+    "GELU(x) = 0,5 x (1 + tanh(sqrt(2/π) (x + 0,044715 x³))).",
+    "Pour x très négatif, GELU(x) est proche de 0 mais négatif.",
+    "Vérifie avec torch.nn.functional.gelu(x, approximate='tanh')."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "uVping06miHVtODU5utD/w==",
+    "nonce": "ijKC1/SmEJRt1Z9X",
+    "aad": "S1-5/E3",
+    "ct": "HXN3lcW4gfRNXbMSxQx/E9A9uIFdO2ERzk8mX+iN+4vV63cc5wX3IdaQYXyLSV7jhJK9Tul8ZzIUDys="
+   }
+  },
+  {
+   "id": "E4",
+   "type": "calcul",
+   "etape": "Compter les paramètres du bloc",
+   "titre": "Paramètres d'un bloc",
+   "enonce": "Pour chaque C, paramètres d'un bloc de GPT-2 (biais compris). `E4 = [p1, p2, p3]`.",
+   "donnees": {
+    "C": [
+     1600,
+     512,
+     128
+    ]
+   },
+   "indices": [
+    "Attention : 4C² + 4C (S1-4).",
+    "MLP : C × 4C + 4C, puis 4C × C + C.",
+    "Deux LayerNorm de 2C chacune."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "H8GDPWPJcDSkIFOa7klcfQ==",
+    "nonce": "HXN2iiI++g7aI8oE",
+    "aad": "S1-5/E4",
+    "ct": "VVZGRS4Udrz110659dmS7pElCaNui4cMYe0v2JJnZc+hr0J4aI4JK4jasNX83NmVHaUm/DAXzapK06zcFLkF9HjzJclYwsxWkF4EWXE+ShoKAuo="
+   }
+  },
+  {
+   "id": "E5",
+   "type": "bug",
+   "etape": "Déboguer un bloc",
+   "titre": "BlocBogue",
+   "enonce": "Ce bloc contient exactement un bug. Copie-le dans `exercises/S1-5/porte_s1_5.py` (même nom ; importe `CausalSelfAttention` depuis `s1.s1_4_attention`) et corrige-le. La porte charge ses propres poids et compare floor(1000·x) des sorties.\n\n```python\nclass BlocBogue(torch.nn.Module):\n    def __init__(self, C, h, ctx):\n        super().__init__()\n        self.ln_1 = torch.nn.LayerNorm(C)\n        self.attn = CausalSelfAttention(C, h, ctx)\n        self.ln_2 = torch.nn.LayerNorm(C)\n        self.mlp = torch.nn.ModuleDict(\n            {\"c_fc\": torch.nn.Linear(C, 4 * C), \"c_proj\": torch.nn.Linear(4 * C, C)}\n        )\n\n    def forward(self, x):\n        x = x + self.attn(self.ln_1(x))\n        h = torch.nn.functional.gelu(self.mlp[\"c_fc\"](self.ln_1(x)), approximate=\"tanh\")\n        x = x + self.mlp[\"c_proj\"](h)\n        return x\n```",
+   "donnees": {
+    "code_bogue": "class BlocBogue(torch.nn.Module):\n    def __init__(self, C, h, ctx):\n        super().__init__()\n        self.ln_1 = torch.nn.LayerNorm(C)\n        self.attn = CausalSelfAttention(C, h, ctx)\n        self.ln_2 = torch.nn.LayerNorm(C)\n        self.mlp = torch.nn.ModuleDict(\n            {\"c_fc\": torch.nn.Linear(C, 4 * C), \"c_proj\": torch.nn.Linear(4 * C, C)}\n        )\n\n    def forward(self, x):\n        x = x + self.attn(self.ln_1(x))\n        h = torch.nn.functional.gelu(self.mlp[\"c_fc\"](self.ln_1(x)), approximate=\"tanh\")\n        x = x + self.mlp[\"c_proj\"](h)\n        return x\n",
+    "seed": 477534,
+    "C": 6,
+    "h": 2,
+    "ctx": 6
+   },
+   "indices": [
+    "Compare chaque ligne de forward au motif x = x + f(ln(x)).",
+    "Chaque sous-couche a SA LayerNorm.",
+    "Le MLP de GPT-2 a une non-linéarité entre c_fc et c_proj."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "35wuqlUZ/8rwUotKvOPVKg==",
+    "nonce": "KqS06NcDTp6kT83m",
+    "aad": "S1-5/E5",
+    "ct": "/31kqSV/pVentQxvxKU7yd8b+gQGm8IMQ/w4L9B4YOi7m0/uCMz3l+xwLKszU2m37w0jIboTiHli+J55H2ZcIkmr7E2H"
+   }
+  },
+  {
+   "id": "E6",
+   "type": "ordre",
+   "etape": "Le bloc pré-normalisé",
+   "titre": "Étapes d'un bloc",
+   "enonce": "Remets dans l'ordre les étapes du forward d'un bloc de GPT-2. `E6 = \"<lettres>\"`.",
+   "donnees": {
+    "etapes": {
+     "A": "Appliquer le MLP : c_fc, GELU, c_proj",
+     "B": "Ajouter la sortie du MLP au flux résiduel",
+     "C": "Normaliser x avec ln_1",
+     "D": "Normaliser le résultat avec ln_2",
+     "E": "Appliquer l'attention causale multi-têtes",
+     "F": "Ajouter la sortie de l'attention au flux résiduel"
+    }
+   },
+   "indices": [
+    "D'abord communiquer (attention), ensuite calculer (MLP).",
+    "Chaque sous-couche reçoit une entrée normalisée.",
+    "Le résultat de chaque sous-couche s'ajoute à x."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "C7dg2WRxYHNRGe+BrcAV/g==",
+    "nonce": "14FVNrFQmQMx6fZb",
+    "aad": "S1-5/E6",
+    "ct": "+kvQUY1jZMSn7QJMXUPg9BHae0cqo7WWgVPA+JuSWGY/CUfB+IzqCFXs06s/EyRoFVrH28TwjsVkAyNMWpZh7aSQ9f7w1KiprTAHRZ/O"
+   }
+  },
+  {
+   "id": "E7",
+   "type": "expliquer",
+   "etape": "Pourquoi résidus et normalisation",
+   "titre": "Explication notée",
+   "enonce": "Explique au tuteur (10 à 20 lignes) : le rôle de la LayerNorm ; pourquoi GELU et une couche cachée 4C ; ce que montre l'expérience 4 sur les résidus (et ce qu'elle ne montre pas sur pré-norm contre post-norm) ; où sont les paramètres du bloc. Grille /20 : exactitude 8, pourquoi 6, limites 4, clarté 2. Note ≥ 16 -> jeton `E7 = \"...\"`.",
+   "donnees": {
+    "sel_tuteur": "54c9ad0838ef9011",
+    "note_min": 16
+   },
+   "indices": [
+    "Sans résidus, l'écart-type de sortie tombait vers 0,02 et le gradient à l'entrée était 17 à 41 fois plus petit.",
+    "À l'initialisation, pré-norm et post-norm donnaient le même gradient : la différence n'est pas là.",
+    "Le MLP porte 66,6 % des paramètres du bloc."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "xS5xRAvn2rrZKGEQapestQ==",
+    "nonce": "KjzODor2tQXUhJyh",
+    "aad": "S1-5/E7",
+    "ct": "XfiQPVpZ2mQ82aWW61Ma56aOAJimOe8YUYpH1LC/LDavuA+zELOuBOTPSTpharV8A5qlO2EyddaJnu1fbyqwKzePz8TRr7b2Vfp7JRMxRjpA43kz+KA="
+   }
+  },
+  {
+   "id": "E8",
+   "type": "anki",
+   "etape": "Révision J+1",
+   "titre": "Cartes Anki J+1",
+   "enonce": "Au moins un jour après le début de S1-5, sans notes : `E8 = [r1, r2, r3, r4]`.",
+   "donnees": {
+    "cartes": [
+     "Part des paramètres du bloc dans le MLP, en % arrondi à l'entier ?",
+     "Taille de la couche cachée du MLP de GPT-2, en multiple de C ?",
+     "LayerNorm : variance « biaisée » ou « non biaisée » ?",
+     "Paramètres d'une LayerNorm sur C = 768 ?"
+    ],
+    "idx": [
+     7,
+     1,
+     4,
+     2
+    ]
+   },
+   "indices": [
+    "Révise companions/anki/S1-5.csv.",
+    "La réponse attendue est le début du dos de la carte, avant le tiret long.",
+    "Les nombres sans guillemets ni espaces, les mots entre guillemets."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "vsJ5Q+yZNEXcPBIRYpTiSw==",
+    "nonce": "dPtS14GXREDUPTqv",
+    "aad": "S1-5/E8",
+    "ct": "mvY57t8HlqNEUbzb3axJR+HmEdZGCiBaa3wdsd0hlLahqae3bZM0CzzucFLRFXOC45mZRbxyiEzOjrXfSVoCpw=="
+   }
+  }
+ ],
+ "cle": {
+  "kdf": "pbkdf2-sha256",
+  "iter": 200000,
+  "salt": "ivkJSe1d2LIp08SRVsZzJQ==",
+  "hash": "nb1m519V7ajzlu6flQQZ/zCA/QFR6WO8sUcqg4QlkQM="
+ }
+}

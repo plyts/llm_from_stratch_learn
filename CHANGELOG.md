@@ -1,5 +1,13 @@
 # Journal des modifications
 
+## [0.9.0] — 2026-12-09
+### Ajouté
+- S1-5 Bloc Transformer : `python/s1/s1_5_block.py` (tests d'abord, 13 tests) : LayerNorm et GELU tanh écrites à la main (= PyTorch), MLP C → 4C → C, bloc pré-normalisé aux noms de GPT-2 (12C² + 13C paramètres) ; tenseur doré `golden/S1-5` (float64, formules à la main).
+- Expériences (résidus, pré-norm et post-norm empilés jusqu'à 48 blocs) et banc d'essai (`benchmarks/results/s1_5_block.csv`).
+- Porte S1-5 (8 exercices) ; bloc S1-5 scellé avec la clé de S1-4 : guide, squelette, Anki (15 cartes), pack NotebookLM.
+### Corrigé
+- Expérience 4 : la perte `out²` rendait le gradient post-norm quasi nul par construction ; remplacée par une projection fixe avant toute capture.
+
 ## [0.8.0] — 2026-12-09
 ### Ajouté
 - S1-4 Attention : `python/s1/s1_4_attention.py` (tests d'abord, 13 tests) : attention écrite à la main (= `F.scaled_dot_product_attention`), masque causal, `CausalSelfAttention` multi-têtes aux noms de GPT-2 ; tenseur doré `golden/S1-4` (float64, boucles).
