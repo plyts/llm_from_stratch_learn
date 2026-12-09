@@ -165,6 +165,7 @@ PAGE_BLANCHE = {
     "S1-4": (["tests/test_s1_4_attention.py"], "exercises/S1-4/s1_4_attention.py"),
     "S1-5": (["tests/test_s1_5_block.py"], "exercises/S1-5/s1_5_block.py"),
     "S1-6": (["tests/test_s1_6_gpt.py"], "exercises/S1-6/s1_6_gpt.py"),
+    "S2-1": (["tests/test_s2_1_pretrain.py"], "exercises/S2-1/s2_1_pretrain.py"),
 }
 
 

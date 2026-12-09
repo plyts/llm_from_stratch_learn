@@ -1,0 +1,5 @@
+date,machine,implementation,N,V,ms_avant_arriere
+2026-12-09 13:08,"IA cloud Linux CPU 4 vCPU, Python 3.12.13",main,1024,50257,223.2
+2026-12-09 13:08,"IA cloud Linux CPU 4 vCPU, Python 3.12.13",pytorch,1024,50257,146.9
+2026-12-09 13:08,"IA cloud Linux CPU 4 vCPU, Python 3.12.13",main,4096,50257,823.3
+2026-12-09 13:08,"IA cloud Linux CPU 4 vCPU, Python 3.12.13",pytorch,4096,50257,669.0

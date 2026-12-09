@@ -83,7 +83,7 @@ def test_tenseur_dore():
     logits = g["logits"].clone().requires_grad_(True)
     loss = pt.cross_entropy(logits, g["targets"])
     loss.backward()
-    assert abs(float(loss) - float(g["loss"])) < 1e-5
+    assert abs(float(loss.detach()) - float(g["loss"])) < 1e-5
     assert torch.allclose(logits.grad, g["dlogits"], atol=1e-5, rtol=0)
 
 

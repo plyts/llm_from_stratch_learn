@@ -228,6 +228,18 @@
   "origine": "IA"
  },
  {
+  "id": "CAP-LOCK-S2-1",
+  "fichiers": [
+   "raw/CAP-LOCK-S2-1.txt",
+   "CAP-LOCK-S2-1.png"
+  ],
+  "date": "2026-12-09 13:06",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.10GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "PORTE_MASQUER=1 uv run python scripts/demo_porte_reference.py S2-1",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
   "id": "CAP-S1-001",
   "fichiers": [
    "raw/CAP-S1-001.txt",
@@ -452,6 +464,42 @@
   "date": "2026-12-09 12:53",
   "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.10GHz, 4 vCPU, 15.7 Gio RAM)",
   "commande": "uv run pytest tests/test_s2_1_pretrain.py -q 2>&1 | tail -4",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
+  "id": "CAP-S2-002",
+  "fichiers": [
+   "raw/CAP-S2-002.txt",
+   "CAP-S2-002.png"
+  ],
+  "date": "2026-12-09 13:09",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.10GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "uv run pytest tests/test_s2_1_pretrain.py tests/test_s2_1_train.py -q 2>&1 | tail -3",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
+  "id": "CAP-S2-003",
+  "fichiers": [
+   "raw/CAP-S2-003.txt",
+   "CAP-S2-003.png"
+  ],
+  "date": "2026-12-09 13:09",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.10GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "uv run python python/s2/s2_1_experiences.py --bench",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
+  "id": "CAP-S2-004",
+  "fichiers": [
+   "raw/CAP-S2-004.txt",
+   "CAP-S2-004.png"
+  ],
+  "date": "2026-12-09 13:04",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.10GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "uv run python python/s2/s2_1_train.py --preset cpu --device cpu",
   "statut": "EXÉCUTÉ ET VÉRIFIÉ",
   "origine": "IA"
  },

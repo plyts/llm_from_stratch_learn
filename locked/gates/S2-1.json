@@ -1,0 +1,271 @@
+{
+ "format": 1,
+ "porte": "S2-1",
+ "titre": "S2-1 Perte, perplexité, pré-entraînement",
+ "bloc_suivant": "S2-2",
+ "genere_le": "2026-12-09",
+ "exercices": [
+  {
+   "id": "E1",
+   "type": "calcul",
+   "etape": "La perte : -log p(cible)",
+   "titre": "Entropie croisée et perplexité à la main",
+   "enonce": "Trois positions, vocabulaire de 4 tokens. Pour chaque position, les logits et la cible. Donne la perte moyenne (entropie croisée, log naturel) et la perplexité, sous forme floor(1000·x). `E1 = [perte, perplexite]`.",
+   "donnees": {
+    "logits": [
+     [
+      -1,
+      -3,
+      -1,
+      1
+     ],
+     [
+      0,
+      -3,
+      0,
+      3
+     ],
+     [
+      1,
+      1,
+      -2,
+      1
+     ]
+    ],
+    "cibles": [
+     2,
+     2,
+     3
+    ]
+   },
+   "indices": [
+    "Par position : log Σ exp(z) − z_cible.",
+    "Soustrais le max de la ligne avant exp : même résultat, nombres plus petits.",
+    "Moyenne des trois pertes ; perplexité = exp(perte moyenne)."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "EAylajuHhlJ2z7XT0FVwsg==",
+    "nonce": "d61RfLI1W73H92Nh",
+    "aad": "S2-1/E1",
+    "ct": "4KxlbSQeIrGuxv+/cSL0AUTxGPzyRcnVXkCJvupdEN4VAv7NuVBuV90iqCzvuAVZdkOYHMytgbu/bGK8jyNxg3Hz5HmAWfo="
+   }
+  },
+  {
+   "id": "E2",
+   "type": "code",
+   "etape": "Stabilité : log-sum-exp",
+   "titre": "cross_entropy stable",
+   "enonce": "Dans `exercises/S2-1/porte_s2_1.py`, écris `cross_entropy(logits, targets)` : logits (..., V), targets (...) entiers -> tenseur scalaire, moyenne de −log p(cible). La porte l'appelle en float64 sur des logits ordinaires puis sur des logits de ±1000 (exp(1000) déborde), et lit aussi le gradient de la première position.",
+   "donnees": {
+    "seed": 403927
+   },
+   "indices": [
+    "reshape(-1, V) et reshape(-1) d'abord : N lignes.",
+    "m = max de chaque ligne ; log Σ exp(z − m) + m.",
+    "gather(-1, cibles) pour lire le logit de la bonne réponse ; .mean() à la fin."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "KBIQKRNCmg2eD/gg5mnpuA==",
+    "nonce": "0NnlLdWZaYC+ckTv",
+    "aad": "S2-1/E2",
+    "ct": "I5TyeJuXOSATevAbz/iKaA+84Yt4fFw39F+KF2wVaq3THBWGZ7lhsGdflfj91ZPNmAJ1q4h+63aReed0AvXit7tKIVkv7vFn7LAgXyZ6fc4="
+   }
+  },
+  {
+   "id": "E3",
+   "type": "calcul",
+   "etape": "Le gradient : softmax − one-hot",
+   "titre": "Gradient d'une ligne de logits",
+   "enonce": "La perte est la moyenne sur N positions. Pour la ligne de logits donnée et sa cible, donne dPerte/dz pour chacun des 4 logits, sous forme floor(1000·x). `E3 = [g0, g1, g2, g3]`.",
+   "donnees": {
+    "ligne": [
+     -3,
+     2,
+     2,
+     -1
+    ],
+    "cible": 0,
+    "N": 2
+   },
+   "indices": [
+    "Pour une seule position : softmax(z) − one_hot(cible).",
+    "La moyenne sur N positions divise chaque gradient par N.",
+    "La somme des 4 composantes vaut 0 : c'est une vérification."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "nlE5jQlwurRvYE7JYhYItA==",
+    "nonce": "A9WRKD5v9srWzc6v",
+    "aad": "S2-1/E3",
+    "ct": "Z8kHYuEB1IFRZqsKz1rOfJLlUytwnUvzdJmrSMDflK43xSYfS/V5Ib/4H0siJW+xUz+B3v58ArAUX3fkooNp81X9Eyy4X4jPojCFvkTKi62OqAfs"
+   }
+  },
+  {
+   "id": "E4",
+   "type": "bug",
+   "etape": "Évaluer sans tricher",
+   "titre": "evaluate bogue",
+   "enonce": "Cette fonction contient exactement un bug. Copie-la dans `exercises/S2-1/porte_s2_1.py` (mêmes noms ; `import torch` et `import torch.nn.functional as F`) et corrige-la. La porte l'appelle sur un petit GPT caché en mode train avec dropout 0,5 (4 batches, max_batches = 3) et compare la perte et le mode du modèle après l'appel.\n\n```python\ndef evaluate(model, batches, max_batches=None):\n    was_training = model.training\n    model.eval()\n    total, n = 0.0, 0\n    with torch.no_grad():\n        for i, (x, y) in enumerate(batches):\n            if max_batches is not None and i >= max_batches:\n                break\n            logits = model(x)\n            total += float(F.cross_entropy(logits.flatten(0, 1), y.flatten()))\n            n += 1\n    model.train(was_training)\n    return total / len(batches)\n```",
+   "donnees": {
+    "code_bogue": "def evaluate(model, batches, max_batches=None):\n    was_training = model.training\n    model.eval()\n    total, n = 0.0, 0\n    with torch.no_grad():\n        for i, (x, y) in enumerate(batches):\n            if max_batches is not None and i >= max_batches:\n                break\n            logits = model(x)\n            total += float(F.cross_entropy(logits.flatten(0, 1), y.flatten()))\n            n += 1\n    model.train(was_training)\n    return total / len(batches)\n",
+    "seed": 120973,
+    "n_batches": 4,
+    "max_batches": 3,
+    "V": 11,
+    "ctx": 6,
+    "C": 8,
+    "h": 2,
+    "L": 1,
+    "B": 2,
+    "T": 5
+   },
+   "indices": [
+    "Pendant l'évaluation, le dropout doit être coupé.",
+    "Après l'évaluation, le modèle doit revenir dans le mode où on l'a trouvé.",
+    "Compte les batches réellement évalués ; arrête-toi après exactement max_batches."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "JOvgoDoOqw9kwddj4q5lzQ==",
+    "nonce": "j6AAOxZHtGufS9jr",
+    "aad": "S2-1/E4",
+    "ct": "mfnolQBxA3xyd9mgL80vrjtf9zHumr01AlubR6JwOjvjiCjzrhVhfMP1DJGHeI9T3THg2QUo0VEJnC1ygI9qAWDcvx8prEl9VQ=="
+   }
+  },
+  {
+   "id": "E5",
+   "type": "calcul",
+   "etape": "Le planning du taux d'apprentissage",
+   "titre": "Échauffement puis cosinus",
+   "enonce": "Échauffement linéaire : lr(s) = max_lr·(s + 1)/warmup pour s < warmup ; puis cosinus de max_lr à min_lr entre warmup et total ; min_lr au-delà. max_lr et min_lr sont donnés en unités de 1e-4. Donne lr × 10⁴ aux 4 pas demandés, sous forme floor(1000·x). `E5 = [l1, l2, l3, l4]`.",
+   "donnees": {
+    "max_lr": 10,
+    "min_lr": 0.7851,
+    "warmup": 70,
+    "total": 1070,
+    "pas": [
+     25,
+     510,
+     1028,
+     1152
+    ]
+   },
+   "indices": [
+    "Pendant l'échauffement, le pas 0 vaut déjà max_lr / warmup.",
+    "ratio = (s − warmup) / (total − warmup) ; lr = min + ½(1 + cos(π·ratio))(max − min).",
+    "Au-delà de total : min_lr."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "SMuzEduMk3z4ZJv4EzlSYg==",
+    "nonce": "k9Zg0berBoV+F3J0",
+    "aad": "S2-1/E5",
+    "ct": "/RQAU0eOSJTo0T1ckOQJi4Yc7VvivGpMRk1347aN3txzX1pAzX8ovOGAn/wv5yIwaHCwQWsHc1x/aFbw27yOu77JbOvLMGJJBA9R+o/kKyLnsg=="
+   }
+  },
+  {
+   "id": "E6",
+   "type": "code",
+   "etape": "Un pas d'entraînement",
+   "titre": "train_step",
+   "enonce": "Dans `exercises/S2-1/porte_s2_1.py`, écris `train_step(model, opt, x, y, clip)` : un pas complet (remise à zéro des gradients, perte, arrière, rognage de la norme globale à `clip`, mise à jour) ; renvoie la perte (float). La porte enchaîne 4 pas de SGD avec momentum sur un petit GPT caché, puis mesure la perte sur un batch neuf.",
+   "donnees": {
+    "seed": 586732,
+    "lr": 0.05,
+    "clip": 0.5,
+    "n_steps": 4,
+    "V": 11,
+    "ctx": 6,
+    "C": 8,
+    "h": 2,
+    "L": 1,
+    "B": 2,
+    "T": 5
+   },
+   "indices": [
+    "Sans opt.zero_grad(), les gradients s'additionnent d'un pas à l'autre.",
+    "torch.nn.utils.clip_grad_norm_(model.parameters(), clip) entre backward et step.",
+    "Ici, la norme du gradient dépasse clip : sans rognage, les pertes changent."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "lWkg8IhLF84T/rybDxyuSQ==",
+    "nonce": "lq/JsDQv5MOQa7xN",
+    "aad": "S2-1/E6",
+    "ct": "r5ROzvnm9hHVra+lS3ruQONKsT1Hw5z6qfoGvgY4ZQ7KfZ0XicOOdrG4H1wHWKXjdrtw8bAAbcK/QMQPa89nPdr0qam6BiYN9Jo="
+   }
+  },
+  {
+   "id": "E7",
+   "type": "expliquer",
+   "etape": "Lire les courbes : surapprentissage",
+   "titre": "Explication notée",
+   "enonce": "Explique au tuteur (10 à 20 lignes) : pourquoi la perte d'un modèle non entraîné vaut environ ln V et ce que dit la perplexité ; pourquoi on soustrait le max ; pourquoi évaluer en mode eval et sans gradient ; à quoi servent l'échauffement, le cosinus et le rognage ; ce que montrent nos courbes train/val sur 72 096 tokens et ce qu'il faudrait pour réduire l'écart. Grille /20 : exactitude 8, pourquoi 6, limites 4, clarté 2. Note ≥ 16 -> jeton `E7 = \"...\"`.",
+   "donnees": {
+    "sel_tuteur": "d3e166fecd47ce39",
+    "note_min": 16
+   },
+   "indices": [
+    "ln 50 257 = 10,82 : la perte d'un modèle qui hésite entre 50 257 tokens à égalité.",
+    "CAP-S2-004 : au dernier pas, train 2,36 et val 3,73 ; la val n'a gagné que 0,07 sur les 230 derniers pas.",
+    "Plus de données, un modèle plus petit, du dropout, ou s'arrêter plus tôt."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "7UvcXIGa2FkQR7JymASLIQ==",
+    "nonce": "Sajf4zVfr7jXn2Hn",
+    "aad": "S2-1/E7",
+    "ct": "MiPiBr4zdNLvBcYS6utnfUFYw19cILKjjZWs5kuNApdH+YaV6rXOOzS8xef5IiH7HwZy+RH/ieyWuSQwPzuPqQgUowk+JzMPutlrdZRCmD9bU/w="
+   }
+  },
+  {
+   "id": "E8",
+   "type": "anki",
+   "etape": "Révision J+1",
+   "titre": "Cartes Anki J+1",
+   "enonce": "Au moins un jour après le début de S2-1, sans notes : `E8 = [r1, r2, r3, r4]`.",
+   "donnees": {
+    "cartes": [
+     "Mode du modèle pendant l'évaluation : « train » ou « eval » ?",
+     "Méthode de l'optimiseur appelée avant backward pour ne pas accumuler ?",
+     "Gradient de l'entropie croisée par rapport aux logits : softmax moins … ?",
+     "Perplexité = exp de … ? (un mot)"
+    ],
+    "idx": [
+     4,
+     7,
+     2,
+     1
+    ]
+   },
+   "indices": [
+    "Révise companions/anki/S2-1.csv.",
+    "La réponse attendue est le début du dos de la carte, avant le tiret long.",
+    "Les nombres sans guillemets ni espaces, les mots entre guillemets."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "uaTeeI7D+4NZmlI0s8vV+g==",
+    "nonce": "BtZYaoHVSe8Rizko",
+    "aad": "S2-1/E8",
+    "ct": "lh65lMBopsBE9BRFpK/cQXO9nwrVQXifDhV+vJ4BWLLAh6tBzrtKwpEnLEzPJEGFryAVRNS/iFMbfbXvBgpskOE="
+   }
+  }
+ ],
+ "cle": {
+  "kdf": "pbkdf2-sha256",
+  "iter": 200000,
+  "salt": "u0FOKNUFcvFhDkK49emZzg==",
+  "hash": "ylk+bXPBBY1+/D4EkvMDxH1TZYoUQtFJ6zkFiSSrPC0="
+ }
+}
