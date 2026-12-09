@@ -259,3 +259,31 @@ Compte rendu de l'auditeur : publications relues chiffre par chiffre contre les 
 précisions apportées avant commit (phrase exacte de l'expérience et « à l'ordre près » dans le message 4
 des fils). Les vitesses citées sont celles du CPU de l'IA et le disent. L'archive ne contenait pas les
 publications : corrigé dans le script.
+
+## Livraison 11 — S2-1 Perte, perplexité, pré-entraînement (2026-12-09)
+
+| Exigence | Statut de preuve | Preuve / écart |
+|---|---|---|
+| Tests d'abord, état rouge capturé | EXÉCUTÉ ET VÉRIFIÉ | commit 3fbd956 ; CAP-S2-001 |
+| Perte, évaluation, planning, boucle, points de contrôle | EXÉCUTÉ ET VÉRIFIÉ | 15 tests + 3 tests du script (CAP-S2-002) : CE = PyTorch (1e-6), logits de 1e4, gradient softmax − one-hot (1e-12, float64), tenseur doré (1e-5), suite cyclique apprise (perte finale ≤ 0,014 sur 4 graines × 2 réglages de rognage, seuil 0,05), reprise exacte depuis un point de contrôle |
+| Corpus figé | EXÉCUTÉ ET VÉRIFIÉ | `data/corpus/` : 13 fichiers texte + 19 fichiers code du dépôt, 72 096 tokens GPT-2 ; SHA-256 vérifiées ; un corpus modifié est refusé (test) |
+| Expériences | EXÉCUTÉ ET VÉRIFIÉ | CAP-S2-003 : perte naïve nan dès exp(89) en float32 ; perte initiale 10,6683 < ln V ; expérience 4b : sous ln V avec la tête liée (3 graines), au-dessus avec une tête séparée (3 graines), 16,18 % de positions répétées ; un batch surappris : 10,8095 -> 0,0063 en 200 pas |
+| Pré-entraînement CPU | EXÉCUTÉ ET VÉRIFIÉ | CAP-S2-004 : 11 453 760 paramètres, 630 pas, 645 120 tokens en 492,9 s (1 309 tokens/s, évaluations comprises ; quelques commandes légères tournaient en parallèle) ; train 10,595 -> 2,360, val 10,532 -> 3,732 ; écart 1,37 au dernier pas, la val baisse encore de 0,07 sur les 230 derniers pas |
+| Pré-entraînement GPU (`--device cuda`, preset gpu) et `test_un_pas_sur_gpu` | NON TESTÉ | pas de GPU chez l'IA ; commandes données à l'élève, capture attendue CAP-S2-USER-GPU |
+| Banc d'essai en CSV | EXÉCUTÉ ET VÉRIFIÉ | entropie croisée avant + arrière : 223,2 / 823,3 ms (main) contre 146,9 / 669,0 ms (PyTorch) à N = 1 024 / 4 096 ; variabilité notée (190,0 ms pour PyTorch à N = 1 024 à la première exécution) |
+| Porte S2-1, bloc scellé par la clé S1-EXAM | EXÉCUTÉ ET VÉRIFIÉ | ci-verify : S1-EXAM bloc_suivant=OK ; CAP-LOCK-S2-1 ; 30 tirages : références déterministes, chacun des 5 bugs d'`evaluate`, 2 fausses CE et 4 faux `train_step` détectés, 3 variantes correctes acceptées ; pire génération 1,05 s |
+| Guide HTML | EXÉCUTÉ ET VÉRIFIÉ | 12 tests UI PASS (13 pages) ; graphique vérifié à l'œil en clair et en sombre, infobulle au survol ; CAP-UI-S2-1-* dans le bloc |
+| Page blanche, explication, Anki, récitation | PROPOSÉ | à réaliser par l'élève (Phase B) ; squelette : 15 tests rouges sans erreur de collection ; copie de la référence via IMPL : 15 PASS |
+
+Compte rendu QA : 252 tests pytest PASS (2 tests GPU désélectionnés), 12 tests UI PASS, ruff propre,
+ci-verify OK, tenseurs dorés et corpus vérifiés. Défauts trouvés avant publication : ERR-0014 (un bug
+d'`evaluate` invisible sur 1 tirage sur 30 : la génération exige désormais que chaque bug connu soit
+visible) et ERR-0015 (graduations arrondies du graphique).
+
+Compte rendu de l'auditeur : (1) perte initiale sous ln V : hypothèse de la tête liée testée avant
+toute explication (expérience 4b, 3 graines par réglage) ; le guide parle d'une « lecture compatible
+avec ces mesures », pas d'une preuve du mécanisme. (2) La courbe de validation ne remonte pas : le
+guide décrit un écart qui se creuse, sans inventer de minimum. (3) Pistes pour réduire l'écart (plus
+de données, modèle plus petit, dropout, arrêt précoce) dites non testées. (4) Rôle de l'échauffement :
+présenté comme la raison usuelle, aucun planning comparé. (5) Débit de 1 309 tokens/s : évaluations
+comprises, commandes légères en parallèle, mentionné.

@@ -46,3 +46,7 @@ CAP-UI-S1-EXAM-clair-bureau.png
 CAP-UI-S1-EXAM-clair-mobile.png
 CAP-UI-S1-EXAM-sombre-bureau.png
 CAP-UI-S1-EXAM-sombre-mobile.png
+CAP-UI-S2-1-clair-bureau.png
+CAP-UI-S2-1-clair-mobile.png
+CAP-UI-S2-1-sombre-bureau.png
+CAP-UI-S2-1-sombre-mobile.png

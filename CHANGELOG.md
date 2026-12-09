@@ -1,5 +1,16 @@
 # Journal des modifications
 
+## [0.12.0] — 2026-12-09
+### Ajouté
+- S2-1 Perte, perplexité, pré-entraînement : `python/s2/s2_1_pretrain.py` (tests d'abord, 15 tests + 1 test GPU marqué, exclu de la CI) : entropie croisée stable écrite à la main (= PyTorch), perplexité, `evaluate`, planning échauffement + cosinus, `train_step` avec rognage, `train` avec historique, points de contrôle ; tenseur doré `golden/S2-1` (perte et gradient calculés avec `math`).
+- Corpus figé `data/corpus/` (72 096 tokens GPT-2 tirés du dépôt, SHA-256 ; `scripts/freeze_corpus.py --check`).
+- `python/s2/s2_1_train.py` : même script sur CPU et GPU ; pré-entraînement CPU réel d'un GPT de 11 453 760 paramètres (CAP-S2-004, `benchmarks/results/s2_1_pretrain_cpu_cpu.csv`) ; preset GPU donné à l'élève, non exécuté par l'IA. 3 tests du script.
+- Expériences (CE à la main, stabilité, perplexité, perte initiale et tête liée, planning, surapprentissage d'un batch) et banc de l'entropie croisée (`benchmarks/results/s2_1_ce.csv`).
+- `scripts/courbe_svg.py` : courbes train/val hors ligne (infobulle souris et clavier, tableau des valeurs, palette validée en clair et en sombre).
+- Porte S2-1 (8 exercices) ; bloc S2-1 scellé avec la clé de S1-EXAM ; sa clé ouvrira S2-2. Premier guide du scénario S2 (jaune).
+### Corrigé
+- ERR-0014 (porte S2-1 : un bug d'`evaluate` invisible sur un tirage) et ERR-0015 (graduations du graphique), trouvés avant publication.
+
 ## [0.11.0] — 2026-12-09
 ### Ajouté
 - Examen S1 (S1-EXAM) : porte de 8 exercices de synthèse (BPE à la main, fenêtres boguées, attention à la main, `gpt_forward` écrit en fonctions, paramètres et mémoire sur RTX 3050, chaîne texte -> token suivant, oral, révision J+7 sur les six paquets) ; bloc scellé avec la clé de S1-6 ; sa clé ouvrira S2-1.

@@ -100,8 +100,8 @@ window.PARCOURS = [
     "id": "S2-1",
     "titre": "Perte, perplexité, pré-entraînement",
     "ouvert_par": "S1-EXAM",
-    "produit": false,
-    "fichier": null
+    "produit": true,
+    "fichier": "S2-1.html"
    },
    {
     "id": "S2-2",

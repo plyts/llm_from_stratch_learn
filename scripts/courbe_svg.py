@@ -27,7 +27,7 @@ def fr(x: float, nd: int = 2) -> str:
 def nice_step(span: float, n: int = 5) -> float:
     raw = span / n
     mag = 10 ** math.floor(math.log10(raw))
-    for m in (1, 2, 2.5, 5, 10):
+    for m in (1, 2, 5, 10):  # pas de 2,5 : les graduations restent des valeurs exactes
         if raw <= m * mag:
             return m * mag
     return 10 * mag
@@ -39,10 +39,11 @@ def build(rows: list[dict], titre: str, ref: float | None, ref_label: str, uid: 
     va = [float(r["val_loss"]) for r in rows]
     xmax = max(xs)
     ytop = max(tr + va + ([ref] if ref else []))
-    ystep = nice_step(ytop)
+    ystep = nice_step(ytop, 6)
     ymax = math.ceil(ytop / ystep) * ystep
     xstep = nice_step(xmax)
     pw, ph = W - ML - MR, H - MT - MB
+    nd = max(0, -math.floor(math.log10(ystep)))  # décimales des graduations : valeurs exactes
 
     def px(x):
         return ML + pw * x / xmax
@@ -58,14 +59,14 @@ def build(rows: list[dict], titre: str, ref: float | None, ref_label: str, uid: 
             f'<line class="grid" x1="{ML}" x2="{ML + pw}" y1="{py(y):.1f}" y2="{py(y):.1f}"/>'
         )
         parts.append(
-            f'<text class="tick" x="{ML - 8}" y="{py(y) + 4:.1f}" text-anchor="end">{fr(y, 0)}</text>'
+            f'<text class="tick" x="{ML - 8}" y="{py(y) + 4:.1f}" text-anchor="end">{fr(y, nd)}</text>'
         )
         y += ystep
     x = 0.0
     while x <= xmax + 1e-9:
         parts.append(
             f'<text class="tick" x="{px(x):.1f}" y="{MT + ph + 18}" text-anchor="middle">'
-            f"{fr(x / 1000, 0)} k</text>"
+            f"{fr(x / 1000, 0) + ' k' if x else '0'}</text>"
         )
         x += xstep
     parts.append(f'<line class="axis" x1="{ML}" x2="{ML + pw}" y1="{py(0):.1f}" y2="{py(0):.1f}"/>')
@@ -155,8 +156,6 @@ def build(rows: list[dict], titre: str, ref: float | None, ref_label: str, uid: 
 #{uid} .tip strong {{ font-variant-numeric:tabular-nums; }}
 #{uid} .tip .k {{ color:var(--text-secondary); }}
 </style>
-<div class="legend" aria-hidden="true"><span><span class="key" style="border-color:var(--series-1)"></span>train</span>
-<span><span class="key" style="border-color:var(--series-2)"></span>validation</span></div>
 <svg viewBox="0 0 {W} {H}" role="img" tabindex="0" aria-labelledby="{uid}-t {uid}-d">
 <title id="{uid}-t">{html.escape(titre)}</title><desc id="{uid}-d">{html.escape(desc)}</desc>
 {"".join(parts)}
