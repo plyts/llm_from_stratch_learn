@@ -80,7 +80,37 @@ def gen_s1_1() -> dict[str, bytes]:
     }
 
 
-GENERATORS = {"I-2": gen_i2, "S1-1": gen_s1_1}
+TEXTE_S1_2 = (
+    "Un modele apprend a predire le token suivant. Chaque fenetre de contexte donne une entree x "
+    "et une cible y, decalee d'un token. Avec un pas plus petit que la fenetre, les exemples se "
+    "recouvrent."
+)
+
+
+def gen_s1_2() -> dict[str, bytes]:
+    """Fenêtres découpées par une boucle explicite (indépendante du code du dépôt)."""
+    import tiktoken
+
+    ids = tiktoken.get_encoding("gpt2").encode(TEXTE_S1_2)
+    L, stride, B = 6, 4, 3
+    xs, ys, start = [], [], 0
+    while start + L < len(ids):
+        xs.append(ids[start : start + L])
+        ys.append(ids[start + 1 : start + L + 1])
+        start += stride
+    return {
+        "S1-2/fenetres.safetensors": save(
+            {
+                "ids": torch.tensor(ids, dtype=torch.int64),
+                "params": torch.tensor([L, stride, B], dtype=torch.int64),
+                "X": torch.tensor(xs, dtype=torch.int64),
+                "Y": torch.tensor(ys, dtype=torch.int64),
+            }
+        )
+    }
+
+
+GENERATORS = {"I-2": gen_i2, "S1-1": gen_s1_1, "S1-2": gen_s1_2}
 
 
 def build() -> dict[str, bytes]:
@@ -92,7 +122,7 @@ def build() -> dict[str, bytes]:
 
 # Entrées tirées d'un générateur à graine : identiques bit à bit partout.
 # Sorties calculées (matmul, exp…) : le dernier bit peut dépendre du CPU (chemins SIMD) -> tolérance.
-INPUT_KEYS = {"x", "W", "b", "dy", "logits", "targets", "texte_utf8", "ids"}
+INPUT_KEYS = {"x", "W", "b", "dy", "logits", "targets", "texte_utf8", "ids", "params"}
 REGEN_TOL = 1e-6
 
 
