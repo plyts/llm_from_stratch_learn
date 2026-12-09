@@ -1,0 +1,6 @@
+$ uv run python -c "import tiktoken; t = tiktoken.get_encoding('gpt2'); [print(repr(s), t.encode(s)) for s in ['Free entry now', 'ok']]"
+# date 2026-12-09 20:25 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+'Free entry now' [11146, 5726, 783]
+'ok' [482]
+
+# code de retour : 0

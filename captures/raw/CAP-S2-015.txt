@@ -1,0 +1,87 @@
+$ uv run python python/s2/s2_4_experiences.py
+# date 2026-12-09 20:18 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+
+=== 1. Le jeu de données ===
+brut : 5574 SMS, 747 spam (13.4%)
+après dédoublonnage : 5171 SMS (403 doublons retirés), 653 spam (12.6%)
+sans dédoublonnage, le même découpage mettrait 103 textes du test aussi dans l'entraînement
+  train : 3620 SMS dont 457 spam (12.6%)
+  val   :  516 SMS dont  65 spam (12.6%)
+  test  : 1035 SMS dont 131 spam (12.7%)
+train équilibré (ham sous-échantillonné) : 914 SMS, 457 spam
+longueur en tokens : médiane 17, 90 % ≤ 45, 99 % ≤ 73, max 257 ; 8 SMS tronqués à 128
+
+=== 2. Lignes de base sur le test (rien appris) ===
+« toujours ham »        : exactitude 0.8734 | rappel spam 0.0000 | F1 0.0000
+GPT-2 + tête au hasard  : exactitude 0.1372 | précision 0.1152 | rappel 0.8702 | F1 0.2034 | perte 1.7120
+
+=== 3. Où lire la réponse dans un lot complété à droite ===
+lot de 4 SMS du test, T = 46, longueurs [19, 46, 15, 12]
+écart max (dernier token réel  vs chaque SMS seul) : 2.86e-06
+écart max (position -1 du lot  vs chaque SMS seul) : 1.53e+00
+
+=== 4. Fine-tuning : 1 bloc(s) + ln_f + tête (lr 5e-05, weight decay 0.1, lots de 8) ===
+[principal] paramètres entraînables : 7,090,946 sur 124,441,346
+  époque  1 | perte train 0.4618 | val : perte 0.1823, exactitude 0.9554, F1 0.8321
+  époque  2 | perte train 0.1290 | val : perte 0.0829, exactitude 0.9826, F1 0.9302
+  époque  3 | perte train 0.0733 | val : perte 0.0624, exactitude 0.9826, F1 0.9302
+  époque  4 | perte train 0.0491 | val : perte 0.0556, exactitude 0.9845, F1 0.9385
+[principal] durée : 156 s (4 époques, validation comprise)
+test : exactitude 0.9845 | précision 0.9137 | rappel 0.9695 | F1 0.9407 | perte 0.0538
+matrice de confusion (lignes = vérité, colonnes = prédiction) : ham [892, 12] ; spam [4, 127]
+faux positifs (ham classés spam) : 12 ; faux négatifs (spam manqués) : 4
+
+=== 5. Seuil de décision : choisi sur la validation, appliqué au test ===
+  seuil 0.1 | val : précision 0.663 rappel 0.969 F1 0.787 | test : précision 0.631 rappel 0.992 F1 0.772
+  seuil 0.2 | val : précision 0.827 rappel 0.954 F1 0.886 | test : précision 0.750 rappel 0.985 F1 0.851
+  seuil 0.3 | val : précision 0.859 rappel 0.938 F1 0.897 | test : précision 0.848 rappel 0.977 F1 0.908
+  seuil 0.4 | val : précision 0.910 rappel 0.938 F1 0.924 | test : précision 0.876 rappel 0.969 F1 0.920
+  seuil 0.5 | val : précision 0.938 rappel 0.938 F1 0.938 | test : précision 0.914 rappel 0.969 F1 0.941
+  seuil 0.6 | val : précision 0.952 rappel 0.923 F1 0.938 | test : précision 0.941 rappel 0.969 F1 0.955
+  seuil 0.7 | val : précision 0.984 rappel 0.923 F1 0.952 | test : précision 0.948 rappel 0.969 F1 0.958
+  seuil 0.8 | val : précision 0.984 rappel 0.923 F1 0.952 | test : précision 0.962 rappel 0.954 F1 0.958
+  seuil 0.9 | val : précision 1.000 rappel 0.892 F1 0.943 | test : précision 0.984 rappel 0.947 F1 0.965
+meilleur seuil sur la validation : 0.7 (F1 val 0.952) -> F1 test 0.958
+
+=== 6. Messages écrits pour l'occasion ===
+  spam (p spam = 0.989) : Congratulations! You have been selected to receive a free cruise. Reply YES now to claim.
+  ham  (p spam = 0.010) : Are we still meeting for lunch tomorrow at noon?
+  spam (p spam = 0.891) : URGENT: your account will be suspended today. Call this number to keep it active.
+  ham  (p spam = 0.024) : Can you send me the slides from this morning's lecture?
+  ham  (p spam = 0.234) : Félicitations, vous avez gagné un smartphone ! Répondez OUI pour le recevoir.
+  ham  (p spam = 0.093) : Félicitations pour ton examen, on fête ça samedi ?
+
+=== 7. Variantes (même tête de départ, mêmes lots, même nombre d'époques) ===
+[tête + ln_f seulement] paramètres entraînables : 3,074 sur 124,441,346
+  époque  1 | perte train 0.8039 | val : perte 0.6253, exactitude 0.6686, F1 0.2467
+  époque  2 | perte train 0.5875 | val : perte 0.4825, exactitude 0.8372, F1 0.5227
+  époque  3 | perte train 0.4575 | val : perte 0.3858, exactitude 0.9109, F1 0.7013
+  époque  4 | perte train 0.3698 | val : perte 0.3205, exactitude 0.9419, F1 0.7917
+[tête + ln_f seulement] durée : 136 s (4 époques, validation comprise)
+[lecture en position -1] paramètres entraînables : 7,090,946 sur 124,441,346
+  époque  1 | perte train 0.5655 | val : perte 1.5458, exactitude 0.1221, F1 0.2094
+  époque  2 | perte train 0.4084 | val : perte 1.2994, exactitude 0.1802, F1 0.2351
+  époque  3 | perte train 0.1711 | val : perte 0.7997, exactitude 0.4767, F1 0.3147
+  époque  4 | perte train 0.1075 | val : perte 0.5464, exactitude 0.6899, F1 0.4366
+[lecture en position -1] durée : 164 s (4 époques, validation comprise)
+
+résumé sur le test (seuil 0,5) :
+  variante                                entraînables   durée exactitude      F1
+  1 bloc(s) + ln_f + tête, dernier réel      7,090,946    156s     0.9845  0.9407
+  tête + ln_f seulement, dernier réel            3,074    136s     0.9266  0.7516
+  1 bloc(s) + ln_f + tête, position -1       7,090,946    164s     0.6860  0.4425
+
+validation par époque (exactitude / F1) :
+  époque 1 | principal 0.9554 / 0.8321 | tête seule 0.6686 / 0.2467 | position -1 0.1221 / 0.2094
+  époque 2 | principal 0.9826 / 0.9302 | tête seule 0.8372 / 0.5227 | position -1 0.1802 / 0.2351
+  époque 3 | principal 0.9826 / 0.9302 | tête seule 0.9109 / 0.7013 | position -1 0.4767 / 0.3147
+  époque 4 | principal 0.9845 / 0.9385 | tête seule 0.9419 / 0.7917 | position -1 0.6899 / 0.4366
+
+=== 8. Banc d'essai ===
+pas d'entraînement,  0 bloc(s) entraîné(s), lots de 8 :   273.1 ms
+pas d'entraînement,  1 bloc(s) entraîné(s), lots de 8 :   317.6 ms
+pas d'entraînement, 12 bloc(s) entraîné(s), lots de 8 :  1095.2 ms
+inférence sur le test : 66.3 SMS/s (lots de 32 triés par longueur)
+écrit : benchmarks/results/s2_4_classify_cpu.csv
+
+# code de retour : 0

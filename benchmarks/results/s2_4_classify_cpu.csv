@@ -1,0 +1,5 @@
+date,machine,mesure,B,valeur
+2026-12-09 20:17,"IA cloud Linux CPU, Python 3.12.13",pas_ms_0_blocs,8,273.1
+2026-12-09 20:17,"IA cloud Linux CPU, Python 3.12.13",pas_ms_1_blocs,8,317.6
+2026-12-09 20:17,"IA cloud Linux CPU, Python 3.12.13",pas_ms_12_blocs,8,1095.2
+2026-12-09 20:17,"IA cloud Linux CPU, Python 3.12.13",inference_sms_par_s,32,66.3
