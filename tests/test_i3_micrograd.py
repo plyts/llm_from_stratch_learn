@@ -117,18 +117,33 @@ def test_mlp_matches_torch_forward_and_grads():
     out = m(x)
     out.backward()
     # même réseau en PyTorch float64, avec les mêmes poids
-    W1 = torch.tensor([[w.data for w in n.w] for n in m.layers[0].neurons], dtype=torch.float64, requires_grad=True)
-    b1 = torch.tensor([n.b.data for n in m.layers[0].neurons], dtype=torch.float64, requires_grad=True)
-    W2 = torch.tensor([[w.data for w in n.w] for n in m.layers[1].neurons], dtype=torch.float64, requires_grad=True)
-    b2 = torch.tensor([n.b.data for n in m.layers[1].neurons], dtype=torch.float64, requires_grad=True)
+    W1 = torch.tensor(
+        [[w.data for w in n.w] for n in m.layers[0].neurons],
+        dtype=torch.float64,
+        requires_grad=True,
+    )
+    b1 = torch.tensor(
+        [n.b.data for n in m.layers[0].neurons], dtype=torch.float64, requires_grad=True
+    )
+    W2 = torch.tensor(
+        [[w.data for w in n.w] for n in m.layers[1].neurons],
+        dtype=torch.float64,
+        requires_grad=True,
+    )
+    b2 = torch.tensor(
+        [n.b.data for n in m.layers[1].neurons], dtype=torch.float64, requires_grad=True
+    )
     xt = torch.tensor(x, dtype=torch.float64)
     h = torch.tanh(W1 @ xt + b1)  # couches cachées : tanh
     o = W2 @ h + b2  # dernière couche : linéaire
     o.sum().backward()
     assert abs(out.data - o.item()) < TOL
     got = [w.grad for n in m.layers[0].neurons for w in n.w]
-    assert max(abs(g - r) for g, r in zip(got, W1.grad.flatten().tolist())) < TOL
-    assert max(abs(n.b.grad - r) for n, r in zip(m.layers[1].neurons, b2.grad.tolist())) < TOL
+    assert max(abs(g - r) for g, r in zip(got, W1.grad.flatten().tolist(), strict=True)) < TOL
+    assert (
+        max(abs(n.b.grad - r) for n, r in zip(m.layers[1].neurons, b2.grad.tolist(), strict=True))
+        < TOL
+    )
 
 
 def test_zero_grad():
