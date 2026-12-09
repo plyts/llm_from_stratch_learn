@@ -1,0 +1,841 @@
+<!-- Blog post — end of the Installation scenario. Drafted by the AI, published (or not) by the learner.
+     Every number comes from real outputs (screenshots cited in brackets). -->
+
+# Building an LLM from scratch, episode 0: foundations that hold
+
+I've started a long project: build a language model from scratch with GPT-2 as the common thread,
+rewrite it in Rust, then learn post-training (SFT, LoRA, DPO, GRPO). Before writing a single line of
+attention, I spent a first chapter on three things: an environment that no longer moves, PyTorch
+revisited through its traps, and an autograd engine rewritten by hand.
+
+## 1. A pinned environment on a modest machine
+
+My machine: Windows 11, a 6 GB RTX 3050 Laptop, 16 GB of RAM that is already mostly in use. Everything
+is pinned: Python 3.12 and PyTorch 2.15 through `uv.lock`, Rust 1.97 through `rust-toolchain.toml`,
+the UI test tools through `package-lock.json`. A `check_env.py` script reports what is missing, without
+ever printing a machine name or a personal path.
+
+The number that frames everything else: training in float32 with AdamW costs **16 bytes per
+parameter** (weights, gradient, two moments), before activations. With 6 GB, you run out fast.
+
+## 2. PyTorch, revisited through what breaks
+
+Instead of rereading the docs, I went looking for silent errors:
+
+- a `(3,)` prediction minus a `(3, 1)` target gives a `(3, 3)` matrix with no error: the MSE is
+  **1.333 instead of 0** [CAP-I-002];
+- a naive softmax on logits around 1000 returns **nan**; subtracting the max fixes it;
+- without `zero_grad`, three `backward()` calls give gradients of **3, then 6, then 9**.
+
+I also wrote the gradients of a linear layer by hand (dx = dy @ W, dW = dy.T @ x, db = dy.sum(0)) and
+checked them against autograd, with a measured gap of zero. The shapes almost give you the formulas.
+
+## 3. Rewriting autograd, small
+
+Last module: a scalar autograd engine, based on Andrej Karpathy's micrograd idea (credit and license in
+the repo, code rewritten). Each node stores its value, its gradient, its parents and its local
+derivative. `backward()` sorts the graph, sets the output gradient to 1, then walks back.
+
+What the experiments showed [CAP-I-005]:
+
+- the computed derivative and the numerical one (central difference) differ by **1.7e-11**;
+- with `=` instead of `+=` in the addition rule, `c = a + a` gives **1 instead of 2**. On `a·b + a`,
+  the same bug gives the right answer: the traversal order hides it. So one test is not enough;
+- my first version also accumulated gradients on intermediate nodes: two `backward()` calls gave 9
+  where PyTorch gives 6. Fixed, and logged in the project's error journal;
+- 40 points and 337 parameters produce **27,458 Python nodes**. That is the real lesson: one node per
+  scalar does not scale, which is why GPT-2 works with tensors.
+
+On two interleaved half-moons, the small network goes from a loss of 0.3696 to 0.0527, with 0.975
+accuracy.
+
+## 4. The method
+
+Three rules carried me through:
+
+1. **Tests first**, committed before the code, with the red state captured.
+2. **A reference for everything**: PyTorch in float64 for autograd, golden tensors at 1e-5 for
+   PyTorch, a full replay on a fresh clone at the end [CAP-TEST-INSTALL].
+3. **Gates**: each module unlocks with a key earned through the previous module's exercises. It is a
+   teaching lock, not security, but it forces you to do rather than read.
+
+Next episode: BPE tokenization, written by hand.
+
+
+<!-- X thread — end of the Installation scenario. Drafted by the AI, published (or not) by the learner.
+     Each post ≤ 280 characters (checked by scripts/check_publications.py).
+     Suggested screenshots: CAP-I-005 (micrograd experiments), CAP-TEST-INSTALL (full replay).
+     Review them before posting: no keys, no personal paths. -->
+
+1/7
+I'm building an LLM from scratch, with GPT-2 as the common thread, and I'll rewrite it in Rust later. First chapter done: setup. No Transformer yet, just foundations that hold. 🧵
+
+2/7
+Step 1: a pinned environment. Python 3.12, PyTorch 2.15, Rust 1.97, all locked (uv.lock, rust-toolchain.toml). A script checks the machine. On my 6 GB RTX 3050, training in float32 with AdamW costs 16 bytes per parameter.
+
+3/7
+Step 2: a PyTorch refresher through its traps. A (3,) prediction minus a (3, 1) target silently becomes (3, 3): the MSE is 1.33 instead of 0. A naive softmax on logits around 1000 returns nan.
+
+4/7
+Step 3: rewriting a scalar autograd engine, based on @karpathy's micrograd idea. Each node knows its parents and its local derivative; backward walks the graph in reverse. Gap with the numerical derivative: 1.7e-11.
+
+5/7
+The most instructive bug: writing = instead of += in the addition rule. For c = a + a, you get dc/da = 1 instead of 2. On a·b + a, the same bug goes unnoticed. One test is not enough.
+
+6/7
+And the limit: 40 points and 337 parameters make 27,458 Python nodes. Hence tensors: one node for a whole matrix.
+
+7/7
+Everything is tested before it is written, replayed on a fresh clone, and each module unlocks with the previous module's key. Next: BPE tokenization, by hand.
+
+
+<!-- Blog post — end of scenario S1 Foundations. Drafted by the AI, posted by the student (or not).
+     Every number comes from real outputs (screenshots cited in brackets), measured on the AI's
+     machine CPU; the student's machine was not measured. -->
+
+# Building an LLM from scratch, episode 1: GPT-2 by hand
+
+After a first scenario on foundations, I moved to the core: rewriting GPT-2 124M piece by piece, from
+raw text to logits. Six modules, each started with its tests. At the end, the model exists, it has
+the right number of parameters, and it cannot say anything. That is the expected result.
+
+## 1. Tokenization: recovering GPT-2 from scratch
+
+A byte-level BPE starts from 256 ids: no word is ever unknown. On "aaabdaaabac", three merges take
+11 bytes down to 5 tokens [CAP-S1-002]. I then recovered GPT-2's 50,000 merges from the ranks shipped
+in tiktoken. My encoder produces the same ids as tiktoken on 160,636 bytes of text, but it is about
+70 times slower: 33,720 tokens/s in pure Python versus 2,395,626 for tiktoken, written in Rust.
+
+The traps are worth it: "hello" and "hello" with a leading space are two different tokens;
+"12345678" becomes "123", "45", "678"; the same article costs 1,411 tokens in French and 984 in
+English.
+
+## 2. Data: the sliding window, and an easy leak
+
+L + 1 tokens make one pair: x is the first L, y the last L. The stride sets the size of an epoch: on
+94,629 tokens with L = 256, a stride of 1 shows each token about 255 times, a stride of 256 once
+[CAP-S1-005].
+
+The mistake to avoid: drawing validation windows at random among all windows. With a stride of 1,
+**100%** of validation positions were also seen in training. Splitting the token sequence by position,
+before building windows, brings that to 0.
+
+## 3. Embeddings: a table row
+
+An embedding is a one-hot vector times a matrix. Reading the row directly is better: same result,
+**0.27 ms versus 336 ms**, and 196 MiB of one-hot avoided [CAP-S1-008]. GPT-2's embeddings (tokens and
+positions) hold 39,383,808 parameters, 31.6% of the model. Without position embeddings, a sentence and
+its reverse give the same vectors up to order: word order disappears.
+
+## 4. Attention: the formula, and why each piece
+
+softmax(q·kᵀ / √hd + mask)·v. The causal mask stops a token from reading the future: changing the end
+of a sentence changes nothing at its start (measured difference: 0). Dividing by √hd is not
+decoration: without it, for hd = 256, the mean max softmax weight reaches 0.921; with it, 0.246
+[CAP-S1-011]. My hand-written attention matches PyTorch's to 6e-07, but it is 6 times slower.
+
+## 5. The block: communicate, then compute
+
+x = x + attn(ln_1(x)), then x = x + mlp(ln_2(x)). LayerNorm and GELU written by hand, an MLP from C to
+4C and back, 12C² + 13C parameters per block, 66.6% of them in the MLP [CAP-S1-014]. The experiment
+that taught me the most: without residual connections, the gradient at the input is 17 to 41 times
+smaller right at initialization. It has limits too: at initialization, normalizing before or after
+each sublayer gives the same gradient, so it says nothing about that difference.
+
+## 6. Full GPT-2, untrained
+
+Embeddings, 12 blocks, a final LayerNorm, an output head sharing its weights with the token table:
+**124,439,808 parameters**, counted on the real module (163,037,184 without the sharing), 474.7 MiB in
+float32 [CAP-S1-017]. The projections writing into the residual stream start smaller, as in the GPT-2
+paper: after 12 blocks the stream has a standard deviation of 0.294 instead of 1.576.
+
+And the model knows nothing. Its loss on real text is 10.93, against ln(50,257) = 10.82: the loss of a
+model spreading its bets almost at random. After "Hello, I am", greedy generation repeats the same
+token ten times. On CPU, without a cache, generating one token after 1,000 tokens of context takes
+1.3 s.
+
+## Next
+
+Everything is replayed on a fresh clone, and each module unlocks with the key earned in the previous
+one. Next episode: training it. Loss, perplexity, then OpenAI's released weights.
+
+
+<!-- X thread — end of scenario S1 Foundations. Drafted by the AI, posted by the student (or not).
+     Each post ≤ 280 characters (checked by scripts/check_publications.py).
+     Suggested screenshots: CAP-S1-011 (attention), CAP-S1-017 (untrained GPT-2).
+     Review them before posting: no key, no personal path. -->
+
+1/8
+Step two of my LLM from scratch: GPT-2 124M written by hand, from raw text to logits. Six modules, each tested before it was coded. It can't say anything yet, and that is measured. 🧵
+
+2/8
+Tokenization: a byte-level BPE written by hand, then GPT-2's 50,000 merges recovered from tiktoken's ranks. Same ids as tiktoken on 160,636 bytes. Trap: 'hello' and ' hello' are two different tokens.
+
+3/8
+Data: a window of L + 1 tokens gives one (x, y) pair, y shifted by one. Split train/val by sampling windows at random and 100% of validation positions were already seen in training. Split by position instead.
+
+4/8
+Embeddings: a lookup is one_hot @ W without the one-hot. Same result, 0.27 ms vs 336 ms. And without positions, a sentence and its reverse give the same vectors, just in another order.
+
+5/8
+Attention: dividing scores by sqrt(hd) is not decoration. With hd = 256 and no scaling, the mean max weight reaches 0.921: the softmax saturates. With scaling, 0.246. My hand-written attention matches PyTorch to 6e-07.
+
+6/8
+Block: LayerNorm, GELU and residuals by hand. Without residuals, the gradient at the input is 17 to 41 times smaller right at initialization. The MLP holds two thirds of a block's parameters.
+
+7/8
+Full GPT-2: 124,439,808 parameters, counted on the module. Untrained, its loss is 10.93 vs ln(50,257) = 10.82, and after "Hello, I am" it repeats the same token ten times. Expected: it has learned nothing.
+
+8/8
+Everything is replayed on a fresh clone and each module unlocks with the previous one's key. Next: training it. Loss, perplexity, then OpenAI's released weights.
+
+
+<!-- Article de blog — fin du scénario Installation. Préparé par l'IA, publié par l'élève (ou non).
+     Tous les chiffres viennent de sorties réelles (captures citées entre crochets). -->
+
+# Construire un LLM de zéro, épisode 0 : des fondations qui tiennent
+
+Je me suis lancé un projet long : construire un modèle de langage de zéro, avec GPT-2 comme fil
+conducteur, le réécrire ensuite en Rust, puis apprendre le post-training (SFT, LoRA, DPO, GRPO). Avant
+d'écrire la moindre ligne d'attention, j'ai passé un premier scénario sur trois choses : un
+environnement qui ne bouge plus, PyTorch revu par ses pièges, et un moteur autograd réécrit à la main.
+
+## 1. Un environnement figé, et une machine modeste
+
+Ma machine : Windows 11, une RTX 3050 Laptop de 6 Go, 16 Go de RAM déjà bien occupés. Tout est figé :
+Python 3.12 et PyTorch 2.15 par `uv.lock`, Rust 1.97 par `rust-toolchain.toml`, les outils de test de
+l'interface par `package-lock.json`. Un script `check_env.py` dit ce qui manque, sans jamais afficher
+de nom de machine ni de chemin personnel.
+
+Le calcul qui cadre tout le reste : entraîner en float32 avec AdamW coûte **16 octets par paramètre**
+(poids, gradient, deux moments), avant même les activations. Sur 6 Go, on fait vite le tour.
+
+## 2. PyTorch, revu par ce qui casse
+
+Plutôt que de relire la documentation, j'ai cherché les erreurs silencieuses :
+
+- une prédiction de shape `(3,)` moins une cible `(3, 1)` donne une matrice `(3, 3)`, sans erreur :
+  la MSE vaut **1,333 au lieu de 0** [CAP-I-002] ;
+- un softmax naïf sur des logits autour de 1000 donne **nan** ; retirer le max règle le problème ;
+- sans `zero_grad`, trois `backward()` donnent des gradients **3, puis 6, puis 9**.
+
+J'ai aussi écrit à la main les gradients d'une couche linéaire (dx = dy @ W, dW = dy.T @ x,
+db = dy.sum(0)) et vérifié qu'ils collent à autograd, avec un écart mesuré nul. Les shapes suffisent
+presque à retrouver les formules.
+
+## 3. Réécrire autograd en petit
+
+Dernier module : un moteur autograd scalaire, sur l'idée de micrograd d'Andrej Karpathy (crédit et
+licence dans le dépôt, code réécrit). Chaque nœud garde sa valeur, son gradient, ses parents et sa
+dérivée locale. `backward()` trie le graphe, met le gradient de la sortie à 1, puis remonte.
+
+Ce que les expériences ont montré [CAP-I-005] :
+
+- la dérivée calculée et la dérivée numérique (différence centrée) diffèrent de **1,7e-11** ;
+- avec `=` au lieu de `+=` dans la règle de l'addition, `c = a + a` donne **1 au lieu de 2**. Sur
+  `a·b + a`, le même bug donne le bon résultat : l'ordre de parcours le masque. Un seul test ne suffit
+  donc pas ;
+- ma première version accumulait aussi les gradients des nœuds intermédiaires : deux `backward()`
+  donnaient 9 là où PyTorch donne 6. Corrigé, et consigné dans le journal d'erreurs du projet ;
+- 40 points et 337 paramètres produisent **27 458 nœuds Python**. C'est la vraie leçon : un nœud par
+  scalaire ne passe pas à l'échelle, et c'est pour ça que GPT-2 manipule des tenseurs.
+
+Sur deux demi-lunes, le petit réseau passe d'une perte de 0,3696 à 0,0527, avec une exactitude de
+0,975.
+
+## 4. La méthode
+
+Trois règles m'ont servi tout le long :
+
+1. **Les tests d'abord**, commités avant le code, avec l'état rouge capturé.
+2. **Une référence pour tout** : PyTorch en float64 pour autograd, des tenseurs dorés à 1e-5 pour
+   PyTorch, un rejeu complet sur un clone neuf à la fin [CAP-TEST-INSTALL].
+3. **Des portes** : chaque module s'ouvre avec une clé gagnée aux exercices du précédent. C'est un
+   verrou pédagogique, pas une sécurité, mais il oblige à faire au lieu de lire.
+
+Prochain épisode : la tokenisation BPE, écrite à la main.
+
+
+<!-- Fil X — fin du scénario Installation. Préparé par l'IA, publié par l'élève (ou non).
+     Chaque message ≤ 280 caractères (vérifié par scripts/check_publications.py).
+     Captures suggérées : CAP-I-005 (expériences micrograd), CAP-TEST-INSTALL (rejeu complet).
+     Relis-les avant de publier : aucune clé, aucun chemin personnel. -->
+
+1/7
+Je construis un LLM de zéro, avec GPT-2 comme fil conducteur, puis je le réécrirai en Rust. Premier scénario terminé : l'installation. Pas encore de Transformer, juste des fondations qui tiennent. 🧵
+
+2/7
+Étape 1 : un environnement figé. Python 3.12, PyTorch 2.15, Rust 1.97, tout verrouillé (uv.lock, rust-toolchain.toml). Un script vérifie la machine. Sur ma RTX 3050 de 6 Go, entraîner en float32 avec AdamW coûte 16 octets par paramètre.
+
+3/7
+Étape 2 : remise à niveau PyTorch par les pièges. Une prédiction (3,) moins une cible (3, 1) donne (3, 3) sans erreur : la MSE vaut 1,33 au lieu de 0. Un softmax naïf sur des logits de 1000 donne nan.
+
+4/7
+Étape 3 : réécrire un moteur autograd scalaire, sur l'idée de micrograd d'@karpathy. Un nœud connaît ses parents et sa dérivée locale ; backward parcourt le graphe à l'envers. Écart avec la dérivée numérique : 1,7e-11.
+
+5/7
+Le bug le plus instructif : écrire = au lieu de += dans la règle de l'addition. Pour c = a + a, on obtient dc/da = 1 au lieu de 2. Sur a·b + a, le même bug passe inaperçu. Un seul test ne suffit pas.
+
+6/7
+Et la limite : 40 points et 337 paramètres font 27 458 nœuds Python. D'où les tenseurs : un seul nœud pour une matrice entière.
+
+7/7
+Tout est testé avant d'être codé, rejoué sur un clone neuf, et chaque module s'ouvre avec la clé du précédent. Prochaine étape : la tokenisation BPE, faite main.
+
+
+<!-- Article de blog — fin du scénario S1 Fondamentaux. Préparé par l'IA, publié par l'élève (ou non).
+     Tous les chiffres viennent de sorties réelles (captures citées entre crochets), mesurées sur le
+     CPU de la machine de l'IA ; ta machine n'a pas été mesurée. -->
+
+# Construire un LLM de zéro, épisode 1 : GPT-2 écrit à la main
+
+Après un premier scénario consacré aux fondations, je suis passé au cœur du sujet : réécrire GPT-2
+124M, pièce par pièce, du texte brut jusqu'aux logits. Six modules, chacun commencé par ses tests.
+À la fin, le modèle existe, il a le bon nombre de paramètres, et il ne sait rien dire. C'est le
+résultat attendu.
+
+## 1. Tokenisation : retrouver GPT-2 à partir de zéro
+
+Un BPE sur octets part de 256 identifiants : aucun mot n'est inconnu. Sur « aaabdaaabac », trois
+fusions suffisent à passer de 11 octets à 5 tokens [CAP-S1-002]. J'ai ensuite retrouvé les 50 000
+fusions de GPT-2 à partir des rangs publiés dans tiktoken. Mon encodeur donne les mêmes identifiants
+que tiktoken sur 160 636 octets de texte, mais il est environ 70 fois plus lent : 33 720 tokens/s en
+Python pur contre 2 395 626 pour tiktoken, écrit en Rust.
+
+Les pièges valent le détour : « hello » et « hello » précédé d'une espace sont deux tokens différents ;
+« 12345678 » devient « 123 », « 45 », « 678 » ; le même article coûte 1 411 tokens en français contre
+984 en anglais.
+
+## 2. Données : la fenêtre glissante, et une fuite facile
+
+L + 1 tokens donnent une paire : x est formé des L premiers, y des L derniers. Le pas entre deux
+fenêtres fixe la taille d'une époque : sur 94 629 tokens avec L = 256, un pas de 1 fait voir chaque
+token environ 255 fois, un pas de 256 une seule fois [CAP-S1-005].
+
+L'erreur à ne pas faire : tirer les fenêtres de validation au hasard parmi toutes les fenêtres. Avec
+un pas de 1, **100 %** des positions de validation étaient aussi vues à l'entraînement. Couper la
+suite de tokens par position, avant de faire les fenêtres, ramène ce chiffre à 0.
+
+## 3. Embeddings : une ligne de tableau
+
+Un embedding équivaut à multiplier un vecteur one-hot par une matrice. Il vaut mieux lire
+directement la ligne : même résultat, **0,27 ms contre 336 ms**, et 196 Mio de one-hot évités
+[CAP-S1-008]. Les embeddings de GPT-2 (tokens et positions) font 39 383 808 paramètres, 31,6 % du
+modèle. Sans embeddings de position, une phrase et sa version à l'envers donnent les mêmes vecteurs à
+l'ordre près : l'ordre des mots disparaît.
+
+## 4. Attention : la formule, et pourquoi chaque morceau
+
+softmax(q·kᵀ / √hd + masque)·v. Le masque causal empêche un token de lire le futur : changer la fin
+d'une phrase ne change rien au début (écart mesuré : 0). La division par √hd n'est pas décorative :
+sans elle, pour hd = 256, le poids maximal moyen de la softmax monte à 0,921 ; avec, il reste à 0,246
+[CAP-S1-011]. Mon attention écrite à la main colle à celle de PyTorch à 6e-07 près, mais elle est 6
+fois plus lente.
+
+## 5. Le bloc : communiquer, puis calculer
+
+x = x + attn(ln_1(x)), puis x = x + mlp(ln_2(x)). LayerNorm et GELU écrites à la main, MLP de C à 4C
+et retour, 12C² + 13C paramètres par bloc, dont 66,6 % dans le MLP [CAP-S1-014]. L'expérience qui m'a
+le plus appris : sans les connexions résiduelles, le gradient à l'entrée est 17 à 41 fois plus petit
+dès l'initialisation. Elle a aussi ses limites : à l'initialisation, normaliser avant ou après chaque
+sous-couche donne le même gradient, donc elle ne dit rien de cette différence-là.
+
+## 6. GPT-2 complet, et non entraîné
+
+Embeddings, 12 blocs, une LayerNorm finale, une tête de sortie qui partage ses poids avec la table
+des tokens : **124 439 808 paramètres**, comptés sur le module réel (163 037 184 sans ce partage), soit
+474,7 Mio en float32 [CAP-S1-017]. Les projections qui écrivent dans le flux résiduel démarrent plus
+petites, comme dans le papier GPT-2 : après 12 blocs, le flux a un écart-type de 0,294 au lieu de 1,576.
+
+Et le modèle ne sait rien. Sa perte sur un vrai texte vaut 10,93, pour ln(50 257) = 10,82 : c'est la
+perte d'un modèle qui répartit ses paris presque au hasard. Après « Hello, I am », la génération
+gloutonne répète dix fois le même token. Sur CPU, sans cache, générer un token après 1 000 tokens de
+contexte prend 1,3 s.
+
+## La suite
+
+Tout est rejoué sur un clone neuf, et chaque module s'ouvre avec la clé gagnée au précédent. Prochain
+épisode : l'entraîner. Perte, perplexité, puis les poids publiés par OpenAI.
+
+
+<!-- Fil X — fin du scénario S1 Fondamentaux. Préparé par l'IA, publié par l'élève (ou non).
+     Chaque message ≤ 280 caractères (vérifié par scripts/check_publications.py).
+     Captures suggérées : CAP-S1-011 (attention), CAP-S1-017 (GPT-2 non entraîné).
+     Relis-les avant de publier : aucune clé, aucun chemin personnel. -->
+
+1/8
+Deuxième étape de mon LLM de zéro : GPT-2 124M écrit à la main, du texte brut jusqu'aux logits. Six modules, chacun testé avant d'être codé. Il ne sait encore rien dire, et c'est mesuré. 🧵
+
+2/8
+Tokenisation : un BPE sur octets écrit à la main, puis les 50 000 fusions de GPT-2 retrouvées depuis les rangs de tiktoken. Mêmes identifiants que tiktoken sur 160 636 octets. Piège : 'hello' et ' hello' sont deux tokens différents.
+
+3/8
+Données : une fenêtre de L + 1 tokens donne une paire (x, y), y décalé d'un cran. Couper train/val au hasard par fenêtre : 100 % des positions de validation déjà vues à l'entraînement. Il faut couper par position.
+
+4/8
+Embeddings : un lookup, c'est one_hot @ W sans le one-hot. Même résultat, 0,27 ms contre 336 ms. Et sans positions, « Le chat mange la souris » et sa version à l'envers donnent les mêmes vecteurs, juste dans un autre ordre.
+
+5/8
+Attention : diviser les scores par sqrt(hd) n'est pas décoratif. Avec hd = 256 et sans division, le poids maximal moyen monte à 0,921 : la softmax sature. Avec, 0,246. Mon attention écrite à la main colle à PyTorch à 6e-07.
+
+6/8
+Bloc : LayerNorm, GELU et résidus à la main. Sans résidus, le gradient à l'entrée est 17 à 41 fois plus petit dès l'initialisation. Le MLP porte deux tiers des paramètres d'un bloc.
+
+7/8
+GPT-2 complet : 124 439 808 paramètres, comptés sur le module. Non entraîné, sa perte vaut 10,93 pour ln(50 257) = 10,82, et après « Hello, I am » il répète dix fois le même token. Normal : il n'a rien appris.
+
+8/8
+Tout est rejoué sur un clone neuf et chaque module s'ouvre avec la clé du précédent. Prochaine étape : l'entraîner. Perte, perplexité, puis les poids publiés par OpenAI.
+
+
+# Glossaire FR / EN (facultatif, enrichi à chaque module)
+
+| FR | EN | Module | Définition courte |
+|---|---|---|---|
+| fichier de verrouillage | lockfile | I-1 | Liste figée des versions exactes (et hachages) de toutes les dépendances. |
+| roue | wheel | I-1 | Paquet Python précompilé (.whl) pour une plateforme donnée. |
+| pilote | driver | I-1 | Logiciel système NVIDIA ; il borne la version CUDA utilisable. |
+| Mio / Gio | MiB / GiB | I-1 | 2^20 / 2^30 octets (≠ Mo / Go = 10^6 / 10^9). |
+| porte | gate | I-1 | Série d'exercices dont les réponses déchiffrent les fragments de la clé. |
+
+
+# Journal des erreurs
+
+| ID | Date | Module | Symptôme | Message exact | Cause | Correctif | Capture | Statut |
+|---|---|---|---|---|---|---|---|---|
+| ERR-0001 | 2026-12-09 | I-1 | `uv lock` échoue : téléchargement de métadonnées PyTorch | `error sending request for url (https://download-r2.pytorch.org/whl/cpu/torch-2.15.0%2Bcpu-cp312-cp312-linux_s390x.whl.metadata) … tunnel error: unsuccessful` | (1) l'index PyTorch redirige vers `download-r2.pytorch.org`, hôte non autorisé par le réseau de l'environnement cloud ; (2) uv résolvait aussi des plateformes inutiles (s390x) | Hôte ajouté à l'environnement ; `tool.uv.environments` limité à Linux x86_64 et Windows AMD64 | — (sortie texte ci-contre, pas de capture image : erreur d'infrastructure de l'IA) | Corrigé |
+| ERR-0002 | 2026-12-09 | I-1 | Carte Anki fausse détectée à la relecture | Carte : « 400 M paramètres … Non : 6,4e9 > 6,44e9 » | Erreur de comparaison : 400e6 × 16 = 6 400 000 000 ≤ 6 × 2³⁰ = 6 442 450 944 (calcul exécuté : `True`) | Carte réécrite (« tout juste en théorie, non en pratique ») ; encadré « Piège vérifié » dans le guide | — (vérification par calcul exécuté, voir rapport) | Corrigé |
+| ERR-0003 | 2026-12-09 | I-1 (UI) | 2 tests d'interface en échec au premier passage | `images cassées ../captures/CAP-000.png …` ; `le texte copié diffère du bloc de code` | (1) images `loading="lazy"` non chargées hors écran ; (2) copie asynchrone lue avant la fin de `clipboard.writeText` | Le test force le chargement des images et attend la fin de la copie ; le code de la page n'avait pas de défaut | CAP-TEST-UI (passage final) | Corrigé |
+| ERR-0004 | 2026-12-09 | I-2 (porte) | Génération de la porte I-2 impossible | `RuntimeError: element 0 of tensors does not require grad and does not have a grad_fn` | La référence autograd de la porte était appelée à l'intérieur de `torch.no_grad()` (contexte utilisé pour empêcher l'élève d'utiliser autograd) | `torch.enable_grad()` autour du calcul de référence | — (trace texte ci-contre) | Corrigé |
+| ERR-0005 | 2026-12-09 | I-2 (scellement) | Fichier parasite dans le bloc scellé | `exercises/I-2/__pycache__/i2_pytorch.cpython-312.pyc` listé à l'ouverture | L'import de contrôle du squelette avait écrit un cache Python dans build/ | `_tar_dir` exclut `__pycache__` et `.pyc` ; bloc rescellé | CAP-LOCK-I-1 (liste finale sans .pyc) | Corrigé |
+| ERR-0006 | 2026-12-09 | I-3 | Deux `backward()` successifs sur `y = a*3` : `a.grad = 9` au lieu de 6 | `assert a.grad == 6.0` (obtenu 9.0) | Les gradients des nœuds intermédiaires s'accumulaient eux aussi d'un backward à l'autre ; PyTorch ne garde que ceux des feuilles | `backward()` remet à zéro les nœuds intermédiaires avant le parcours ; encadré « Piège vérifié » dans le guide I-3 (4.3) | CAP-I-005 (expérience 3 : 6,0 et 6,0) | Corrigé |
+| ERR-0007 | 2026-12-09 | I-2 (CI) | `golden/generate.py --check` échoue sur le runner GitHub : tenseurs régénérés différents octet pour octet | sorties différentes de quelques ULP ; écarts relevés dans le log CI du commit 375285a : y 2,384e-07, dx 2,384e-07, dW 2,384e-07, log_softmax 4,768e-07 | Les noyaux float32 du CPU du runner (autres instructions vectorielles) n'arrondissent pas comme ceux de la machine de l'IA | Vérification : entrées identiques bit à bit, sorties ≤ 1e-6 (tolérance du dépôt 1e-5 inchangée pour les tests) | log CI (texte) | EXÉCUTÉ AVEC ANOMALIE, corrigé |
+| ERR-0008 | 2026-12-09 | I-3 (porte) | Génération de la porte I-3 qui ne se termine pas sur certains tirages | aucune (boucle infinie ; trace `faulthandler` dans `generate`) | Les termes `c.relu()` puis `(c*b).relu()` donnent des gradients exactement entiers ou à 3 décimales : `floor(1000·x)` tombe toujours sur un bord, la condition « loin du bord » rejette tout ; même cause pour une expression `tanh` saturée dans E3 | Terme remplacé par `(c*b).relu() ** 2`, expression E3 désaturée, tirage par cas ; vérifié sur 60 générations (0,3 s) et accord exact avec PyTorch | — (trouvé avant tout commit) | Corrigé |
+| ERR-0009 | 2026-12-09 | Guides HTML | Signalé par l'élève : « les styles ne sont pas appliqués sur tous mes HTML » | reproduit : police `Times New Roman`, en-tête transparent ; dans l'aperçu `blob:` : `Failed to read the 'localStorage' property from 'Window': Access is denied for this document.` | (1) CSS et JS chargés par chemin relatif (`assets/…`) : une page ouverte hors de `guides/` (seule, visualiseur, aperçu `blob:`) n'avait ni style ni script ; (2) `app.js` plantait quand `localStorage` est interdit ; (3) images de l'aperçu chargées en `file://`, bloqué par le navigateur | CSS et JS intégrés dans chaque page (`portelib/pagebuild.py`, à la génération et au scellement) ; accès au stockage tolérant ; images de l'aperçu servies depuis le bloc ; nouveau test UI « page autonome » (échoue sans le correctif, passe avec) ; blocs I-2 et I-3 rescellés. Reste : changer `style.css` ou `app.js` impose de resceller les blocs | CAP-TEST-UI (12 PASS) | Corrigé |
+| ERR-0010 | 2026-12-09 | I-EXAM (UI) | Test UI « boutons Copier et NotebookLM » en échec sur la page d'examen | `page.click: Timeout 30000ms exceeded.` | La première version du guide d'examen n'avait pas la section NotebookLM (4 boutons) exigée pour chaque module | Section NotebookLM ajoutée au guide d'examen (le test n'a pas été modifié) ; bloc rescellé | CAP-TEST-UI (12 PASS) | Corrigé |
+| ERR-0011 | 2026-12-09 | S1-2 (tests) | `test_melange_reproductible_avec_la_graine` échoue sur la première implémentation | `assert sorted(a) == sorted(c)` … `At index 9 diff: 72 != 80` | Erreur dans le test, pas dans le code : avec `drop_last=True` (défaut), les 2 fenêtres écartées sur 62 dépendent du mélange, donc deux graines ne voient pas le même ensemble | Le test passe `drop_last=False` ; l'assertion « mêmes fenêtres, autre ordre » est gardée telle quelle (non affaiblie) ; changement visible dans l'historique git après le commit « tests d'abord » | CAP-S1-006 (tests verts) | Corrigé |
+| ERR-0012 | 2026-12-09 | S1-4 (porte) | Génération de la porte S1-4 qui ne se termine pas | aucune (boucle infinie ; trace `faulthandler` dans `ref_head` appelé par `generate`) | Même famille qu'ERR-0008 : en attention causale, la ligne 0 de la sortie vaut exactement v[0] ; avec des données à 2 décimales, 1000·x est entier et tombe toujours sur un bord de floor | Données à 4 décimales ; 30 générations en 0,26 s, références = calcul par boucles en float64 | — (trouvé avant tout commit) | Corrigé |
+| ERR-0013 | 2026-12-09 | Portes et page blanche (chargeur) | Le squelette S1-6 plante à la collecte au lieu d'échouer test par test ; une page blanche correcte aurait planté de même | `AttributeError: 'NoneType' object has no attribute '__dict__'` | `portelib/impl.py` et `core.load_student_module` exécutaient le fichier de l'élève sans l'inscrire dans `sys.modules` ; avec `from __future__ import annotations`, `@dataclass` y cherche son module | Le module est inscrit dans `sys.modules` avant exécution (le contrôle du squelette dans `scripts/seal_block.py` passe aussi par ce chargeur) ; test `tests/test_impl_loader.py` (échoue sans le correctif, passe avec) ; une copie de la référence chargée par `IMPL` passe les 17 tests | — (trouvé avant tout commit de la porte) | Corrigé |
+
+
+# Rapport de validation — livraisons 0 (démarrage + I-1), 1 (I-2) 2 (I-3) et 3 (examen Installation)
+
+Date : 2026-12-09. Machine IA : cloud Linux CPU (Intel Xeon 2,30 GHz, 4 vCPU, 15,7 Gio), sans GPU.
+
+## Exigences et statut de preuve
+
+| Exigence | Statut exigence | Statut de preuve | Preuve / écart |
+|---|---|---|---|
+| Structure du dépôt (section 8) | Validé par l'utilisateur | EXÉCUTÉ ET VÉRIFIÉ | arborescence commitée |
+| Versions figées (uv.lock, Cargo.lock, rust-toolchain.toml) | Validé | EXÉCUTÉ ET VÉRIFIÉ | CAP-000 ; `uv sync --locked` en CI |
+| CI Python + Rust, badge | Indispensable | voir CI GitHub | badge dans README |
+| check_env.py (Linux) | Validé | EXÉCUTÉ ET VÉRIFIÉ | CAP-000 |
+| check_env.py (Windows, GPU) | Validé | NON TESTÉ | attend CAP-000-USER-WIN |
+| check_env.py (Colab) | Validé | NON TESTÉ | attend CAP-000-USER-COLAB |
+| Portes : fragments AES-GCM/PBKDF2, clé hachée, 0 secret en clair | Validé (détails : Défaut retenu) | EXÉCUTÉ ET VÉRIFIÉ | `porte.py ci-verify --scan` ; CAP-LOCK-I-1 ; 12 tests |
+| Compatibilité WebCrypto (navigateur ouvre un bloc scellé par Python) | Défaut retenu | EXÉCUTÉ ET VÉRIFIÉ | CAP-TEST-UI (porte factice, clé de test) |
+| Bloc I-2 scellé | — | NON TESTÉ | I-2 pas encore produit ; la clé I-1 est vérifiable (hachage) |
+| Guide HTML : navigation, copier, zoom, replis, thèmes, responsive | Validé | EXÉCUTÉ ET VÉRIFIÉ | CAP-TEST-UI, CAP-UI-* (8 captures) |
+| Contraste WCAG AA, deux thèmes | Validé | EXÉCUTÉ ET VÉRIFIÉ | min 4,52:1 (CAP-TEST-UI-CONTRAST) |
+| Tableau de bord localStorage + export/import JSON | Validé | EXÉCUTÉ ET VÉRIFIÉ | CAP-TEST-UI |
+| Anki CSV I-1, pack NotebookLM I-1 | Validé | EXÉCUTÉ ET VÉRIFIÉ (fichiers) / NON TESTÉ (import Anki/NotebookLM) | import à faire par l'élève |
+| Tests écrits avant le code | Validé | EXÉCUTÉ AVEC ANOMALIE | infrastructure (check_env, porte) : tests écrits juste après un premier jet ; TDD strict à partir de I-2 |
+| Benchmarks | Indispensable | NON TESTÉ | aucun modèle encore ; démarre en S1 |
+| Tenseurs dorés | Validé | NON TESTÉ | `golden/SHA256SUMS` vide ; démarre en I-2/S1 |
+| reproduce.sh depuis clone neuf | Obligatoire | voir compte rendu QA | — |
+| Phrase de secours | Validé | NON TESTÉ | attend le choix de l'élève (copies de clés de scénario seulement, première au I-EXAM) |
+
+## Compte rendu QA
+- 32 tests pytest + 18 tests page blanche (sur la référence) + 4 cargo test : PASS (CAP-TEST-I1).
+- 11 tests d'interface : PASS (CAP-TEST-UI) après correction de 2 défauts de test (ERR-0003).
+- ruff, ruff format, rustfmt, clippy `-D warnings` : propres.
+- Porte I-1 : référence ouvre 7/7 fragments, chaque mauvaise réponse refusée, mauvaise clé refusée,
+  clé absente en clair des fichiers suivis.
+
+## Compte rendu de l'auditeur de vérité
+- Tous les chiffres du guide I-1 ont été recalculés par exécution (wte 154 389 504 octets ;
+  124 M → 1,85 Gio ; 400 M → 5,96 Gio, ≤ 6 Gio).
+- Erreur trouvée et corrigée : carte Anki 400 M (ERR-0002).
+- Les commandes Windows du guide sont marquées NON TESTÉ (aucune machine Windows côté IA).
+- Aucune syllabe ni clé n'apparaît dans la conversation, les captures ou les logs (sortie masquée ■■■).
+
+---
+
+## Livraison 1 — I-2 Remise à niveau PyTorch (2026-12-09)
+
+Rôles : architecte (découpage en 7 sections = ordre de la clé) ; développeur (i2_pytorch.py,
+expériences, tenseurs dorés, porte I-2) ; QA (tests d'abord, CI, rejeu) ; rédacteur (guide, Anki 15
+cartes, pack NotebookLM) ; concepteur HTML (guide scellé, tests UI étendus aux pages scellées) ;
+auditeur de vérité (ci-dessous).
+
+| Exigence | Statut de preuve | Preuve / écart |
+|---|---|---|
+| Tests commités avant le code | EXÉCUTÉ ET VÉRIFIÉ | commit « I-2 : tests d'abord » précède l'implémentation ; état rouge CAP-I-001 |
+| Shape + valeur pour chaque fonction | EXÉCUTÉ ET VÉRIFIÉ | 19 tests (tests/test_i2_pytorch.py) |
+| Tenseurs dorés I-2 + SHA256SUMS + régénération identique | EXÉCUTÉ ET VÉRIFIÉ | golden/I-2/*.safetensors ; CAP-I-003 |
+| Écart ≤ 1e-5 float32 | EXÉCUTÉ ET VÉRIFIÉ | écart mesuré 0,00e+00 (dx, dW, db) CAP-I-002 ; golden PASS |
+| Pièges vérifiés (reproduits) | EXÉCUTÉ ET VÉRIFIÉ | MSE 1,333 au lieu de 0 ; softmax naïf nan ; grad 3/6/9 (CAP-I-002) |
+| Page blanche : même suite que la référence | EXÉCUTÉ ET VÉRIFIÉ | `porte.py test I-2` : référence 21 PASS ; squelette 21 FAILED (NotImplementedError), attendu |
+| Porte I-2 : 8 exercices, réponses discrètes non devinables | EXÉCUTÉ ET VÉRIFIÉ | booléen + argmax + floor(1000·x) loin des bords ; CAP-LOCK-I-2 ; tests/test_portes.py |
+| Bloc I-2 scellé par la clé I-1, ouvert en CI | EXÉCUTÉ ET VÉRIFIÉ | ci-verify : I-1 bloc_suivant=OK ; CAP-LOCK-I-1 (liste des fichiers déchiffrés) |
+| Guide I-2 : contraste, images, copier, mobile | EXÉCUTÉ ET VÉRIFIÉ | 11 tests UI sur 3 pages ; ratio min 4,86:1 (clair) / 6,41:1 (sombre) |
+| Captures CAP-UI I-2 | EXÉCUTÉ ET VÉRIFIÉ | scellées avec le bloc (captures/ui/ après ouverture) pour ne pas exposer la page |
+| Benchmarks | NON TESTÉ (non applicable) | pas de modèle de langage en I-2 ; début en S1 |
+
+Compte rendu QA : 58 tests pytest PASS, 11 tests UI PASS, ruff/rustfmt/clippy propres,
+`ci-verify --scan` OK (0 secret en clair). Défauts trouvés et corrigés : ERR-0004, ERR-0005.
+
+Compte rendu de l'auditeur : chiffres du guide recontrôlés sur les sorties réelles (0,6532 → 0,0028 ;
+64/64 ; 82 paramètres ; 0,63 s ; MLP GPT-2 4 722 432 = 2·768·3072 + 3072 + 768 ; floor(1000 ln 8) = 2079).
+Statement « ln 50257 ≈ 10,82 » vérifié par le test `test_cross_entropy_uniform_is_log_vocab`.
+Les captures d'expériences (CAP-I-00x) restent publiques : elles montrent des sorties, pas des solutions.
+
+## Livraison 2 — I-3 micrograd (2026-12-09)
+
+| Exigence | Statut de preuve | Preuve / écart |
+|---|---|---|
+| Tests commités avant le code | EXÉCUTÉ ET VÉRIFIÉ | commit « I-3 : tests d'abord » (196686d) avant 83b47f6 ; état rouge CAP-I-004 |
+| Comparaison à PyTorch float64 (≤ 1e-9) | EXÉCUTÉ ET VÉRIFIÉ | 17 tests PASS (CAP-I-006) ; le test MLP compare la sortie, les gradients des poids de la 1re couche et des biais de la dernière (pas tous les gradients) |
+| Pièges reproduits | EXÉCUTÉ ET VÉRIFIÉ | c = a + a : 1,0 avec « = » ; 6 et non 9 (ERR-0006) ; 27 458 nœuds (CAP-I-005) |
+| Tenseurs dorés | NON APPLICABLE | référence = PyTorch recalculé à chaque test |
+| Page blanche : même suite | EXÉCUTÉ ET VÉRIFIÉ | `porte.py test I-3` : référence 17 PASS ; squelette 17 FAILED (attendu) |
+| Porte I-3 : 7 exercices, réponses discrètes | EXÉCUTÉ ET VÉRIFIÉ | floor(1000·x) loin des bords ; 60 générations vérifiées contre PyTorch ; CAP-LOCK-I-3 ; ci-verify OK |
+| Bloc I-3 scellé par la clé I-2 | EXÉCUTÉ ET VÉRIFIÉ | ci-verify : I-2 bloc_suivant=OK ; CAP-LOCK-I-2 (liste des 11 fichiers déchiffrés) |
+| Guide I-3 : UI, contraste | EXÉCUTÉ ET VÉRIFIÉ | 11 tests UI sur 4 pages ; I-3 ratio min 4,86:1 (clair) / 6,41:1 (sombre) |
+| Mesures de vitesse | EXÉCUTÉ AVEC ANOMALIE | temps variables d'une exécution à l'autre (forward micrograd 250 puis 265 ms) : le guide cite la capture et le signale |
+
+Compte rendu QA : 77 tests pytest PASS, 11 tests UI PASS, ruff propre. Défauts : ERR-0006, ERR-0008
+corrigés ; ERR-0007 (CI) corrigé, écarts réels relevés dans le log (max 4,768e-07 ≤ 1e-6).
+Sommaire des guides : numéro « 10. » rogné, corrigé (CSS) et revérifié sur capture.
+
+Compte rendu de l'auditeur : chiffres du guide recontrôlés sur CAP-I-005/006 (1,7e-11 ; 2,0/1,0 ;
+6,0/6,0 ; 337 = 16·3 + 16·17 + 17 ; 27 458 ; 265,4/17,6 ms contre 0,62/0,58 ms ; 0,3696 → 0,0527 ;
+0,975 ; 7,1 s). Une formulation trop forte (« tous les gradients ») corrigée avant scellement.
+Cartes Anki de la porte : réponse exacte en tête du dos de carte, pour éviter toute ambiguïté.
+
+## Livraison 3 — Examen Installation (2026-12-09)
+
+| Exigence | Statut de preuve | Preuve / écart |
+|---|---|---|
+| Examen de fin de scénario, clé ouvrant le scénario suivant | EXÉCUTÉ ET VÉRIFIÉ | porte I-EXAM (8 exercices), `bloc_suivant` = S1-1 (N/A tant que S1-1 n'est pas produit) ; CAP-LOCK-I-EXAM |
+| Réponses discrètes, références justes, bug détecté | EXÉCUTÉ ET VÉRIFIÉ | 25 générations : références E2/E3 à ≤ 1e-5 d'autograd, bug toujours détecté |
+| Bloc I-EXAM scellé par la clé I-3 | EXÉCUTÉ ET VÉRIFIÉ | ci-verify : I-3 bloc_suivant=OK |
+| 4 épreuves (page blanche, Anki J+1/J+7/J+30, explication ≥ 16/20, récitation) | PROPOSÉ | décrites dans le guide d'examen ; validées par l'élève (Phase B) |
+| Copie de secours chiffrée par la phrase de l'élève | EXÉCUTÉ ET VÉRIFIÉ | 2 tests (aller-retour masqué, refus) ; CAP-SECOURS-I avec phrase factice ; la vraie phrase n'a jamais été demandée dans le chat |
+| Code final (1re syllabe de chaque clé de scénario) | PROPOSÉ | annoncé dans le guide ; vérification à l'examen S5 |
+| Rejeu sur clone neuf | EXÉCUTÉ ET VÉRIFIÉ | CAP-TEST-INSTALL : clone neuf du commit 9befc0a, `reproduce.sh` complet (81 tests, pages blanches I-1/I-2/I-3 sur la référence 18/21/17, tenseurs dorés, portes, Rust, 12 tests UI) : REPRODUCTION OK |
+| Archive ZIP du scénario | EXÉCUTÉ ET VÉRIFIÉ | `scripts/archive_scenario.py install` : fichiers suivis par git uniquement + MANIFEST SHA-256 ; aucun fichier local (état des portes, réponses, journal de secours) |
+| Publications FR/EN (fil X + article) | PROPOSÉ | `publications/fr|en/01_*` ; chiffres tirés des captures ; longueur des messages vérifiée (`check_publications.py`, test pytest) ; publication par l'élève uniquement |
+| Captures sans secret ni chemin privé | EXÉCUTÉ AVEC ANOMALIE | aucun secret ; CAP-I-001 montre le chemin du conteneur de l'IA (`/home/user/...`), sans donnée de l'élève : gardée telle quelle (capture d'un état rouge non rejouable à l'identique) |
+
+Compte rendu QA : 81 tests pytest PASS, 12 tests UI PASS (5 pages), ruff propre, ci-verify OK
+(0 secret en clair). Défaut : ERR-0010 corrigé sans toucher au test.
+
+Compte rendu de l'auditeur : valeurs de la fiche recontrôlées (MLP(3, [4, 4, 1]) = 16 + 20 + 5 = 41 ;
+dc/da = 2a + 1 = 7 en a = 3 ; 8d² + 7d = 33 216 pour d = 64 ; 16 octets/paramètre). Les seuils « 13/15 »
+de la récitation et « J+7 » sont des choix pédagogiques proposés, modifiables.
+
+## Livraison 4 — S1-1 Tokenisation (2026-12-09)
+
+| Exigence | Statut de preuve | Preuve / écart |
+|---|---|---|
+| Tests d'abord, état rouge capturé | EXÉCUTÉ ET VÉRIFIÉ | commit « S1-1 : tests d'abord » ; CAP-S1-001 |
+| BPE fait main, GPT-2 identique à tiktoken | EXÉCUTÉ ET VÉRIFIÉ | 18 tests (CAP-S1-003) ; identifiants identiques sur 7 843 et 160 636 octets (CAP-S1-002) |
+| Tenseur doré | EXÉCUTÉ ET VÉRIFIÉ | `golden/S1-1/gpt2_ids.safetensors`, identifiants produits par tiktoken, comparaison exacte |
+| Banc d'essai tokens/s et mémoire en CSV | EXÉCUTÉ ET VÉRIFIÉ | 33 720 contre 2 395 626 tokens/s sur la machine de l'IA (CPU) ; mémoire Rust non vue par tracemalloc (borne basse, signalée) |
+| Porte S1-1, bloc scellé par la clé I-EXAM | EXÉCUTÉ ET VÉRIFIÉ | ci-verify : I-EXAM bloc_suivant=OK ; CAP-LOCK-S1-1 |
+| Guide HTML (WCAG AA, deux thèmes, mobile) | EXÉCUTÉ ET VÉRIFIÉ | 12 tests UI PASS, contraste minimal 4,86:1 (clair) ; CAP-UI-S1-1-* dans le bloc |
+| Page blanche, explication, Anki, récitation | PROPOSÉ | à réaliser par l'élève (Phase B) |
+
+Compte rendu QA : 102 tests pytest PASS, 12 tests UI PASS (6 pages), ruff propre, ci-verify OK.
+
+Compte rendu de l'auditeur : chiffres du guide recontrôlés sur CAP-S1-002. Une valeur venant d'une
+exécution antérieure (0,23 s pour retrouver les fusions) a été remplacée par celle de la capture (0,30 s)
+avant scellement. Le rapport 1 411 / 984 ≈ 1,43 justifie « environ 43 % de tokens de plus ».
+
+## Livraison 5 — S1-2 Données : fenêtre glissante (2026-12-09)
+
+| Exigence | Statut de preuve | Preuve / écart |
+|---|---|---|
+| Tests d'abord, état rouge capturé | EXÉCUTÉ ET VÉRIFIÉ | commit 25bb7df ; CAP-S1-004 |
+| Fenêtres, Dataset, DataLoader, split | EXÉCUTÉ ET VÉRIFIÉ | 61 tests contre une boucle naïve et le tenseur doré (CAP-S1-006) |
+| Test modifié après le commit « tests d'abord » | EXÉCUTÉ AVEC ANOMALIE | ERR-0011 : erreur du test (drop_last), corrigée sans affaiblir l'assertion ; visible dans git |
+| Expériences (vue/copie, fuite, graine) | EXÉCUTÉ ET VÉRIFIÉ | CAP-S1-005 : 184,3 Mio copiés contre 0,7 Mio ; 100,0 % de fuite (fenêtres au hasard) contre 0 (position) |
+| Banc d'essai en CSV | EXÉCUTÉ ET VÉRIFIÉ | 52 à 146 millions de tokens/s, CPU de l'IA, au moins 1 s par mesure ; machine de l'élève non mesurée |
+| Porte S1-2, bloc scellé par la clé S1-1 | EXÉCUTÉ ET VÉRIFIÉ | ci-verify : S1-1 bloc_suivant=OK ; CAP-LOCK-S1-2 ; 40 générations : références = boucle explicite |
+| Squelette de page blanche | EXÉCUTÉ ET VÉRIFIÉ | squelette : 61 échecs propres ; référence par le même chemin `IMPL` : 61 succès |
+| Guide HTML | EXÉCUTÉ ET VÉRIFIÉ | 12 tests UI PASS (7 pages), contraste min 4,86:1 ; CAP-UI-S1-2-* dans le bloc |
+| Page blanche, explication, Anki, récitation | PROPOSÉ | à réaliser par l'élève (Phase B) |
+
+Compte rendu QA : 165 tests pytest PASS, 12 tests UI PASS, ruff propre, ci-verify OK.
+
+Compte rendu de l'auditeur : deux corrections avant scellement. (1) L'expérience 4 cherchait les
+départs par contenu, ce qui est faux sur un texte répété (même départ 4104 pour deux graines) : elle
+travaille désormais sur les positions. (2) Le guide disait « le quart de ta RAM » pour 1 462,6 Mio sur
+8 Gio : c'est environ 18 %, corrigé. Banc d'essai : les mesures de 1 à 2 ms ont été remplacées par des
+mesures d'au moins 1 s.
+
+## Livraison 6 — S1-3 Embeddings (2026-12-09)
+
+| Exigence | Statut de preuve | Preuve / écart |
+|---|---|---|
+| Tests d'abord, état rouge capturé | EXÉCUTÉ ET VÉRIFIÉ | commit aa682aa ; CAP-S1-007 |
+| Lookup, module, gradient creux, sinusoïdes | EXÉCUTÉ ET VÉRIFIÉ | 12 tests (CAP-S1-009), tenseur doré calculé par double boucle |
+| Expériences | EXÉCUTÉ ET VÉRIFIÉ | CAP-S1-008 : écart lookup/one-hot 0 ; 0,27 ms contre 335,78 ms ; 509/50 257 lignes avec gradient |
+| Compte total de GPT-2 124M (124 439 808) | PROPOSÉ | calculé par formule ; vérification sur le vrai module prévue en S1-6 |
+| Banc d'essai en CSV | EXÉCUTÉ ET VÉRIFIÉ | 0,76 à 3,6 millions de tokens/s (CPU de l'IA) ; baisse pour B=8, T=1024 non expliquée (signalé) |
+| Porte S1-3, bloc scellé par la clé S1-2 | EXÉCUTÉ ET VÉRIFIÉ | ci-verify : S1-2 bloc_suivant=OK ; CAP-LOCK-S1-3 ; 40 générations : sorties et gradients = calcul à la main |
+| Guide HTML | EXÉCUTÉ ET VÉRIFIÉ | 12 tests UI PASS (8 pages) ; CAP-UI-S1-3-* dans le bloc |
+| Page blanche, explication, Anki, récitation | PROPOSÉ | à réaliser par l'élève (Phase B) |
+
+Compte rendu QA : 179 tests pytest PASS, 12 tests UI PASS, ruff propre, ci-verify OK. Squelette : échecs
+propres (NotImplementedError).
+
+Compte rendu de l'auditeur : l'expérience 3 comparait d'abord deux phrases qui ne se tokenisent pas
+avec les mêmes tokens (« le » et « le » précédé d'une espace) ; elle ne prouvait rien. Refaite en
+inversant les mêmes identifiants. Le guide précise que 8537 est le token « chat » précédé d'une espace.
+
+## Livraison 7 — S1-4 Attention (2026-12-09)
+
+| Exigence | Statut de preuve | Preuve / écart |
+|---|---|---|
+| Tests d'abord, état rouge capturé | EXÉCUTÉ ET VÉRIFIÉ | commit 69c3d67 ; CAP-S1-010 |
+| Attention causale et multi-têtes | EXÉCUTÉ ET VÉRIFIÉ | 13 tests (CAP-S1-012) : = F.sdpa (1e-5), = têtes par boucles, causalité, tenseur doré float64 |
+| Expériences | EXÉCUTÉ ET VÉRIFIÉ | CAP-S1-011 : saturation sans sqrt(hd) (0,921 contre 0,246) ; masque : écart 0 sur le passé ; écart 5,96e-07 avec F.sdpa |
+| Banc d'essai en CSV | EXÉCUTÉ ET VÉRIFIÉ | 44 186 à 11 087 tokens/s de T = 128 à 1024 (CPU de l'IA, B = 1) |
+| Porte S1-4, bloc scellé par la clé S1-3 | EXÉCUTÉ ET VÉRIFIÉ | ci-verify : S1-3 bloc_suivant=OK ; CAP-LOCK-S1-4 ; 30 générations : E3 = boucles float64 |
+| Guide HTML | EXÉCUTÉ ET VÉRIFIÉ | 12 tests UI PASS (9 pages) ; CAP-UI-S1-4-* dans le bloc |
+| Page blanche, explication, Anki, récitation | PROPOSÉ | à réaliser par l'élève (Phase B) |
+
+Compte rendu QA : 194 tests pytest PASS, 12 tests UI PASS, ruff propre, ci-verify OK. Défaut : ERR-0012
+(génération infinie), trouvé et corrigé avant commit.
+
+Compte rendu de l'auditeur : le titre de l'expérience 1 annonçait T = 5 pour une phrase de 6 tokens ;
+corrigé avant capture. Le guide signale que les poids de l'expérience 1 viennent de matrices non
+entraînées et n'ont pas de sens linguistique.
+
+## Livraison 8 — S1-5 Bloc Transformer (2026-12-09)
+
+| Exigence | Statut de preuve | Preuve / écart |
+|---|---|---|
+| Tests d'abord, état rouge capturé | EXÉCUTÉ ET VÉRIFIÉ | commit b40ec7e ; CAP-S1-013 |
+| LayerNorm, GELU, MLP, bloc pré-normalisé | EXÉCUTÉ ET VÉRIFIÉ | 13 tests (CAP-S1-015) : = nn.LayerNorm (1e-5), = F.gelu tanh (1e-6), composition pré-norm, identité si sorties nulles, causalité, tenseur doré float64 |
+| Expériences | EXÉCUTÉ ET VÉRIFIÉ | CAP-S1-014 : 7 087 872 paramètres par bloc (= module réel) ; sans résidus, gradient d'entrée 17 à 41 fois plus petit ; pré-norm et post-norm égaux à l'initialisation |
+| Banc d'essai en CSV | EXÉCUTÉ ET VÉRIFIÉ | 12 072 à 8 534 tokens/s de T = 128 à 1024 (CPU de l'IA, B = 1, forward) |
+| Porte S1-5, bloc scellé par la clé S1-4 | EXÉCUTÉ ET VÉRIFIÉ | ci-verify : S1-4 bloc_suivant=OK ; CAP-LOCK-S1-5 ; 30 générations : références déterministes, pire durée 0,05 s |
+| Guide HTML | EXÉCUTÉ ET VÉRIFIÉ | 12 tests UI PASS (10 pages) ; CAP-UI-S1-5-* dans le bloc |
+| Page blanche, explication, Anki, récitation | PROPOSÉ | à réaliser par l'élève (Phase B) ; squelette : 13 tests rouges (NotImplementedError), aucun échec d'import |
+
+Compte rendu QA : 209 tests pytest PASS, 12 tests UI PASS, ruff propre, ci-verify OK.
+
+Compte rendu de l'auditeur : la première version de l'expérience 4 (perte `out²`) produisait un gradient
+post-norm d'environ 1e-8, artefact de la perte et non propriété du bloc ; corrigée avant capture. Le guide
+dit explicitement que l'avantage de la pré-normalisation en entraînement profond n'est pas mesuré ici.
+La phrase sur la lenteur du bloc par rapport à l'attention seule est marquée comme explication non
+mesurée séparément.
+
+## Livraison 9 — S1-6 GPT-2 124M (2026-12-09)
+
+| Exigence | Statut de preuve | Preuve / écart |
+|---|---|---|
+| Tests d'abord, état rouge capturé | EXÉCUTÉ ET VÉRIFIÉ | commit 72442b1 ; CAP-S1-016 |
+| GPT complet, tête liée, init GPT-2, génération | EXÉCUTÉ ET VÉRIFIÉ | 17 tests (CAP-S1-018) : 124 439 808 sur `meta`, 163 037 184 sans liaison, causalité, positions, recadrage, tenseur doré float64 (1e-5) |
+| Test GPU `test_gpu_egale_cpu` | NON TESTÉ | marqué `gpu`, exclu de la CI, jamais exécuté par l'IA (pas de GPU) ; commande donnée à l'élève |
+| Expériences | EXÉCUTÉ ET VÉRIFIÉ | CAP-S1-017 : flux résiduel après 12 blocs 0,294 (init GPT-2) contre 1,576 ; perte initiale 10,93 pour ln V = 10,82 ; génération non entraînée : 15926 répété |
+| Banc d'essai en CSV | EXÉCUTÉ ET VÉRIFIÉ | forward 804 à 1 058 tokens/s ; génération 17,71 tokens/s après 16 tokens, 0,75 après 1000 (CPU de l'IA, B = 1, sans cache KV) |
+| Porte S1-6, bloc scellé par la clé S1-5 | EXÉCUTÉ ET VÉRIFIÉ | ci-verify : S1-5 bloc_suivant=OK ; CAP-LOCK-S1-6 ; 30 générations déterministes (pire 0,16 s) ; chacun des 5 bugs de GPTBogue change les logits |
+| Guide HTML | EXÉCUTÉ ET VÉRIFIÉ | 12 tests UI PASS (11 pages) ; CAP-UI-S1-6-* dans le bloc |
+| Page blanche, explication, Anki, récitation | PROPOSÉ | à réaliser par l'élève (Phase B) ; squelette : 17 tests rouges, aucune erreur de collection ; copie de la référence via IMPL : 17 PASS |
+
+Compte rendu QA : 230 tests pytest PASS (1 test GPU désélectionné), 12 tests UI PASS, ruff propre,
+ci-verify OK, tenseurs dorés régénérés à l'identique. Défaut : ERR-0013 (chargeur de modules de
+l'élève), trouvé par le contrôle du squelette avant le commit de la porte, avec test de non-régression
+vérifié en échec sans le correctif.
+
+Compte rendu de l'auditeur : (1) première explication de la répétition du token 15926 (« prédiction
+quasi constante ») réfutée par la mesure (719 argmax distincts sur 2 048 positions) : le guide ne
+garde que les faits mesurés et dit que la cause n'a pas été étudiée. (2) Commentaire de code « GPT-2
+entraînait avec un dropout de 0,1 » retiré : non vérifié. (3) L'init 1/sqrt(2L) est présentée comme
+lecture du papier (N = nombre de couches résiduelles, pris égal à 2L). (4) Mémoire d'entraînement
+avec Adam : calculée, pas mesurée, et dite comme telle.
+
+## Livraison 10 — Examen S1 et fin du scénario S1 (2026-12-09)
+
+| Exigence | Statut de preuve | Preuve / écart |
+|---|---|---|
+| Porte d'examen S1, bloc scellé par la clé S1-6 | EXÉCUTÉ ET VÉRIFIÉ | ci-verify : S1-6 bloc_suivant=OK ; CAP-LOCK-S1-EXAM ; 30 générations déterministes (pire 0,08 s) ; `gpt_forward` fonctionnel de référence = classe de S1-6 sur 30 tirages sur 30 |
+| Copie de secours du scénario S1 | EXÉCUTÉ ET VÉRIFIÉ | CAP-SECOURS-S1 : dossier temporaire, phrase factice ; mauvaise clé et phrases différentes refusées, clé absente du fichier chiffré, lecture masquée, journal sans secret |
+| Rejeu sur clone neuf | EXÉCUTÉ ET VÉRIFIÉ | CAP-TEST-S1 (commit 65d3bd8) : 232 tests PASS, page blanche I-1 à S1-6 sur la référence, tenseurs dorés identiques, portes OK, Rust OK, 12 tests UI PASS, REPRODUCTION OK |
+| Archive ZIP du scénario | EXÉCUTÉ ET VÉRIFIÉ | `scripts/archive_scenario.py s1` : fichiers suivis par git uniquement + MANIFEST SHA-256 ; contrôlé : aucun fichier de `build/`, `progress/`, réponses ou copie de secours ; 7 blocs S1 présents, chiffrés |
+| Publications FR/EN | PROPOSÉ | `publications/*/02_s1_*` : chiffres tirés de CAP-S1-002, 005, 008, 011, 014, 017 ; fils ≤ 280 caractères (check_publications OK) ; publication par l'élève seulement |
+| Épreuves de l'élève (pages blanches, Anki J+1/J+7/J+30, oral, récitation) | PROPOSÉ | à réaliser par l'élève (Phase B) |
+
+Compte rendu QA : 232 tests pytest PASS (1 test GPU désélectionné), 12 tests UI PASS (12 pages),
+ruff propre, ci-verify OK. Chacun des 5 bugs de `fenetres` change la sortie sur au moins un tirage ;
+la génération retire les cas jusqu'à ce que le bug tiré soit visible (le bug `<=` n'apparaît que si
+n − L est un multiple du stride).
+
+Compte rendu de l'auditeur : publications relues chiffre par chiffre contre les captures ; deux
+précisions apportées avant commit (phrase exacte de l'expérience et « à l'ordre près » dans le message 4
+des fils). Les vitesses citées sont celles du CPU de l'IA et le disent. L'archive ne contenait pas les
+publications : corrigé dans le script.
+
+
+# Journal des modifications
+
+## [0.11.0] — 2026-12-09
+### Ajouté
+- Examen S1 (S1-EXAM) : porte de 8 exercices de synthèse (BPE à la main, fenêtres boguées, attention à la main, `gpt_forward` écrit en fonctions, paramètres et mémoire sur RTX 3050, chaîne texte -> token suivant, oral, révision J+7 sur les six paquets) ; bloc scellé avec la clé de S1-6 ; sa clé ouvrira S2-1.
+- Copie de secours du scénario S1 (`porte.py secours-ecrire s1`) ; `scripts/demo_secours.py` prend le scénario en argument.
+- Fin du scénario S1 : rejeu complet sur un clone neuf (CAP-TEST-S1), `scripts/reproduce.sh` rejoue aussi la page blanche S1-1 à S1-6 sur la référence ; publications FR/EN (article et fil X), rédigées par l'IA, à publier par l'élève.
+- CREDITS : papier GPT-2 et noms des poids (OpenAI) ; lecture « N = 2L » de l'init (nanoGPT).
+### Modifié
+- `scripts/archive_scenario.py` : l'archive d'un scénario contient aussi `publications/` et le glossaire.
+
+## [0.10.0] — 2026-12-09
+### Ajouté
+- S1-6 GPT-2 124M : `python/s1/s1_6_gpt.py` (tests d'abord, 17 tests + 1 test GPU marqué, exclu de la CI) : `GPTConfig`, `GPTModel` aux noms de GPT-2, tête liée à `wte` (124 439 808 paramètres, compté sur `meta`), init GPT-2 avec c_proj à 0,02/sqrt(2L), `generate_greedy` avec recadrage ; tenseur doré `golden/S1-6` (GPT de 2 blocs en float64).
+- Expériences (inventaire, init, génération non entraînée, perte initiale) et banc d'essai forward et génération (`benchmarks/results/s1_6_gpt.csv`).
+- Porte S1-6 (8 exercices) ; bloc S1-6 scellé avec la clé de S1-5 ; sa clé ouvrira l'examen S1-EXAM.
+- `tests/test_impl_loader.py` (non-régression d'ERR-0013).
+### Corrigé
+- ERR-0013 : le code de l'élève chargé depuis un fichier n'était pas inscrit dans `sys.modules` ; `@dataclass` avec annotations différées plantait (chargeur de la page blanche, des portes et du contrôle de squelette au scellement).
+
+## [0.9.0] — 2026-12-09
+### Ajouté
+- S1-5 Bloc Transformer : `python/s1/s1_5_block.py` (tests d'abord, 13 tests) : LayerNorm et GELU tanh écrites à la main (= PyTorch), MLP C → 4C → C, bloc pré-normalisé aux noms de GPT-2 (12C² + 13C paramètres) ; tenseur doré `golden/S1-5` (float64, formules à la main).
+- Expériences (résidus, pré-norm et post-norm empilés jusqu'à 48 blocs) et banc d'essai (`benchmarks/results/s1_5_block.csv`).
+- Porte S1-5 (8 exercices) ; bloc S1-5 scellé avec la clé de S1-4 : guide, squelette, Anki (15 cartes), pack NotebookLM.
+### Corrigé
+- Expérience 4 : la perte `out²` rendait le gradient post-norm quasi nul par construction ; remplacée par une projection fixe avant toute capture.
+
+## [0.8.0] — 2026-12-09
+### Ajouté
+- S1-4 Attention : `python/s1/s1_4_attention.py` (tests d'abord, 13 tests) : attention écrite à la main (= `F.scaled_dot_product_attention`), masque causal, `CausalSelfAttention` multi-têtes aux noms de GPT-2 ; tenseur doré `golden/S1-4` (float64, boucles).
+- Expériences et banc d'essai (`benchmarks/results/s1_4_attention.csv`).
+- Porte S1-4 (8 exercices) ; bloc S1-4 scellé avec la clé de S1-3.
+### Corrigé
+- ERR-0012 : génération de la porte S1-4 infinie (sorties sur un bord de floor), données à 4 décimales.
+
+## [0.7.0] — 2026-12-09
+### Ajouté
+- S1-3 Embeddings : `python/s1/s1_3_embeddings.py` (tests d'abord, 12 tests) : lookup = one-hot @ W, module tokens + positions (init GPT-2 N(0, 0,02)), gradient creux, positions sinusoïdales ; tenseur doré `golden/S1-3`.
+- Expériences et banc d'essai (`benchmarks/results/s1_3_embeddings.csv`).
+- Porte S1-3 (8 exercices, tables entières : jugement exact) ; bloc S1-3 scellé avec la clé de S1-2.
+
+## [0.6.0] — 2026-12-09
+### Ajouté
+- S1-2 Données : `python/s1/s1_2_data.py` (tests d'abord, 61 tests) : fenêtre glissante par `unfold` sans copie, Dataset paresseux, DataLoader reproductible (graine), split train/val par position ; tenseur doré `golden/S1-2`.
+- Expériences et banc d'essai du DataLoader (`benchmarks/results/s1_2_dataloader.csv`).
+- Porte S1-2 (8 exercices) ; bloc S1-2 scellé avec la clé de S1-1 : guide, squelette, Anki (15 cartes), pack NotebookLM.
+### Corrigé
+- ERR-0011 : test de mélange faux avec `drop_last=True` (le test, pas le code) ; assertion conservée.
+
+## [0.5.0] — 2026-12-09
+### Ajouté
+- S1-1 Tokenisation : `python/s1/s1_1_bpe.py` (tests d'abord, 18 tests), BPE fait main, découpage GPT-2, GPT-2 reconstruit depuis les rangs et identique à tiktoken, tenseur doré `golden/S1-1`.
+- Expériences et banc d'essai tokens/s et mémoire (`benchmarks/results/s1_1_tokenizer.csv`).
+- Porte S1-1 (8 exercices) ; bloc S1-1 scellé avec la clé de l'examen Installation : guide, squelette de page blanche, Anki (15 cartes), pack NotebookLM.
+
+## [0.4.1] — 2026-12-09
+### Ajouté
+- Fin du scénario Installation : rejeu complet sur clone neuf (CAP-TEST-INSTALL), `scripts/archive_scenario.py`, publications FR/EN (fil X + article) et leur contrôle (`scripts/check_publications.py`).
+- CI et `reproduce.sh` : pages blanches I-2 et I-3 exécutées sur la référence.
+
+## [0.4.0] — 2026-12-09
+### Ajouté
+- Examen Installation (I-EXAM) : porte de 8 exercices (mémoire, shapes, pas de SGD à la main, backward à réparer, méthode de débogage, paramètres d'un MLP de bloc, oral, Anki J+7) ; sa clé ouvre S1-1.
+- Bloc I-EXAM scellé avec la clé de I-3 : guide d'examen (4 épreuves, code final, bilan), fiche de récitation, pack NotebookLM.
+- Copie de secours : `porte.py secours-ecrire|secours-lire <scénario>` (saisies masquées, clé chiffrée par la phrase de l'élève, usage consigné sans secret) ; tests et démonstration (CAP-SECOURS-I).
+
+## [0.3.1] — 2026-12-09
+### Corrigé
+- Guides HTML autonomes : CSS et JS intégrés dans chaque page ; styles et scripts actifs même ouverts hors de `guides/` ou en aperçu de bloc déchiffré (ERR-0009). Nouveau test UI « page autonome ».
+
+## [0.3.0] — 2026-12-09
+### Ajouté
+- I-3 micrograd : `python/install/i3_micrograd.py` (tests d'abord, 17 tests contre PyTorch float64), `numerical_grad`, cinq expériences.
+- Porte I-3 (7 exercices) ; bloc I-3 scellé avec la clé de I-2 (`locked/I-3.enc.json`) ; `porte.py test I-3`.
+### Corrigé
+- `backward()` de micrograd : seules les feuilles accumulent (ERR-0006).
+- Vérification des tenseurs dorés tolérante aux ULP du CPU de la CI (ERR-0007).
+- Sommaire des guides : numéros à deux chiffres rognés.
+
+## [0.2.0] — 2026-12-09
+### Ajouté
+- I-2 Remise à niveau PyTorch : `python/install/i2_pytorch.py` (tests d'abord), expériences, tenseurs dorés `golden/I-2/`.
+- Porte I-2 (8 exercices) ; bloc I-2 scellé avec la clé de I-1 (`locked/I-2.enc.json`).
+- `porte.py test <bloc>` : la page blanche passe la même suite que la référence (`IMPL=`).
+- Tests UI étendus aux guides scellés (déchiffrés en mémoire en CI) ; `scripts/seal_block.py`, `scripts/ui_prepare.py`.
+
+## [0.1.0] — 2026-12-09
+### Ajouté
+- Structure du dépôt (section 8), licence MIT, README, CREDITS.
+- Python 3.12 + PyTorch 2.15.0 figés par `uv.lock` (index CPU sous Linux, cu132 sous Windows) ; Rust 1.97.0 figé par `rust-toolchain.toml`.
+- CI GitHub Actions : `ci-python.yml` (ruff, pytest, portes, sommes de contrôle) et `ci-rust.yml` (rustfmt, clippy, cargo test).
+- `scripts/check_env.py` (I-1), crate Rust `check-env`.
+- Système de portes : `porte.py` + `python/portelib` (PBKDF2-SHA256 + AES-256-GCM, compatible WebCrypto) ; porte I-1 générée et scellée.
+
+
+# LLM from scratch — GPT-2, Rust, post-training
+
+[![ci-python](https://github.com/plyts/llm_from_stratch_learn/actions/workflows/ci-python.yml/badge.svg)](https://github.com/plyts/llm_from_stratch_learn/actions/workflows/ci-python.yml)
+[![ci-rust](https://github.com/plyts/llm_from_stratch_learn/actions/workflows/ci-rust.yml/badge.svg)](https://github.com/plyts/llm_from_stratch_learn/actions/workflows/ci-rust.yml)
+
+Parcours d'apprentissage : construire un LLM de zéro (GPT-2 comme fil conducteur, puis Llama 3, Qwen3,
+MoE…), le réécrire en Rust, puis maîtriser le post-training (SFT, LoRA/QLoRA, DPO, GRPO, merging).
+Chaque bloc se termine par une **porte** dont la clé ouvre le bloc suivant.
+
+## Démarrage (Linux ou Windows)
+
+Prérequis : Git, [uv](https://docs.astral.sh/uv/), [rustup](https://rustup.rs) (Rust à partir de S4).
+
+```bash
+git clone https://github.com/plyts/llm_from_stratch_learn.git
+cd llm_from_stratch_learn
+uv python install 3.12
+uv sync
+uv run python scripts/check_env.py --strict
+uv run pytest -q
+```
+
+Tests Rust :
+
+```bash
+cd rust && cargo test
+```
+
+Tout reproduire (résultats CPU) depuis un clone neuf : `bash scripts/reproduce.sh`.
+Guide : ouvrir `guides/index.html` dans un navigateur (fonctionne hors ligne).
+
+## Versions figées
+
+| Élément | Version | Fichier |
+|---|---|---|
+| Python | 3.12 | `pyproject.toml`, `uv.lock` |
+| PyTorch | 2.15.0 (CPU sous Linux, cu132 sous Windows) | `pyproject.toml`, `uv.lock` |
+| Rust | 1.97.0 | `rust-toolchain.toml`, `rust/Cargo.lock` |
+| Playwright (tests UI) | 1.63.0 | `tests/ui/package-lock.json` |
+
+## Portes et clés
+
+```bash
+uv run python porte.py enonce I-1     # énoncés
+uv run python porte.py init I-1       # squelettes page blanche
+uv run python porte.py test I-2       # page blanche : même suite de tests que la référence
+uv run python porte.py test I-3       # idem pour micrograd
+uv run python porte.py secours-ecrire install   # copie de secours de la clé d'examen (saisies masquées)
+uv run python porte.py check I-1      # fragments gagnés
+uv run python porte.py open I-2 <clé> # ouvre le bloc suivant
+```
+
+C'est un verrou pédagogique, pas une sécurité forte : les solutions de référence sont dans le dépôt
+(la CI prouve avec elles que chaque porte s'ouvre). Aucune clé ni syllabe n'est stockée en clair.
+
+## Organisation
+
+`python/` référence · `exercises/` pages blanches · `rust/` portage · `golden/` tenseurs dorés ·
+`guides/` HTML · `companions/` Anki, NotebookLM, glossaire · `captures/` preuves (`INVENTAIRE.md`) ·
+`journal/ERREURS.md` · `rapport/RAPPORT_VALIDATION.md` · `locked/` portes et blocs scellés.
+
+Licence MIT — crédits dans `CREDITS.md`.

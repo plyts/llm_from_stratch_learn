@@ -1,0 +1,2713 @@
+
+
+"""I-2 : petites expériences qui montrent POURQUOI chaque pièce existe.
+
+    uv run python python/install/i2_experiences.py
+Chaque expérience affiche une sortie réelle ; les pièges du guide en viennent.
+"""
+
+from __future__ import annotations
+
+import sys
+import time
+from pathlib import Path
+
+import torch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from install import i2_pytorch as i2  # noqa: E402
+
+torch.manual_seed(0)
+print(f"torch {torch.__version__} | threads {torch.get_num_threads()}")
+
+print("\n## 1. Broadcasting : (B,) + (B,1) ne donne pas (B,)")
+pred = torch.tensor([1.0, 2.0, 3.0])  # (3,)
+target = torch.tensor([[1.0], [2.0], [3.0]])  # (3, 1)
+diff = pred - target
+print("pred", tuple(pred.shape), "- target", tuple(target.shape), "->", tuple(diff.shape))
+print("MSE naïve      :", (diff**2).mean().item(), " (fausse : moyenne sur 9 paires)")
+print("MSE correcte   :", ((pred - target.squeeze(1)) ** 2).mean().item())
+
+print("\n## 2. Softmax naïf : exp(1000) déborde")
+z = torch.tensor([[1000.0, 1001.0, 1002.0]])
+naive = torch.log(torch.exp(z) / torch.exp(z).sum(dim=-1, keepdim=True))
+print("naïf   :", naive.tolist())
+print("stable :", [[round(v, 6) for v in i2.log_softmax(z)[0].tolist()]])
+
+print("\n## 3. Sans zero_grad, les gradients s'accumulent")
+w = torch.tensor([2.0], requires_grad=True)
+for i in range(3):
+    (w * 3).sum().backward()
+    print(f"backward n°{i + 1} : w.grad = {w.grad.item()}")
+
+print("\n## 4. Gradient de la couche linéaire : main vs autograd")
+g = torch.Generator().manual_seed(1)
+x, W, b, dy = (torch.randn(*s, generator=g) for s in ((4, 5), (3, 5), (3,), (4, 3)))
+dx, dW, db = i2.linear_backward(x, W, b, dy)
+xr, Wr, br = (t.clone().requires_grad_(True) for t in (x, W, b))
+i2.linear_forward(xr, Wr, br).backward(dy)
+for name, a, r in (("dx", dx, xr.grad), ("dW", dW, Wr.grad), ("db", db, br.grad)):
+    print(f"{name} {tuple(a.shape)} écart max = {(a - r).abs().max().item():.2e}")
+
+print("\n## 5. Entraînement : 2 nuages, MLP 2-16-2, SGD lr=0.1")
+X, y = i2.make_blobs(64, seed=0)
+t0 = time.perf_counter()
+hist = i2.train(X, y, steps=200, lr=0.1, seed=0)
+dt = time.perf_counter() - t0
+for s in (0, 25, 50, 100, 199):
+    print(f"pas {s:3d}  perte {hist['losses'][s]:.4f}")
+print(f"correct {hist['correct']}/64 | paramètres {i2.count_params(hist['model'])} | {dt:.2f} s")
+
+
+"""I-2 Remise à niveau PyTorch — code de référence.
+
+Tout ce dont GPT-2 aura besoin plus tard, en version miniature :
+shapes et broadcasting, gradient d'une couche linéaire calculé à la main,
+entropie croisée numériquement stable, nn.Module, boucle d'entraînement.
+
+Notation des shapes : B = batch, T = longueur de séquence, d_in / d_out = dimensions.
+"""
+
+from __future__ import annotations
+
+import torch
+import torch.nn as nn
+
+# ---------------------------------------------------------------- broadcasting
+
+
+def broadcast_shape(a: tuple[int, ...], b: tuple[int, ...]) -> tuple[int, ...]:
+    """Shape résultant du broadcasting de deux shapes (règle NumPy/PyTorch).
+
+    On aligne les shapes par la droite ; deux dimensions sont compatibles si elles
+    sont égales ou si l'une vaut 1. Lève ValueError sinon.
+    """
+    out = []
+    n = max(len(a), len(b))
+    pa = (1,) * (n - len(a)) + tuple(a)  # complète à gauche avec des 1
+    pb = (1,) * (n - len(b)) + tuple(b)
+    for da, db in zip(pa, pb, strict=True):
+        if da == db or db == 1:
+            out.append(da)
+        elif da == 1:
+            out.append(db)
+        else:
+            raise ValueError(f"shapes incompatibles : {a} et {b}")
+    return tuple(out)
+
+
+# ------------------------------------------------------ couche linéaire à la main
+
+
+def linear_forward(x: torch.Tensor, W: torch.Tensor, b: torch.Tensor) -> torch.Tensor:
+    """y = x @ W.T + b.   x: (..., d_in)  W: (d_out, d_in)  b: (d_out,)  ->  y: (..., d_out)"""
+    return x @ W.T + b  # (..., d_in) @ (d_in, d_out) -> (..., d_out) ; + b diffusé
+
+
+def linear_backward(
+    x: torch.Tensor, W: torch.Tensor, b: torch.Tensor, dy: torch.Tensor
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    """Gradients de y = x @ W.T + b, sans autograd.
+
+    dy: (..., d_out) = dL/dy.  Renvoie dx (..., d_in), dW (d_out, d_in), db (d_out,).
+    Les dimensions de tête (B, T, ...) sont aplaties : W et b sont partagés par
+    toutes les positions, donc leurs gradients SOMMENT sur ces positions.
+    """
+    d_in, d_out = W.shape[1], W.shape[0]
+    x2 = x.reshape(-1, d_in)  # (N, d_in) avec N = B*T*...
+    dy2 = dy.reshape(-1, d_out)  # (N, d_out)
+    dx = (dy2 @ W).reshape(x.shape)  # (N, d_out) @ (d_out, d_in) -> (N, d_in) -> (..., d_in)
+    dW = dy2.T @ x2  # (d_out, N) @ (N, d_in) -> (d_out, d_in)
+    db = dy2.sum(dim=0)  # (d_out,)
+    return dx, dW, db
+
+
+# -------------------------------------------------------- entropie croisée stable
+
+
+def log_softmax(z: torch.Tensor) -> torch.Tensor:
+    """log_softmax sur la dernière dimension, stable : on retire le max avant exp."""
+    m = z.max(dim=-1, keepdim=True).values  # (..., 1)
+    zs = z - m  # (..., V), valeurs <= 0 : exp ne déborde pas
+    return zs - torch.log(torch.exp(zs).sum(dim=-1, keepdim=True))  # (..., V)
+
+
+def cross_entropy(logits: torch.Tensor, targets: torch.Tensor) -> torch.Tensor:
+    """Moyenne de -log p(cible).  logits: (N, V)  targets: (N,) long  ->  scalaire ()."""
+    lp = log_softmax(logits)  # (N, V)
+    picked = lp[torch.arange(logits.shape[0]), targets]  # (N,)
+    return -picked.mean()  # ()
+
+
+# ------------------------------------------------------------------ nn.Module
+
+
+class MLP(nn.Module):
+    """Linear -> ReLU -> Linear.  (B, d_in) -> (B, d_out)."""
+
+    def __init__(self, d_in: int, d_hidden: int, d_out: int):
+        super().__init__()
+        self.fc1 = nn.Linear(d_in, d_hidden)  # W: (d_hidden, d_in), b: (d_hidden,)
+        self.act = nn.ReLU()
+        self.fc2 = nn.Linear(d_hidden, d_out)  # W: (d_out, d_hidden), b: (d_out,)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        return self.fc2(self.act(self.fc1(x)))  # (B, d_in) -> (B, d_hidden) -> (B, d_out)
+
+
+def count_params(model: nn.Module) -> int:
+    return sum(p.numel() for p in model.parameters())
+
+
+def mlp_param_formula(sizes: list[int]) -> int:
+    """Paramètres d'une pile de nn.Linear avec biais : somme de d_i*d_{i+1} + d_{i+1}."""
+    return sum(a * b + b for a, b in zip(sizes[:-1], sizes[1:], strict=True))
+
+
+# ---------------------------------------------------------- boucle d'entraînement
+
+
+def make_blobs(n: int = 64, seed: int = 0) -> tuple[torch.Tensor, torch.Tensor]:
+    """Deux nuages 2D bien séparés, n/2 points chacun.  X: (n, 2) float32, y: (n,) long."""
+    g = torch.Generator().manual_seed(seed)
+    half = n // 2
+    a = torch.randn(half, 2, generator=g) * 0.5 + torch.tensor([2.0, 2.0])
+    b = torch.randn(n - half, 2, generator=g) * 0.5 + torch.tensor([-2.0, -2.0])
+    X = torch.cat([a, b])  # (n, 2)
+    y = torch.cat([torch.ones(half), torch.zeros(n - half)]).long()  # (n,)
+    return X, y
+
+
+def count_correct(logits: torch.Tensor, y: torch.Tensor) -> int:
+    """Nombre de prédictions justes.  logits: (N, C) -> argmax sur les CLASSES (dim=-1)."""
+    return int((logits.argmax(dim=-1) == y).sum().item())
+
+
+def train(
+    X: torch.Tensor, y: torch.Tensor, steps: int = 200, lr: float = 0.1, seed: int = 0
+) -> dict:
+    """Boucle d'entraînement minimale (SGD, entropie croisée)."""
+    torch.manual_seed(seed)
+    model = MLP(X.shape[1], 16, 2)
+    opt = torch.optim.SGD(model.parameters(), lr=lr)
+    losses = []
+    model.train()
+    for _ in range(steps):
+        opt.zero_grad()  # 1. remettre les gradients à zéro (sinon ils s'accumulent)
+        logits = model(X)  # 2. forward : (n, 2)
+        loss = nn.functional.cross_entropy(logits, y)  # 3. perte scalaire
+        loss.backward()  # 4. backward : remplit p.grad
+        opt.step()  # 5. mise à jour des poids
+        losses.append(loss.item())
+    model.eval()
+    with torch.no_grad():
+        correct = count_correct(model(X), y)
+    return {"losses": losses, "correct": correct, "model": model}
+
+
+"""I-3 : expériences micrograd (sorties réelles reprises dans le guide).
+
+uv run python python/install/i3_experiences.py
+"""
+
+from __future__ import annotations
+
+import sys
+import time
+from pathlib import Path
+
+import torch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from install import i3_micrograd as mg  # noqa: E402
+
+V = mg.Value
+
+print("## 1. Dérivée analytique (backward) contre dérivée numérique (différence centrée)")
+
+
+def f(x):
+    return (x * x * 3 + x.tanh() * 2 - (x + 1).exp() / 4) if isinstance(x, V) else None
+
+
+def f_float(x):
+    import math
+
+    return 3 * x * x + 2 * math.tanh(x) - math.exp(x + 1) / 4
+
+
+x = V(0.8)
+y = f(x)
+y.backward()
+h = 1e-6
+num = (f_float(0.8 + h) - f_float(0.8 - h)) / (2 * h)
+print(f"backward : {x.grad:.9f}   numérique : {num:.9f}   écart : {abs(x.grad - num):.1e}")
+
+print("\n## 2. Piège : '=' au lieu de '+=' quand un nœud sert deux fois")
+
+
+class BadValue(V):
+    __slots__ = ()
+
+    def __add__(self, other):
+        out = BadValue(self.data + other.data, (self, other), "+")
+
+        def _backward():
+            self.grad = out.grad  # BUG : écrase au lieu d'accumuler
+            other.grad = out.grad
+
+        out._backward = _backward
+        return out
+
+
+for cls, name in ((V, "correct (+=)"), (BadValue, "bogué (=)")):
+    a = cls(3.0)
+    c = a + a
+    c.backward()
+    print(f"{name:14s} : c = a + a, dc/da = {a.grad:.1f}   (attendu 2.0)")
+# Cas où le bug se cache : c = a*b + a. Le backward de '+' passe en premier (écrase), puis
+# celui de '*' ajoute sa part : le résultat est juste par chance d'ordre.
+a, b = BadValue(2.0), BadValue(-3.0)
+prod = V.__mul__(a, b)
+c = BadValue(prod.data + a.data, (prod, a), "+")
+
+
+def _bw():
+    prod.grad = c.grad
+    a.grad = c.grad
+
+
+c._backward = _bw
+c.backward()
+print(f"bogué, c = a*b + a : dc/da = {a.grad:.1f} (attendu -2.0) : bug masqué par l'ordre")
+
+print("\n## 3. Deux backward successifs : PyTorch accumule seulement dans les feuilles")
+a = V(2.0)
+y = a * 3
+y.backward()
+y.backward()
+at = torch.tensor(2.0, requires_grad=True)
+yt = at * 3
+yt.backward(retain_graph=True)
+yt.backward()
+print(f"micrograd a.grad = {a.grad}   PyTorch a.grad = {at.grad.item()}")
+
+print("\n## 4. Taille du graphe et vitesse : pourquoi on passera aux tenseurs")
+X, ylab = mg.make_moons(40, seed=0)
+mg.seed(0)
+model = mg.MLP(2, [16, 16, 1])
+t0 = time.perf_counter()
+loss = sum(((1 + -yi * model(xi)).relu() for xi, yi in zip(X, ylab, strict=True)), V(0.0))
+t1 = time.perf_counter()
+loss.backward()
+t2 = time.perf_counter()
+n_nodes = len(mg.topo_order(loss))
+print(f"paramètres : {len(model.parameters())}   nœuds du graphe : {n_nodes}")
+print(f"micrograd : forward {1000 * (t1 - t0):.1f} ms, backward {1000 * (t2 - t1):.1f} ms")
+torch.manual_seed(0)
+net = torch.nn.Sequential(
+    torch.nn.Linear(2, 16),
+    torch.nn.Tanh(),
+    torch.nn.Linear(16, 16),
+    torch.nn.Tanh(),
+    torch.nn.Linear(16, 1),
+).double()
+Xt, yt_ = torch.tensor(X, dtype=torch.float64), torch.tensor(ylab, dtype=torch.float64)
+t0 = time.perf_counter()
+lt = torch.relu(1 - yt_ * net(Xt).squeeze(1)).sum()
+t1 = time.perf_counter()
+lt.backward()
+t2 = time.perf_counter()
+print(
+    f"PyTorch   : forward {1000 * (t1 - t0):.2f} ms, backward {1000 * (t2 - t1):.2f} ms (même taille)"
+)
+
+print("\n## 5. Entraînement sur deux demi-lunes (MLP 2-8-8-1, perte charnière, 60 pas)")
+X, ylab = mg.make_moons(40, seed=0)
+t0 = time.perf_counter()
+hist = mg.train(X, ylab, steps=60, seed=0)
+for k in (0, 10, 20, 40, 59):
+    print(f"pas {k:2d}  perte {hist['losses'][k]:.4f}")
+print(f"exactitude finale {hist['accuracy']:.3f}   durée {time.perf_counter() - t0:.1f} s")
+
+
+"""I-3 micrograd — moteur autograd scalaire écrit de zéro.
+
+Inspiré de l'idée de micrograd d'Andrej Karpathy (https://github.com/karpathy/micrograd, MIT) :
+même principe (un nœud scalaire qui connaît ses parents et sa règle locale de dérivation, puis
+un parcours topologique inverse), code réécrit pour ce parcours (voir CREDITS.md).
+
+Chaque Value garde : data (float), grad (dL/d data), _prev (parents), _backward (règle locale).
+"""
+
+from __future__ import annotations
+
+import math
+import random
+from collections.abc import Callable, Iterable
+
+_rng = random.Random(0)
+
+
+def seed(s: int) -> None:
+    """Fixe la graine des poids initiaux (Neuron)."""
+    _rng.seed(s)
+
+
+class Value:
+    __slots__ = ("data", "grad", "_prev", "_backward", "_op")
+
+    def __init__(self, data: float, _prev: tuple[Value, ...] = (), _op: str = ""):
+        self.data = float(data)
+        self.grad = 0.0
+        self._prev = _prev
+        self._backward: Callable[[], None] = lambda: None
+        self._op = _op
+
+    def __repr__(self) -> str:
+        return f"Value(data={self.data:.6g}, grad={self.grad:.6g})"
+
+    # ------------------------------------------------------------ opérations binaires
+    def __add__(self, other: Value | float) -> Value:
+        other = other if isinstance(other, Value) else Value(other)
+        out = Value(self.data + other.data, (self, other), "+")
+
+        def _backward():
+            # d(a+b)/da = 1 : le gradient passe tel quel. += car un nœud peut servir plusieurs fois.
+            self.grad += out.grad
+            other.grad += out.grad
+
+        out._backward = _backward
+        return out
+
+    def __mul__(self, other: Value | float) -> Value:
+        other = other if isinstance(other, Value) else Value(other)
+        out = Value(self.data * other.data, (self, other), "*")
+
+        def _backward():
+            self.grad += other.data * out.grad  # d(ab)/da = b
+            other.grad += self.data * out.grad  # d(ab)/db = a
+
+        out._backward = _backward
+        return out
+
+    def __pow__(self, k: float) -> Value:
+        assert isinstance(k, (int, float)), "exposant constant uniquement"
+        out = Value(self.data**k, (self,), f"**{k}")
+
+        def _backward():
+            self.grad += k * self.data ** (k - 1) * out.grad
+
+        out._backward = _backward
+        return out
+
+    # ------------------------------------------------------------ opérations unaires
+    def _unary(self, value: float, local_grad: float, op: str) -> Value:
+        out = Value(value, (self,), op)
+
+        def _backward():
+            self.grad += local_grad * out.grad
+
+        out._backward = _backward
+        return out
+
+    def tanh(self) -> Value:
+        t = math.tanh(self.data)
+        return self._unary(t, 1.0 - t * t, "tanh")
+
+    def relu(self) -> Value:
+        return self._unary(max(0.0, self.data), 1.0 if self.data > 0 else 0.0, "relu")
+
+    def exp(self) -> Value:
+        e = math.exp(self.data)
+        return self._unary(e, e, "exp")
+
+    def log(self) -> Value:
+        return self._unary(math.log(self.data), 1.0 / self.data, "log")
+
+    def sigmoid(self) -> Value:
+        s = 1.0 / (1.0 + math.exp(-self.data))
+        return self._unary(s, s * (1.0 - s), "sigmoid")
+
+    # ------------------------------------------------- opérations dérivées des autres
+    def __neg__(self) -> Value:
+        return self * -1
+
+    def __sub__(self, other: Value | float) -> Value:
+        return self + (-other)
+
+    def __truediv__(self, other: Value | float) -> Value:
+        return self * other**-1
+
+    def __radd__(self, other: float) -> Value:
+        return self + other
+
+    def __rmul__(self, other: float) -> Value:
+        return self * other
+
+    def __rsub__(self, other: float) -> Value:
+        return Value(other) - self
+
+    def __rtruediv__(self, other: float) -> Value:
+        return Value(other) * self**-1
+
+    # ----------------------------------------------------------------- rétropropagation
+    def backward(self) -> None:
+        """dL/dself = 1, puis chaque nœud, des sorties vers les entrées, applique sa règle locale."""
+        order = topo_order(self)
+        # Comme PyTorch : seuls les gradients des FEUILLES s'accumulent d'un backward à l'autre.
+        # Ceux des nœuds intermédiaires sont recalculés de zéro (sinon : 3, puis 9 au lieu de 6).
+        for node in order:
+            if node._prev:
+                node.grad = 0.0
+        self.grad = 1.0 if self._prev else self.grad + 1.0
+        for node in reversed(order):
+            node._backward()
+
+
+def topo_order(root: Value) -> list[Value]:
+    """Ordre topologique : chaque nœud apparaît après tous ses parents (itératif, sans récursion)."""
+    order: list[Value] = []
+    seen: set[int] = set()
+    stack: list[tuple[Value, bool]] = [(root, False)]
+    while stack:
+        node, expanded = stack.pop()
+        if expanded:
+            order.append(node)
+            continue
+        if id(node) in seen:
+            continue
+        seen.add(id(node))
+        stack.append((node, True))
+        for p in node._prev:
+            if id(p) not in seen:
+                stack.append((p, False))
+    return order
+
+
+# --------------------------------------------------------------------- réseau
+
+
+class Module:
+    def parameters(self) -> list[Value]:
+        return []
+
+    def zero_grad(self) -> None:
+        for p in self.parameters():
+            p.grad = 0.0
+
+
+class Neuron(Module):
+    def __init__(self, nin: int, nonlin: bool = True):
+        self.w = [Value(_rng.uniform(-1, 1)) for _ in range(nin)]
+        self.b = Value(0.0)
+        self.nonlin = nonlin
+
+    def __call__(self, x: Iterable[Value | float]) -> Value:
+        act = sum((wi * xi for wi, xi in zip(self.w, x, strict=True)), self.b)
+        return act.tanh() if self.nonlin else act
+
+    def parameters(self) -> list[Value]:
+        return [*self.w, self.b]
+
+
+class Layer(Module):
+    def __init__(self, nin: int, nout: int, nonlin: bool = True):
+        self.neurons = [Neuron(nin, nonlin) for _ in range(nout)]
+
+    def __call__(self, x):
+        out = [n(x) for n in self.neurons]
+        return out
+
+    def parameters(self) -> list[Value]:
+        return [p for n in self.neurons for p in n.parameters()]
+
+
+class MLP(Module):
+    """Couches cachées tanh, dernière couche linéaire. Sortie : une Value si nouts[-1] == 1."""
+
+    def __init__(self, nin: int, nouts: list[int]):
+        sizes = [nin, *nouts]
+        self.layers = [
+            Layer(sizes[i], sizes[i + 1], nonlin=i < len(nouts) - 1) for i in range(len(nouts))
+        ]
+
+    def __call__(self, x):
+        for layer in self.layers:
+            x = layer(x)
+        return x[0] if len(x) == 1 else x
+
+    def parameters(self) -> list[Value]:
+        return [p for layer in self.layers for p in layer.parameters()]
+
+
+def numerical_grad(f, x: float, h: float = 1e-5) -> float:
+    """Dérivée de f en x par différence centrée : erreur en h² au lieu de h."""
+    return (f(x + h) - f(x - h)) / (2 * h)
+
+
+# ---------------------------------------------------------------- entraînement
+
+
+def make_moons(
+    n: int = 40, seed: int = 0, noise: float = 0.1
+) -> tuple[list[list[float]], list[int]]:
+    """Deux demi-lunes entrelacées (implémentation maison). Étiquettes -1 / +1."""
+    r = random.Random(seed)
+    X, y = [], []
+    for i in range(n):
+        t = math.pi * r.random()
+        if i % 2 == 0:
+            p = [math.cos(t), math.sin(t)]
+            lab = -1
+        else:
+            p = [1 - math.cos(t), 0.5 - math.sin(t)]
+            lab = 1
+        X.append([p[0] + r.gauss(0, noise), p[1] + r.gauss(0, noise)])
+        y.append(lab)
+    return X, y
+
+
+def train(X, y, steps: int = 60, seed: int = 0, lr0: float = 0.5) -> dict:
+    """Perte charnière (max-margin) + L2, SGD sur tout le lot, pas décroissant."""
+    globals()["seed"](seed)
+    model = MLP(2, [8, 8, 1])
+    losses = []
+    acc = 0.0
+    for k in range(steps):
+        scores = [model(x) for x in X]
+        data_loss = sum(
+            ((1 + -yi * si).relu() for yi, si in zip(y, scores, strict=True)), Value(0.0)
+        ) / len(X)
+        reg = 1e-4 * sum((p * p for p in model.parameters()), Value(0.0))
+        loss = data_loss + reg
+        acc = sum((si.data > 0) == (yi > 0) for yi, si in zip(y, scores, strict=True)) / len(X)
+        model.zero_grad()
+        loss.backward()
+        lr = lr0 * (1.0 - 0.9 * k / steps)
+        for p in model.parameters():
+            p.data -= lr * p.grad
+        losses.append(loss.data)
+    final_scores = [model(x).data for x in X]
+    acc = sum((s > 0) == (yi > 0) for s, yi in zip(final_scores, y, strict=True)) / len(X)
+    return {"losses": losses, "accuracy": acc, "model": model}
+
+
+"""S1 Fondamentaux : tokenisation, données, embeddings, attention, bloc, GPT-2."""
+
+
+"""S1-1 Tokenisation : Byte Pair Encoding sur octets, écrit de zéro.
+
+Inspiré de l'idée de minbpe d'Andrej Karpathy (https://github.com/karpathy/minbpe, MIT) : BPE
+sur les octets UTF-8, découpage préalable par regex comme GPT-2, et reconstruction des fusions de
+GPT-2 à partir des rangs publiés par tiktoken. Code réécrit pour ce parcours (voir CREDITS.md).
+
+Vocabulaire : un identifiant -> une suite d'octets. Les 256 premiers sont les octets eux-mêmes ;
+chaque fusion (a, b) -> n ajoute l'identifiant n = octets(a) + octets(b).
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable
+
+import regex
+
+# Motif de découpage de GPT-2, dans la variante exacte de tiktoken (quantificateurs possessifs).
+# Les fusions ne traversent jamais la frontière entre deux morceaux : « dog. » ne devient pas un token.
+GPT2_SPLIT_PATTERN = (
+    r"""'(?:[sdmt]|ll|ve|re)| ?\p{L}++| ?\p{N}++| ?[^\s\p{L}\p{N}]++|\s++$|\s+(?!\S)|\s"""
+)
+
+Pair = tuple[int, int]
+
+
+def get_stats(ids: Iterable[int], counts: dict[Pair, int] | None = None) -> dict[Pair, int]:
+    """Compte les paires adjacentes. [1, 2, 3, 1, 2] -> {(1, 2): 2, (2, 3): 1, (3, 1): 1}."""
+    counts = {} if counts is None else counts
+    ids = list(ids)
+    for pair in zip(ids, ids[1:], strict=False):
+        counts[pair] = counts.get(pair, 0) + 1
+    return counts
+
+
+def merge(ids: list[int], pair: Pair, idx: int) -> list[int]:
+    """Remplace chaque occurrence de `pair` par `idx`, de gauche à droite, sans chevauchement."""
+    out: list[int] = []
+    i, n = 0, len(ids)
+    while i < n:
+        if i < n - 1 and ids[i] == pair[0] and ids[i + 1] == pair[1]:
+            out.append(idx)
+            i += 2
+        else:
+            out.append(ids[i])
+            i += 1
+    return out
+
+
+class BasicTokenizer:
+    """BPE sur le texte entier, sans découpage préalable."""
+
+    def __init__(self) -> None:
+        self.merges: dict[
+            Pair, int
+        ] = {}  # (a, b) -> nouvel identifiant, dans l'ordre d'apprentissage
+        self.special_tokens: dict[str, int] = {}
+        self.vocab: dict[int, bytes] = self._build_vocab()
+
+    # --------------------------------------------------------------- vocabulaire
+    def _base_bytes(self) -> dict[int, bytes]:
+        return {i: bytes([i]) for i in range(256)}
+
+    def _build_vocab(self) -> dict[int, bytes]:
+        vocab = self._base_bytes()
+        for (a, b), idx in self.merges.items():  # ordre d'insertion = ordre des fusions
+            vocab[idx] = vocab[a] + vocab[b]
+        return vocab
+
+    # --------------------------------------------------------------- entraînement
+    def _chunks(self, text: str) -> list[str]:
+        return [text]
+
+    def train(self, text: str, vocab_size: int, verbose: bool = False) -> None:
+        assert vocab_size >= 256
+        chunks = [list(c.encode("utf-8")) for c in self._chunks(text)]
+        self.merges = {}
+        for i in range(vocab_size - 256):
+            stats: dict[Pair, int] = {}
+            for ids in chunks:
+                get_stats(ids, stats)
+            if not stats:
+                break
+            pair = max(stats, key=stats.get)  # à égalité : la première paire rencontrée
+            idx = 256 + i
+            chunks = [merge(ids, pair, idx) for ids in chunks]
+            self.merges[pair] = idx
+            if verbose:
+                print(f"fusion {i + 1}: {pair} -> {idx} ({stats[pair]} occurrences)")
+        self.vocab = self._build_vocab()
+
+    # --------------------------------------------------------------- encodage
+    def _encode_bytes(self, data: bytes) -> list[int]:
+        ids = list(data)
+        while len(ids) >= 2:
+            stats = get_stats(ids)
+            # la fusion apprise le plus tôt d'abord (c'est l'ordre dans lequel elles ont été créées)
+            pair = min(stats, key=lambda p: self.merges.get(p, float("inf")))
+            if pair not in self.merges:
+                break
+            ids = merge(ids, pair, self.merges[pair])
+        return ids
+
+    def _encode_ordinary(self, text: str) -> list[int]:
+        out: list[int] = []
+        for chunk in self._chunks(text):
+            out.extend(self._encode_bytes(chunk.encode("utf-8")))
+        return out
+
+    def encode(self, text: str) -> list[int]:
+        return self._encode_ordinary(text)
+
+    def decode(self, ids: Iterable[int]) -> str:
+        inv_special = {v: k.encode("utf-8") for k, v in self.special_tokens.items()}
+        data = b"".join(inv_special[i] if i in inv_special else self.vocab[i] for i in ids)
+        return data.decode("utf-8", errors="replace")
+
+
+class RegexTokenizer(BasicTokenizer):
+    """BPE après découpage par le motif de GPT-2, avec tokens spéciaux."""
+
+    def __init__(self, pattern: str = GPT2_SPLIT_PATTERN) -> None:
+        self.pattern = pattern
+        self._compiled = regex.compile(pattern)
+        super().__init__()
+
+    def _chunks(self, text: str) -> list[str]:
+        return self._compiled.findall(text)
+
+    def register_special_tokens(self, special: dict[str, int]) -> None:
+        self.special_tokens = dict(special)
+
+    def encode(self, text: str, allowed_special: str = "none_raise") -> list[int]:
+        """allowed_special : "all" (reconnus), "none" (texte ordinaire) ou "none_raise" (erreur)."""
+        if allowed_special == "none" or not self.special_tokens:
+            return self._encode_ordinary(text)
+        if allowed_special == "none_raise":
+            found = [s for s in self.special_tokens if s in text]
+            if found:
+                raise ValueError(
+                    f"token spécial dans le texte : {found[0]!r} (allowed_special='all' ?)"
+                )
+            return self._encode_ordinary(text)
+        if allowed_special != "all":
+            raise ValueError(f"allowed_special inconnu : {allowed_special!r}")
+        split = "(" + "|".join(regex.escape(s) for s in self.special_tokens) + ")"
+        out: list[int] = []
+        for part in regex.split(split, text):
+            if part in self.special_tokens:
+                out.append(self.special_tokens[part])
+            elif part:
+                out.extend(self._encode_ordinary(part))
+        return out
+
+
+def recover_merges(mergeable_ranks: dict[bytes, int]) -> dict[Pair, int]:
+    """Retrouve les fusions (a, b) -> rang à partir des rangs de tiktoken.
+
+    Pour chaque token de plus d'un octet, on rejoue le BPE sur ses octets en n'autorisant que les
+    rangs strictement inférieurs au sien : il reste exactement deux morceaux, ses deux parents.
+    """
+    merges: dict[Pair, int] = {}
+    for token, rank in sorted(mergeable_ranks.items(), key=lambda kv: kv[1]):
+        if len(token) == 1:
+            continue
+        parts = [bytes([b]) for b in token]
+        while len(parts) > 2:
+            best_i, best_rank = None, None
+            for i in range(len(parts) - 1):
+                r = mergeable_ranks.get(parts[i] + parts[i + 1])
+                if r is not None and r < rank and (best_rank is None or r < best_rank):
+                    best_i, best_rank = i, r
+            assert best_i is not None
+            parts = parts[:best_i] + [parts[best_i] + parts[best_i + 1]] + parts[best_i + 2 :]
+        merges[(mergeable_ranks[parts[0]], mergeable_ranks[parts[1]])] = rank
+    return merges
+
+
+class GPT2Tokenizer(RegexTokenizer):
+    """Le tokenizer de GPT-2, reconstruit à partir des rangs publiés (tiktoken « gpt2 »).
+
+    Particularité : dans GPT-2, l'identifiant d'un octet seul n'est pas l'octet lui-même (les
+    octets imprimables passent en premier). On traduit donc octet -> identifiant avant le BPE.
+    """
+
+    def __init__(self) -> None:
+        import tiktoken
+
+        enc = tiktoken.get_encoding("gpt2")
+        ranks: dict[bytes, int] = enc._mergeable_ranks
+        self.byte_to_id = {b: ranks[bytes([b])] for b in range(256)}
+        super().__init__(enc._pat_str)
+        self.merges = recover_merges(ranks)
+        self.vocab = self._build_vocab()
+        self.register_special_tokens({"<|endoftext|>": enc.eot_token})
+        self._cache: dict[bytes, list[int]] = {}
+
+    def _base_bytes(self) -> dict[int, bytes]:
+        if not hasattr(self, "byte_to_id"):
+            return super()._base_bytes()
+        return {i: bytes([b]) for b, i in self.byte_to_id.items()}
+
+    def _encode_bytes(self, data: bytes) -> list[int]:
+        hit = self._cache.get(data)
+        if hit is not None:
+            return hit
+        ids = [self.byte_to_id[b] for b in data]
+        while len(ids) >= 2:
+            stats = get_stats(ids)
+            pair = min(stats, key=lambda p: self.merges.get(p, float("inf")))
+            if pair not in self.merges:
+                break
+            ids = merge(ids, pair, self.merges[pair])
+        self._cache[data] = ids
+        return ids
+
+
+def compression_ratio(text: str, tok: BasicTokenizer) -> float:
+    """Octets UTF-8 par token : plus c'est haut, plus le tokenizer compresse."""
+    return len(text.encode("utf-8")) / len(tok.encode(text))
+
+
+"""S1-1 : expériences de tokenisation (sorties réelles, CPU).
+
+    uv run python python/s1/s1_1_experiences.py            # expériences
+    uv run python python/s1/s1_1_experiences.py --bench    # + écrit benchmarks/results/s1_1_tokenizer.csv
+
+Corpus : textes originaux du dépôt (articles FR/EN, glossaire, code Python du dépôt, licence MIT).
+"""
+
+from __future__ import annotations
+
+import csv
+import datetime as dt
+import os
+import platform
+import sys
+import time
+import tracemalloc
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "python"))
+
+import tiktoken  # noqa: E402
+
+from s1 import s1_1_bpe as bpe  # noqa: E402
+
+
+def corpus_texte() -> str:
+    parts = [
+        ROOT / "publications" / "fr" / "01_installation_article.md",
+        ROOT / "publications" / "en" / "01_installation_article.md",
+        ROOT / "companions" / "glossaire" / "glossaire.md",
+    ]
+    return "\n".join(p.read_text(encoding="utf-8") for p in parts)
+
+
+def corpus_code() -> str:
+    files = sorted((ROOT / "python").rglob("*.py")) + sorted((ROOT / "scripts").glob("*.py"))
+    return "\n".join(p.read_text(encoding="utf-8") for p in files)
+
+
+def titre(t: str) -> None:
+    print(f"\n## {t}")
+
+
+def main() -> int:
+    ref = tiktoken.get_encoding("gpt2")
+
+    titre("1. BPE à la main sur « aaabdaaabac » (3 fusions)")
+    tok = bpe.BasicTokenizer()
+    tok.train("aaabdaaabac", 256 + 3, verbose=True)
+    for idx in tok.merges.values():
+        print(f"  {idx} = {tok.vocab[idx]!r}")
+    ids = tok.encode("aaabdaaabac")
+    print(f"11 octets -> {len(ids)} tokens : {ids}")
+
+    titre("2. Taille du vocabulaire et compression (BPE avec découpage GPT-2, corpus du dépôt)")
+    texte = corpus_texte()
+    print(f"corpus : {len(texte.encode('utf-8'))} octets")
+    for n in (0, 50, 200, 500):
+        t = bpe.RegexTokenizer()
+        t0 = time.perf_counter()
+        t.train(texte, 256 + n)
+        dur = time.perf_counter() - t0
+        r = bpe.compression_ratio(texte, t)
+        print(f"  vocabulaire {256 + n:4d} : {r:.3f} octets/token  (entraînement {dur:.2f} s)")
+    longs = sorted(t.vocab.values(), key=len, reverse=True)[:5]
+    print("  5 plus longs tokens appris :", [v.decode("utf-8", "replace") for v in longs])
+
+    titre("3. GPT-2 reconstruit contre tiktoken")
+    t0 = time.perf_counter()
+    gpt2 = bpe.GPT2Tokenizer()
+    print(
+        f"fusions retrouvées : {len(gpt2.merges)} en {time.perf_counter() - t0:.2f} s ; "
+        f"vocabulaire + spéciaux : {len(gpt2.vocab) + len(gpt2.special_tokens)}"
+    )
+    for s in (texte, corpus_code()):
+        same = gpt2.encode(s, allowed_special="none") == ref.encode(s, disallowed_special=())
+        print(f"  {len(s.encode('utf-8'))} octets : identifiants identiques = {same}")
+
+    titre("4. Pièges")
+    for a in ("hello", " hello", "Hello", " Hello", "HELLO"):
+        print(f"  {a!r:10} -> {gpt2.encode(a)}")
+    for a in ("2026", "12345678", "3.14159"):
+        print(f"  {a!r:10} -> {[gpt2.decode([i]) for i in gpt2.encode(a)]}")
+    print(f"  'ç' = {len('ç'.encode())} octets -> {gpt2.encode('ç')} ; 'c' -> {gpt2.encode('c')}")
+    print(f"  '👋' = {len('👋'.encode())} octets -> {len(gpt2.encode('👋'))} tokens")
+    fin = "fin   "
+    print(f"  {fin!r} -> {[gpt2.decode([i]) for i in gpt2.encode(fin)]}")
+    eot = "<|endoftext|>"
+    print(
+        f"  {eot!r} en texte ordinaire -> {len(gpt2.encode(eot, allowed_special='none'))} tokens ;"
+        f" reconnu -> {gpt2.encode(eot, allowed_special='all')}"
+    )
+
+    titre("5. Même sens, deux langues : coût en tokens")
+    fr = (ROOT / "publications" / "fr" / "01_installation_article.md").read_text(encoding="utf-8")
+    en = (ROOT / "publications" / "en" / "01_installation_article.md").read_text(encoding="utf-8")
+    for nom, s in (("FR", fr), ("EN", en)):
+        n = len(gpt2.encode(s))
+        print(
+            f"  article {nom} : {len(s)} caractères, {n} tokens, {len(s.encode()) / n:.2f} octets/token"
+        )
+
+    if "--bench" in sys.argv:
+        bench(ref)
+    return 0
+
+
+def bench(ref) -> None:
+    titre("6. Banc d'essai : tokens/s et mémoire (texte = code Python du dépôt)")
+    s = corpus_code()
+    rows = []
+    for impl in ("maison (Python, cache par morceau)", "tiktoken (Rust)"):
+        tracemalloc.start()
+        t0 = time.perf_counter()
+        if impl.startswith("maison"):
+            tok = bpe.GPT2Tokenizer()  # cache vide : mesure à froid, chargement compris
+            ids = tok.encode(s, allowed_special="none")
+        else:
+            ids = ref.encode(s, disallowed_special=())
+        dur = time.perf_counter() - t0
+        _, peak = tracemalloc.get_traced_memory()
+        tracemalloc.stop()
+        rows.append(
+            {
+                "date": dt.datetime.now(dt.UTC).strftime("%Y-%m-%d %H:%M"),
+                "machine": f"IA cloud Linux CPU {os.cpu_count()} vCPU, Python {platform.python_version()}",
+                "implementation": impl,
+                "octets": len(s.encode("utf-8")),
+                "tokens": len(ids),
+                "secondes": f"{dur:.3f}",
+                "tokens_par_s": f"{len(ids) / dur:.0f}",
+                "pic_memoire_python_mio": f"{peak / 2**20:.1f}",
+            }
+        )
+        print(
+            f"  {impl:34} {len(ids)} tokens en {dur:.3f} s -> {len(ids) / dur:,.0f} tokens/s ; "
+            f"pic mémoire Python {peak / 2**20:.1f} Mio"
+        )
+    out = ROOT / "benchmarks" / "results" / "s1_1_tokenizer.csv"
+    with out.open("w", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=list(rows[0]))
+        w.writeheader()
+        w.writerows(rows)
+    print(
+        f"  écrit : {out.relative_to(ROOT)} (tracemalloc ne voit pas la mémoire allouée par Rust)"
+    )
+
+
+if __name__ == "__main__":
+    sys.exit(main())
+
+
+"""S1-2 Données : de la suite de tokens aux batches (x, y) d'entraînement.
+
+Idée : un modèle de langage apprend à prédire le token suivant. Une fenêtre de
+L + 1 tokens consécutifs donne une entrée x (les L premiers) et une cible y
+(les L derniers) : y[t] = x[t + 1]. On fait glisser la fenêtre d'un pas `stride`.
+
+Shapes (W = nombre de fenêtres, B = taille du batch, L = longueur de contexte) :
+    ids               (N,)      int64
+    sliding_windows   X, Y      (W, L)
+    dataset[i]        x, y      (L,)
+    batch du loader   x, y      (B, L)
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+
+import torch
+from torch.utils.data import DataLoader, Dataset
+
+
+def _check(context_length: int, stride: int) -> None:
+    if context_length < 1:
+        raise ValueError(f"context_length doit être >= 1, reçu {context_length}")
+    if stride < 1:
+        raise ValueError(f"stride doit être >= 1, reçu {stride}")
+
+
+def _as_tensor(ids: Sequence[int] | torch.Tensor) -> torch.Tensor:
+    t = torch.as_tensor(ids, dtype=torch.int64)
+    if t.dim() != 1:
+        raise ValueError(f"ids doit être 1D, shape reçue {tuple(t.shape)}")
+    return t
+
+
+def count_windows(n_tokens: int, context_length: int, stride: int) -> int:
+    """Nombre de paires (x, y) : il faut L + 1 tokens à partir de chaque départ 0, s, 2s…"""
+    _check(context_length, stride)
+    if n_tokens < context_length + 1:
+        return 0
+    return (n_tokens - context_length - 1) // stride + 1
+
+
+def sliding_windows(
+    ids: Sequence[int] | torch.Tensor, context_length: int, stride: int
+) -> tuple[torch.Tensor, torch.Tensor]:
+    """Toutes les fenêtres d'un coup : X, Y de shape (W, L).
+
+    `unfold` ne copie rien : il crée une vue (W, L + 1) sur le même stockage.
+    """
+    t = _as_tensor(ids)
+    W = count_windows(len(t), context_length, stride)
+    if W == 0:
+        empty = torch.empty((0, context_length), dtype=torch.int64)
+        return empty, empty.clone()
+    win = t.unfold(0, context_length + 1, stride)  # (W, L + 1), vue
+    assert win.shape[0] == W
+    return win[:, :-1], win[:, 1:]  # x = L premiers, y = L derniers
+
+
+class SlidingWindowDataset(Dataset):
+    """Dataset paresseux : ne stocke que les N tokens, découpe la fenêtre i à la demande."""
+
+    def __init__(self, ids: Sequence[int] | torch.Tensor, context_length: int, stride: int):
+        _check(context_length, stride)
+        self.ids = _as_tensor(ids)  # (N,)
+        self.context_length = context_length
+        self.stride = stride
+        self._n = count_windows(len(self.ids), context_length, stride)
+
+    def __len__(self) -> int:
+        return self._n
+
+    def __getitem__(self, i: int) -> tuple[torch.Tensor, torch.Tensor]:
+        if not 0 <= i < self._n:
+            raise IndexError(i)
+        start = i * self.stride
+        chunk = self.ids[start : start + self.context_length + 1]  # (L + 1,)
+        return chunk[:-1], chunk[1:]  # (L,), (L,)
+
+
+def count_batches(n_windows: int, batch_size: int, drop_last: bool) -> int:
+    if drop_last:
+        return n_windows // batch_size
+    return -(-n_windows // batch_size)  # division entière arrondie au-dessus
+
+
+def create_dataloader(
+    ids: Sequence[int] | torch.Tensor,
+    batch_size: int,
+    context_length: int,
+    stride: int,
+    shuffle: bool = True,
+    drop_last: bool = True,
+    seed: int = 0,
+    num_workers: int = 0,
+) -> DataLoader:
+    """Batches (x, y) de shape (B, L). Avec shuffle, l'ordre dépend seulement de `seed`."""
+    ds = SlidingWindowDataset(ids, context_length, stride)
+    gen = torch.Generator().manual_seed(seed)
+    return DataLoader(
+        ds,
+        batch_size=batch_size,
+        shuffle=shuffle,
+        drop_last=drop_last,
+        num_workers=num_workers,
+        generator=gen,
+    )
+
+
+def train_val_split(
+    ids: Sequence[int] | torch.Tensor, train_ratio: float = 0.9
+) -> tuple[torch.Tensor, torch.Tensor]:
+    """Coupe la suite en deux par POSITION : aucune fenêtre ne peut traverser la frontière."""
+    if not 0.0 < train_ratio < 1.0:
+        raise ValueError(f"train_ratio doit être dans ]0, 1[, reçu {train_ratio}")
+    t = _as_tensor(ids)
+    cut = int(train_ratio * len(t))
+    return t[:cut], t[cut:]
+
+
+"""S1-2 : expériences sur la fenêtre glissante (sorties réelles, CPU).
+
+    uv run python python/s1/s1_2_experiences.py            # expériences
+    uv run python python/s1/s1_2_experiences.py --bench    # + écrit benchmarks/results/s1_2_dataloader.csv
+
+Corpus : le même que S1-1 (textes et code Python du dépôt), tokenisé avec GPT-2 (tiktoken).
+"""
+
+from __future__ import annotations
+
+import csv
+import datetime as dt
+import os
+import platform
+import random
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "python"))
+
+import tiktoken  # noqa: E402
+import torch  # noqa: E402
+
+from s1 import s1_2_data as data  # noqa: E402
+from s1.s1_1_experiences import corpus_code, corpus_texte  # noqa: E402
+
+
+def titre(t: str) -> None:
+    print(f"\n## {t}")
+
+
+def mio(n_bytes: int) -> str:
+    return f"{n_bytes / 2**20:.1f} Mio"
+
+
+def main() -> int:
+    enc = tiktoken.get_encoding("gpt2")
+
+    titre("1. Une phrase, trois pas (L = 4)")
+    ids = enc.encode("Le chat dort sur le tapis rouge du salon.")
+    print(f"{len(ids)} tokens : {[enc.decode([i]) for i in ids]}")
+    for stride in (1, 2, 4):
+        X, Y = data.sliding_windows(ids, 4, stride)
+        print(f"  stride {stride} : {len(X)} fenêtres ; X.shape = {tuple(X.shape)}")
+        for x, y in zip(X[:2], Y[:2], strict=True):
+            print(f"    x = {enc.decode(x.tolist())!r:28} -> y = {enc.decode(y.tolist())!r}")
+
+    texte = corpus_texte() + "\n" + corpus_code()
+    ids = torch.tensor(enc.encode(texte, disallowed_special=()), dtype=torch.int64)
+    N = len(ids)
+    titre(f"2. Le pas fixe la taille de l'époque (corpus : {N} tokens, L = 256)")
+    for stride in (1, 64, 128, 256):
+        W = data.count_windows(N, 256, stride)
+        print(
+            f"  stride {stride:>3} : {W:>6} fenêtres ; {W * 256:>9} cibles par époque ; "
+            f"chaque token vu ~{W * 256 / N:.1f} fois"
+        )
+
+    titre("3. Mémoire : vue unfold contre copie (L = 256, stride 1)")
+    X, _ = data.sliding_windows(ids, 256, 1)
+    copie = X.contiguous()
+    print(f"  ids            : {tuple(ids.shape)} -> {mio(ids.nbytes)}")
+    print(
+        f"  X (vue)        : {tuple(X.shape)}, même stockage que ids = "
+        f"{X.untyped_storage().data_ptr() == ids.untyped_storage().data_ptr()}"
+    )
+    print(f"  X.contiguous() : {tuple(copie.shape)} -> {mio(copie.nbytes)} (copie)")
+    W1024 = data.count_windows(N, 1024, 1)
+    print(
+        f"  calcul, L = 1024 : X et Y copiés = 2 x {W1024} x 1024 x 8 octets = "
+        f"{mio(2 * W1024 * 1024 * 8)}"
+    )
+    ds = data.SlidingWindowDataset(ids, 1024, 1)
+    print(
+        f"  SlidingWindowDataset(L = 1024) : {len(ds)} fenêtres, garde seulement {mio(ds.ids.nbytes)}"
+    )
+    del copie
+
+    titre("4. Mélange reproductible (ids remplacés par leurs positions : x[0] = départ)")
+    pos = torch.arange(N)
+    for seed in (0, 0, 1):
+        dl = data.create_dataloader(pos, 4, 8, 8, shuffle=True, seed=seed)
+        x, _ = next(iter(dl))
+        print(f"  seed {seed} : départs du premier batch = {x[:, 0].tolist()}")
+
+    titre("5. Fuite train/val : découper les FENÊTRES au hasard ou la SUITE par position ?")
+    L, stride = 64, 1
+    W = data.count_windows(N, L, stride)
+    rng = random.Random(0)
+    order = list(range(W))
+    rng.shuffle(order)
+    n_val = W // 10
+    val_w, train_w = order[:n_val], order[n_val:]
+    train_pos = _covered(train_w, L, stride)
+    val_pos = _covered(val_w, L, stride)
+    print(
+        f"  fenêtres au hasard (stride {stride}, L = {L}) : {len(val_pos & train_pos) / len(val_pos):.1%} "
+        "des positions de val aussi vues en train"
+    )
+    train, val = data.train_val_split(ids, 0.9)
+    Xt, Yt = data.sliding_windows(train, L, stride)
+    Xv, Yv = data.sliding_windows(val, L, stride)
+    cut = len(train)
+    tp = set(range(1, len(train)))
+    vp = {cut + p for p in range(1, len(val))}
+    print(
+        f"  découpe par position (90 %) : train {len(train)} tokens / {len(Xt)} fenêtres ; "
+        f"val {len(val)} tokens / {len(Xv)} fenêtres ; positions communes : {len(tp & vp)}"
+    )
+    del Yt, Yv
+
+    if "--bench" in sys.argv:
+        bench(ids)
+    return 0
+
+
+def _covered(windows: list[int], L: int, stride: int) -> set[int]:
+    """Positions des cibles couvertes par une liste de fenêtres (cible = positions start+1..start+L)."""
+    out: set[int] = set()
+    for w in windows:
+        s = w * stride
+        out.update(range(s + 1, s + L + 1))
+    return out
+
+
+def bench(ids: torch.Tensor) -> None:
+    titre("6. Banc d'essai du DataLoader (époques répétées >= 1 s, CPU, num_workers = 0)")
+    machine = f"IA cloud Linux CPU {os.cpu_count()} vCPU, Python {platform.python_version()}"
+    rows = []
+    for L, stride, B, shuffle in ((256, 256, 8, True), (256, 1, 8, True), (1024, 1024, 4, True)):
+        dl = data.create_dataloader(ids, B, L, stride, shuffle=shuffle, seed=0)
+        t0 = time.perf_counter()
+        n_tok = n_b = epochs = 0
+        while time.perf_counter() - t0 < 1.0:  # au moins 1 s de mesure
+            for x, _y in dl:
+                n_tok += x.numel()
+                n_b += 1
+            epochs += 1
+        dt_s = time.perf_counter() - t0
+        tps = n_tok / dt_s
+        print(
+            f"  L={L:>4} stride={stride:>4} B={B} : {epochs:>3} époque(s), {n_b:>6} batches, "
+            f"{n_tok:>9} tokens en "
+            f"{dt_s:.3f} s -> {tps:,.0f} tokens/s"
+        )
+        rows.append(
+            [
+                dt.datetime.now(dt.UTC).strftime("%Y-%m-%d %H:%M"),
+                machine,
+                L,
+                stride,
+                B,
+                epochs,
+                n_b,
+                n_tok,
+                f"{dt_s:.3f}",
+                f"{tps:.0f}",
+            ]
+        )
+    out = ROOT / "benchmarks" / "results" / "s1_2_dataloader.csv"
+    with out.open("w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(
+            [
+                "date",
+                "machine",
+                "L",
+                "stride",
+                "batch",
+                "epoques",
+                "batches",
+                "tokens",
+                "secondes",
+                "tokens_par_s",
+            ]
+        )
+        w.writerows(rows)
+    print(f"  écrit : {out.relative_to(ROOT)}")
+
+
+if __name__ == "__main__":
+    sys.exit(main())
+
+
+"""S1-3 Embeddings : des identifiants aux vecteurs, avec la position.
+
+Shapes (B = batch, T = longueur de la séquence <= context_length, V = vocabulaire, C = d_model) :
+    idx             (B, T)    int64
+    tok_emb.weight  (V, C)
+    pos_emb.weight  (context_length, C)
+    tok             (B, T, C)  = tok_emb.weight[idx]
+    pos             (T, C)     = pos_emb.weight[0..T-1]
+    x               (B, T, C)  = tok + pos  (diffusion sur B)
+"""
+
+from __future__ import annotations
+
+import math
+
+import torch
+import torch.nn.functional as F
+from torch import nn
+
+
+def embedding_lookup(W: torch.Tensor, ids: torch.Tensor) -> torch.Tensor:
+    """(V, C), (...) -> (..., C) : on lit la ligne ids de la table. C'est tout nn.Embedding."""
+    return W[ids]
+
+
+def one_hot_matmul(W: torch.Tensor, ids: torch.Tensor) -> torch.Tensor:
+    """Même résultat, version « couche linéaire » : one_hot (..., V) @ W (V, C) -> (..., C)."""
+    return F.one_hot(ids, W.shape[0]).to(W.dtype) @ W
+
+
+def count_embedding_params(vocab_size: int, context_length: int, d_model: int) -> int:
+    return vocab_size * d_model + context_length * d_model
+
+
+class GPTEmbeddings(nn.Module):
+    """Entrée de GPT-2 : embedding du token + embedding (appris) de la position."""
+
+    def __init__(self, vocab_size: int, context_length: int, d_model: int, std: float = 0.02):
+        super().__init__()
+        self.context_length = context_length
+        self.tok_emb = nn.Embedding(vocab_size, d_model)  # (V, C)
+        self.pos_emb = nn.Embedding(context_length, d_model)  # (context_length, C)
+        nn.init.normal_(self.tok_emb.weight, mean=0.0, std=std)  # initialisation de GPT-2
+        nn.init.normal_(self.pos_emb.weight, mean=0.0, std=std)
+
+    def forward(self, idx: torch.Tensor) -> torch.Tensor:
+        _B, T = idx.shape
+        if T > self.context_length:
+            raise ValueError(f"séquence de {T} tokens > context_length = {self.context_length}")
+        tok = self.tok_emb(idx)  # (B, T, C)
+        pos = self.pos_emb(torch.arange(T, device=idx.device))  # (T, C)
+        return tok + pos  # (B, T, C) : pos est diffusé sur le batch
+
+
+def sinusoidal_positions(T: int, d_model: int) -> torch.Tensor:
+    """Positions fixes du Transformer original : PE[p, 2i] = sin(p / 10000^(2i/d)), PE[p, 2i+1] = cos(...)."""
+    if d_model % 2:
+        raise ValueError(f"d_model doit être pair, reçu {d_model}")
+    pos = torch.arange(T, dtype=torch.float64)[:, None]  # (T, 1)
+    i2 = torch.arange(0, d_model, 2, dtype=torch.float64)  # (d/2,) = 2i
+    angle = pos / torch.pow(10000.0, i2 / d_model)  # (T, d/2)
+    pe = torch.empty(T, d_model, dtype=torch.float64)
+    pe[:, 0::2] = torch.sin(angle)
+    pe[:, 1::2] = torch.cos(angle)
+    assert math.isfinite(float(pe.abs().max()))
+    return pe.float()
+
+
+"""S1-3 : expériences sur les embeddings (sorties réelles, CPU).
+
+uv run python python/s1/s1_3_experiences.py            # expériences
+uv run python python/s1/s1_3_experiences.py --bench    # + écrit benchmarks/results/s1_3_embeddings.csv
+"""
+
+from __future__ import annotations
+
+import csv
+import datetime as dt
+import os
+import platform
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "python"))
+
+import tiktoken  # noqa: E402
+import torch  # noqa: E402
+
+from s1 import s1_2_data as data  # noqa: E402
+from s1 import s1_3_embeddings as emb  # noqa: E402
+from s1.s1_1_experiences import corpus_code, corpus_texte  # noqa: E402
+
+V, CTX, C = 50257, 1024, 768  # GPT-2 124M
+
+
+def titre(t: str) -> None:
+    print(f"\n## {t}")
+
+
+def mio(n: int) -> str:
+    return f"{n / 2**20:.1f} Mio"
+
+
+def chrono(fn, reps: int = 5) -> float:
+    fn()
+    t0 = time.perf_counter()
+    for _ in range(reps):
+        fn()
+    return (time.perf_counter() - t0) / reps
+
+
+def gpt2_params() -> dict[str, int]:
+    """Formule (vérifiée contre le vrai module en S1-6) : d = 768, 12 blocs, poids de sortie partagés."""
+    d = C
+    bloc = (4 * d * d + 4 * d) + (8 * d * d + 5 * d) + 4 * d  # attention + MLP + 2 LayerNorm
+    return {
+        "embeddings": emb.count_embedding_params(V, CTX, d),
+        "blocs": 12 * bloc,
+        "ln_final": 2 * d,
+    }
+
+
+def main() -> int:
+    torch.manual_seed(0)
+    enc = tiktoken.get_encoding("gpt2")
+
+    titre("1. Lookup = one-hot @ W (table de GPT-2 : 50257 x 768, B = 4, T = 256)")
+    m = emb.GPTEmbeddings(V, CTX, C)
+    W = m.tok_emb.weight.detach()
+    ids = torch.randint(0, V, (4, 256))
+    a, b = emb.embedding_lookup(W, ids), emb.one_hot_matmul(W, ids)
+    print(
+        f"  shapes : ids {tuple(ids.shape)} -> {tuple(a.shape)} ; écart max = {(a - b).abs().max().item():.3e}"
+    )
+    t_look = chrono(lambda: emb.embedding_lookup(W, ids))
+    t_oh = chrono(lambda: emb.one_hot_matmul(W, ids))
+    print(f"  lookup        : {t_look * 1e3:8.2f} ms")
+    print(
+        f"  one-hot @ W   : {t_oh * 1e3:8.2f} ms ; one-hot float32 = 4 x 256 x 50257 x 4 octets = {mio(4 * 256 * V * 4)}"
+    )
+
+    titre("2. Shapes à l'entrée de GPT-2 (B = 4, T = 256)")
+    idx = torch.randint(0, V, (4, 256))
+    tok = m.tok_emb(idx)
+    pos = m.pos_emb(torch.arange(256))
+    x = m(idx)
+    print(
+        f"  idx {tuple(idx.shape)} -> tok {tuple(tok.shape)} + pos {tuple(pos.shape)} -> x {tuple(x.shape)}"
+    )
+    p = gpt2_params()
+    total = sum(p.values())
+    print(f"  paramètres d'embedding : {p['embeddings']:,} (wte {V * C:,} + wpe {CTX * C:,})")
+    print(
+        f"  GPT-2 124M par la formule : {total:,} ; part des embeddings = {p['embeddings'] / total:.1%}"
+    )
+    print(f"  wte en float32 : {mio(V * C * 4)}")
+
+    titre("3. Sans positions, l'ordre des tokens disparaît")
+    m_small = emb.GPTEmbeddings(V, CTX, 16)
+    i1 = torch.tensor([enc.encode("Le chat mange la souris")])
+    i2 = i1.flip(1)  # mêmes tokens, ordre inversé
+    print(f"  séquence 1 : {[enc.decode([t]) for t in i1[0].tolist()]}")
+    print(f"  séquence 2 : {[enc.decode([t]) for t in i2[0].tolist()]} (mêmes tokens, autre ordre)")
+    t1, t2 = m_small.tok_emb(i1)[0], m_small.tok_emb(i2)[0]
+    print(
+        "  tokens seuls : mêmes vecteurs à l'ordre près = "
+        f"{torch.equal(t1.sort(dim=0).values, t2.sort(dim=0).values)}"
+    )
+    x1, x2 = m_small(i1)[0], m_small(i2)[0]
+    print(
+        "  tokens + positions : mêmes vecteurs à l'ordre près = "
+        f"{torch.equal(x1.sort(dim=0).values, x2.sort(dim=0).values)}"
+    )
+
+    titre("4. Gradient creux : seules les lignes vues reçoivent un gradient")
+    ids_corpus = enc.encode(corpus_texte() + "\n" + corpus_code(), disallowed_special=())
+    dl = data.create_dataloader(ids_corpus, 8, 256, 256, shuffle=True, seed=0)
+    xb, _ = next(iter(dl))
+    m.zero_grad()
+    m(xb).pow(2).sum().backward()
+    g = m.tok_emb.weight.grad
+    rows = int((g.abs().sum(dim=1) > 0).sum())
+    print(
+        f"  batch (8, 256) = {xb.numel()} tokens, {int(xb.unique().numel())} distincts ; "
+        f"lignes de wte avec gradient : {rows} / {V} ({rows / V:.2%})"
+    )
+    vals, counts = xb.unique(return_counts=True)
+    top = counts.argsort(descending=True)[:3]
+    print(
+        "  tokens les plus fréquents du batch : "
+        + ", ".join(f"{enc.decode([int(vals[k])])!r} x{int(counts[k])}" for k in top)
+    )
+
+    titre("5. Positions sinusoïdales (Transformer original) : similarité avec la position 0")
+    pe = emb.sinusoidal_positions(CTX, C)
+    for k in (0, 1, 2, 4, 8, 16, 64, 256):
+        cos = torch.nn.functional.cosine_similarity(pe[0], pe[k], dim=0).item()
+        print(f"  cos(PE[0], PE[{k:>3}]) = {cos:.3f}")
+
+    if "--bench" in sys.argv:
+        bench(m)
+    return 0
+
+
+def bench(m: emb.GPTEmbeddings) -> None:
+    titre("6. Banc d'essai : forward des embeddings GPT-2 (CPU, float32)")
+    machine = f"IA cloud Linux CPU {os.cpu_count()} vCPU, Python {platform.python_version()}"
+    rows = []
+    with torch.no_grad():
+        for B, T in ((1, 1024), (8, 256), (8, 1024)):
+            idx = torch.randint(0, V, (B, T))
+            t0 = time.perf_counter()
+            n = 0
+            while time.perf_counter() - t0 < 1.0:
+                m(idx)
+                n += 1
+            dt_s = time.perf_counter() - t0
+            tps = n * B * T / dt_s
+            out_bytes = B * T * C * 4
+            print(
+                f"  B={B} T={T:>4} : {n:>5} passes en {dt_s:.3f} s -> {tps:,.0f} tokens/s ; sortie {mio(out_bytes)}"
+            )
+            rows.append(
+                [
+                    dt.datetime.now(dt.UTC).strftime("%Y-%m-%d %H:%M"),
+                    machine,
+                    B,
+                    T,
+                    n,
+                    f"{dt_s:.3f}",
+                    f"{tps:.0f}",
+                    f"{out_bytes / 2**20:.1f}",
+                ]
+            )
+    out = ROOT / "benchmarks" / "results" / "s1_3_embeddings.csv"
+    with out.open("w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(
+            ["date", "machine", "B", "T", "passes", "secondes", "tokens_par_s", "sortie_mio"]
+        )
+        w.writerows(rows)
+    print(f"  écrit : {out.relative_to(ROOT)}")
+
+
+if __name__ == "__main__":
+    sys.exit(main())
+
+
+"""S1-4 Attention : chaque token construit son vecteur de sortie en regardant les tokens passés.
+
+Shapes (B = batch, T = tokens, C = d_model, h = têtes, hd = C // h) :
+    x                  (B, T, C)
+    qkv = c_attn(x)    (B, T, 3C)
+    q, k, v            (B, h, T, hd)   après view + transpose
+    scores = q k^T     (B, h, T, T)    / sqrt(hd), futur masqué à -inf
+    poids              (B, h, T, T)    softmax sur la dernière dimension
+    y = poids @ v      (B, h, T, hd)
+    fusion des têtes   (B, T, C)
+    c_proj             (B, T, C)
+"""
+
+from __future__ import annotations
+
+import math
+
+import torch
+import torch.nn.functional as F
+from torch import nn
+
+
+def attention_scores(q: torch.Tensor, k: torch.Tensor) -> torch.Tensor:
+    """(..., Tq, d), (..., Tk, d) -> (..., Tq, Tk) : produits scalaires divisés par sqrt(d)."""
+    return q @ k.transpose(-2, -1) / math.sqrt(q.shape[-1])
+
+
+def causal_mask(T: int, device: torch.device | None = None) -> torch.Tensor:
+    """(T, T) booléen ; True = position future, interdite."""
+    return torch.triu(torch.ones(T, T, dtype=torch.bool, device=device), diagonal=1)
+
+
+def scaled_dot_product_attention(
+    q: torch.Tensor,
+    k: torch.Tensor,
+    v: torch.Tensor,
+    causal: bool = True,
+    dropout: float = 0.0,
+    training: bool = False,
+) -> tuple[torch.Tensor, torch.Tensor]:
+    """Renvoie (sortie (..., T, hd), poids (..., T, T)). Écrit à la main, comparé à F.sdpa."""
+    scores = attention_scores(q, k)  # (..., T, T)
+    if causal:
+        scores = scores.masked_fill(causal_mask(q.shape[-2], q.device), float("-inf"))
+    weights = torch.softmax(scores, dim=-1)  # chaque ligne somme à 1
+    weights = F.dropout(weights, p=dropout, training=training)
+    return weights @ v, weights
+
+
+def count_attention_params(d_model: int) -> int:
+    """c_attn (C -> 3C, avec biais) + c_proj (C -> C, avec biais) = 4C² + 4C."""
+    return 3 * d_model * d_model + 3 * d_model + d_model * d_model + d_model
+
+
+class CausalSelfAttention(nn.Module):
+    """Attention multi-têtes causale, avec les noms de couches de GPT-2 (c_attn, c_proj)."""
+
+    def __init__(self, d_model: int, n_heads: int, context_length: int, dropout: float = 0.0):
+        super().__init__()
+        if d_model % n_heads:
+            raise ValueError(f"d_model = {d_model} n'est pas divisible par n_heads = {n_heads}")
+        self.n_heads = n_heads
+        self.head_dim = d_model // n_heads
+        self.context_length = context_length
+        self.dropout = dropout
+        self.c_attn = nn.Linear(d_model, 3 * d_model)  # q, k, v d'un coup
+        self.c_proj = nn.Linear(d_model, d_model)
+        self.resid_drop = nn.Dropout(dropout)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        B, T, C = x.shape
+        if T > self.context_length:
+            raise ValueError(f"séquence de {T} tokens > context_length = {self.context_length}")
+        q, k, v = self.c_attn(x).split(C, dim=2)  # 3 x (B, T, C)
+        # (B, T, C) -> (B, T, h, hd) -> (B, h, T, hd) : chaque tête travaille à part
+        q, k, v = (t.view(B, T, self.n_heads, self.head_dim).transpose(1, 2) for t in (q, k, v))
+        y, _ = scaled_dot_product_attention(
+            q, k, v, causal=True, dropout=self.dropout, training=self.training
+        )  # (B, h, T, hd)
+        y = y.transpose(1, 2).contiguous().view(B, T, C)  # on recolle les têtes
+        return self.resid_drop(self.c_proj(y))
+
+
+"""S1-4 : expériences sur l'attention (sorties réelles, CPU).
+
+uv run python python/s1/s1_4_experiences.py            # expériences
+uv run python python/s1/s1_4_experiences.py --bench    # + écrit benchmarks/results/s1_4_attention.csv
+"""
+
+from __future__ import annotations
+
+import csv
+import datetime as dt
+import os
+import platform
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "python"))
+
+import tiktoken  # noqa: E402
+import torch  # noqa: E402
+import torch.nn.functional as F  # noqa: E402
+
+from s1 import s1_4_attention as att  # noqa: E402
+
+
+def titre(t: str) -> None:
+    print(f"\n## {t}")
+
+
+def mio(n: int) -> str:
+    return f"{n / 2**20:.1f} Mio"
+
+
+def chrono(fn, min_s: float = 0.5) -> float:
+    fn()
+    n, t0 = 0, time.perf_counter()
+    while time.perf_counter() - t0 < min_s:
+        fn()
+        n += 1
+    return (time.perf_counter() - t0) / n
+
+
+def main() -> int:
+    torch.manual_seed(0)
+    enc = tiktoken.get_encoding("gpt2")
+
+    titre("1. Une tête à la main : poids d'attention causaux (hd = 8)")
+    ids = enc.encode(" Le chat dort sur le")
+    mots = [enc.decode([i]) for i in ids]
+    T = len(ids)
+    x = torch.randn(T, 8)
+    Wq, Wk, Wv = (torch.randn(8, 8) / 8**0.5 for _ in range(3))
+    _, w = att.scaled_dot_product_attention(x @ Wq, x @ Wk, x @ Wv, causal=True)
+    print("  " + " " * 8 + "".join(f"{m!r:>9}" for m in mots))
+    for i, m in enumerate(mots):
+        print(f"  {m!r:>8}" + "".join(f"{float(w[i, j]):9.3f}" for j in range(T)))
+    print(f"  sommes des lignes : {[round(float(s), 6) for s in w.sum(-1)]}")
+
+    titre(
+        "2. Pourquoi diviser par sqrt(hd) : écart-type des scores et poids maximal moyen (T = 16)"
+    )
+    for hd in (16, 64, 256):
+        q, k = torch.randn(1000, 16, hd), torch.randn(1000, 16, hd)
+        raw = q @ k.transpose(-2, -1)
+        scaled = raw / hd**0.5
+        wr = torch.softmax(raw, -1).amax(-1).mean().item()
+        ws = torch.softmax(scaled, -1).amax(-1).mean().item()
+        print(
+            f"  hd = {hd:>3} : écart-type brut {raw.std().item():6.2f}, mis à l'échelle "
+            f"{scaled.std().item():4.2f} ; poids max moyen brut {wr:.3f}, mis à l'échelle {ws:.3f}"
+        )
+
+    titre("3. Le masque causal : changer le futur change-t-il le passé ? (positions 0 à 4 sur 8)")
+    q, k, v = (torch.randn(1, 8, 16) for _ in range(3))
+    q2, k2, v2 = q.clone(), k.clone(), v.clone()
+    for t in (q2, k2, v2):
+        t[:, 5:] = torch.randn(1, 3, 16)
+    for causal in (False, True):
+        a, _ = att.scaled_dot_product_attention(q, k, v, causal=causal)
+        b, _ = att.scaled_dot_product_attention(q2, k2, v2, causal=causal)
+        print(
+            f"  causal = {causal!s:5} : écart max sur le passé = {(a[:, :5] - b[:, :5]).abs().max().item():.3e}"
+        )
+
+    titre(
+        "4. Écrit à la main contre F.scaled_dot_product_attention (B = 4, h = 12, T = 1024, hd = 64)"
+    )
+    q, k, v = (torch.randn(4, 12, 1024, 64) for _ in range(3))
+    mine, _ = att.scaled_dot_product_attention(q, k, v, causal=True)
+    ref = F.scaled_dot_product_attention(q, k, v, is_causal=True)
+    print(f"  écart max = {(mine - ref).abs().max().item():.3e}")
+    t_mine = chrono(lambda q=q, k=k, v=v: att.scaled_dot_product_attention(q, k, v, causal=True))
+    t_ref = chrono(lambda q=q, k=k, v=v: F.scaled_dot_product_attention(q, k, v, is_causal=True))
+    print(
+        f"  à la main : {t_mine * 1e3:8.1f} ms ; matrice des poids (B, h, T, T) float32 = {mio(4 * 12 * 1024 * 1024 * 4)}"
+    )
+    print(f"  F.sdpa    : {t_ref * 1e3:8.1f} ms")
+    del q, k, v, mine, ref
+
+    titre("5. Paramètres de l'attention de GPT-2 124M (C = 768)")
+    p = att.count_attention_params(768)
+    print(f"  par bloc : {p:,} = 4 x 768² + 4 x 768 ; 12 blocs : {12 * p:,}")
+    print(f"  part de 124,439,808 (total par la formule de S1-3) : {12 * p / 124_439_808:.1%}")
+
+    if "--bench" in sys.argv:
+        bench()
+    return 0
+
+
+def bench() -> None:
+    titre("6. Banc d'essai : CausalSelfAttention de GPT-2 (C = 768, h = 12, B = 1, CPU, float32)")
+    machine = f"IA cloud Linux CPU {os.cpu_count()} vCPU, Python {platform.python_version()}"
+    m = att.CausalSelfAttention(768, 12, 1024).eval()
+    rows = []
+    with torch.no_grad():
+        for T in (128, 256, 512, 1024):
+            x = torch.randn(1, T, 768)
+            s = chrono(lambda x=x: m(x), min_s=1.0)
+            poids = 12 * T * T * 4
+            print(
+                f"  T = {T:>4} : {s * 1e3:8.2f} ms par passe -> {T / s:>9,.0f} tokens/s ; poids d'attention {mio(poids)}"
+            )
+            rows.append(
+                [
+                    dt.datetime.now(dt.UTC).strftime("%Y-%m-%d %H:%M"),
+                    machine,
+                    1,
+                    T,
+                    f"{s * 1e3:.2f}",
+                    f"{T / s:.0f}",
+                    f"{poids / 2**20:.1f}",
+                ]
+            )
+    out = ROOT / "benchmarks" / "results" / "s1_4_attention.csv"
+    with out.open("w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["date", "machine", "B", "T", "ms_par_passe", "tokens_par_s", "poids_mio"])
+        w.writerows(rows)
+    print(f"  écrit : {out.relative_to(ROOT)}")
+
+
+if __name__ == "__main__":
+    sys.exit(main())
+
+
+"""S1-5 Bloc Transformer : le motif répété 12 fois dans GPT-2 124M.
+
+    x = x + attn(ln_1(x))      # communiquer : chaque token lit les tokens passés
+    x = x + mlp(ln_2(x))       # calculer : chaque token transforme son propre vecteur
+
+Shapes : tout reste (B, T, C) ; seule la couche cachée du MLP passe par (B, T, 4C).
+"""
+
+from __future__ import annotations
+
+import math
+
+import torch
+from torch import nn
+
+from s1.s1_4_attention import CausalSelfAttention, count_attention_params
+
+
+class LayerNorm(nn.Module):
+    """Normalise chaque vecteur (dernière dimension) : moyenne 0, variance 1, puis gamma, beta."""
+
+    def __init__(self, d_model: int, eps: float = 1e-5):
+        super().__init__()
+        self.eps = eps
+        self.weight = nn.Parameter(torch.ones(d_model))  # gamma
+        self.bias = nn.Parameter(torch.zeros(d_model))  # beta
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        mean = x.mean(dim=-1, keepdim=True)  # (B, T, 1)
+        var = x.var(dim=-1, keepdim=True, unbiased=False)  # variance biaisée, comme PyTorch
+        return (x - mean) / torch.sqrt(var + self.eps) * self.weight + self.bias
+
+
+def gelu_tanh(x: torch.Tensor) -> torch.Tensor:
+    """GELU, approximation tanh utilisée par GPT-2."""
+    return 0.5 * x * (1.0 + torch.tanh(math.sqrt(2.0 / math.pi) * (x + 0.044715 * x**3)))
+
+
+class MLP(nn.Module):
+    """C -> 4C -> GELU -> C, appliqué à chaque token séparément."""
+
+    def __init__(self, d_model: int, dropout: float = 0.0):
+        super().__init__()
+        self.c_fc = nn.Linear(d_model, 4 * d_model)
+        self.c_proj = nn.Linear(4 * d_model, d_model)
+        self.drop = nn.Dropout(dropout)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        return self.drop(
+            self.c_proj(gelu_tanh(self.c_fc(x)))
+        )  # (B, T, C) -> (B, T, 4C) -> (B, T, C)
+
+
+def count_block_params(d_model: int) -> int:
+    """attention 4C² + 4C, MLP 8C² + 5C, deux LayerNorm 4C : 12C² + 13C."""
+    mlp = d_model * 4 * d_model + 4 * d_model + 4 * d_model * d_model + d_model
+    return count_attention_params(d_model) + mlp + 2 * 2 * d_model
+
+
+class TransformerBlock(nn.Module):
+    """Bloc pré-normalisé de GPT-2 : la normalisation se fait AVANT chaque sous-couche."""
+
+    def __init__(self, d_model: int, n_heads: int, context_length: int, dropout: float = 0.0):
+        super().__init__()
+        self.ln_1 = LayerNorm(d_model)
+        self.attn = CausalSelfAttention(d_model, n_heads, context_length, dropout)
+        self.ln_2 = LayerNorm(d_model)
+        self.mlp = MLP(d_model, dropout)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        x = x + self.attn(self.ln_1(x))  # (B, T, C)
+        x = x + self.mlp(self.ln_2(x))  # (B, T, C)
+        return x
+
+
+"""S1-5 : expériences sur le bloc Transformer (sorties réelles, CPU).
+
+uv run python python/s1/s1_5_experiences.py            # expériences
+uv run python python/s1/s1_5_experiences.py --bench    # + écrit benchmarks/results/s1_5_block.csv
+"""
+
+from __future__ import annotations
+
+import csv
+import datetime as dt
+import os
+import platform
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "python"))
+
+import torch  # noqa: E402
+import torch.nn.functional as F  # noqa: E402
+
+from s1 import s1_5_block as blk  # noqa: E402
+from s1.s1_4_attention import count_attention_params  # noqa: E402
+
+
+def titre(t: str) -> None:
+    print(f"\n## {t}")
+
+
+def chrono(fn, min_s: float = 1.0) -> float:
+    fn()
+    n, t0 = 0, time.perf_counter()
+    while time.perf_counter() - t0 < min_s:
+        fn()
+        n += 1
+    return (time.perf_counter() - t0) / n
+
+
+def init_gpt2_(module: torch.nn.Module) -> None:
+    """Initialisation de GPT-2 : poids N(0, 0,02), biais 0, LayerNorm (1, 0)."""
+    for m in module.modules():
+        if isinstance(m, torch.nn.Linear):
+            torch.nn.init.normal_(m.weight, 0.0, 0.02)
+            torch.nn.init.zeros_(m.bias)
+
+
+def run_stack(blocks, x, mode: str) -> torch.Tensor:
+    for b in blocks:
+        if mode == "pre-norm + résidus (GPT-2)":
+            x = b(x)
+        elif mode == "sans résidus":
+            x = b.attn(b.ln_1(x))
+            x = b.mlp(b.ln_2(x))
+        else:  # "post-norm + résidus"
+            x = b.ln_1(x + b.attn(x))
+            x = b.ln_2(x + b.mlp(x))
+    return x
+
+
+def main() -> int:
+    torch.manual_seed(0)
+
+    titre("1. LayerNorm sur une ligne")
+    x = torch.tensor([[2.0, 4.0, 4.0, 4.0, 5.0, 5.0, 7.0, 9.0]])
+    ln = blk.LayerNorm(8)
+    y = ln(x)
+    print(f"  x           = {x.tolist()[0]}")
+    print(f"  moyenne {x.mean().item():.3f}, écart-type biaisé {x.std(unbiased=False).item():.3f}")
+    print(f"  LayerNorm(x) = {[round(v, 3) for v in y.tolist()[0]]}")
+    print(
+        f"  après : moyenne {y.mean().item():.1e}, variance biaisée {y.var(unbiased=False).item():.5f}"
+    )
+    ref = torch.nn.LayerNorm(8)
+    big = torch.randn(64, 256, 8) * 3 + 1
+    print(
+        f"  écart max avec nn.LayerNorm sur (64, 256, 8) : {(ln(big) - ref(big)).abs().max().item():.3e}"
+    )
+
+    titre("2. GELU (approximation tanh de GPT-2), GELU exacte et ReLU")
+    for v in (-3.0, -1.0, -0.5, 0.0, 0.5, 1.0, 3.0):
+        t = torch.tensor(v)
+        print(
+            f"  x = {v:5.1f} : gelu_tanh {blk.gelu_tanh(t).item():8.5f} ; gelu exacte "
+            f"{F.gelu(t).item():8.5f} ; relu {F.relu(t).item():5.2f}"
+        )
+    z = torch.linspace(-8, 8, 100001)
+    print(
+        f"  écart max tanh contre exacte sur [-8, 8] : {(blk.gelu_tanh(z) - F.gelu(z)).abs().max().item():.3e}"
+    )
+
+    titre("3. Paramètres d'un bloc de GPT-2 124M (C = 768)")
+    C = 768
+    att = count_attention_params(C)
+    mlp = 8 * C * C + 5 * C
+    lns = 4 * C
+    tot = blk.count_block_params(C)
+    b = blk.TransformerBlock(C, 12, 1024)
+    print(f"  attention {att:,} ; MLP {mlp:,} ; 2 LayerNorm {lns:,} ; total {tot:,}")
+    print(f"  compté sur le module réel : {sum(p.numel() for p in b.parameters()):,}")
+    print(
+        f"  part du MLP : {mlp / tot:.1%} ; 12 blocs : {12 * tot:,} ; en float32 : {12 * tot * 4 / 2**20:.1f} Mio"
+    )
+
+    titre(
+        "4. Empiler des blocs (C = 64, h = 4, T = 32, init GPT-2) : perte = moyenne de out x R, R fixe"
+    )
+    for depth in (1, 4, 12, 48):
+        torch.manual_seed(1)
+        blocks = [blk.TransformerBlock(64, 4, 32) for _ in range(depth)]
+        for bb in blocks:
+            init_gpt2_(bb)
+        line = []
+        for mode in ("pre-norm + résidus (GPT-2)", "sans résidus", "post-norm + résidus"):
+            torch.manual_seed(2)
+            x0 = torch.randn(4, 32, 64, requires_grad=True)
+            out = run_stack(blocks, x0, mode)
+            # projection aléatoire fixe : une perte en out² serait presque constante après une LayerNorm
+            R = torch.randn(out.shape, generator=torch.Generator().manual_seed(3))
+            (out * R).mean().backward()
+            line.append(
+                f"{mode}: std sortie {out.std().item():.3f}, |grad x| {x0.grad.norm().item():.2e}"
+            )
+        print(f"  profondeur {depth:>2}")
+        for ln_ in line:
+            print(f"    {ln_}")
+
+    if "--bench" in sys.argv:
+        bench()
+    return 0
+
+
+def bench() -> None:
+    titre("5. Banc d'essai : un bloc GPT-2 (C = 768, h = 12, B = 1, CPU, float32, forward)")
+    machine = f"IA cloud Linux CPU {os.cpu_count()} vCPU, Python {platform.python_version()}"
+    b = blk.TransformerBlock(768, 12, 1024).eval()
+    rows = []
+    with torch.no_grad():
+        for T in (128, 256, 512, 1024):
+            x = torch.randn(1, T, 768)
+            s = chrono(lambda x=x: b(x))
+            print(f"  T = {T:>4} : {s * 1e3:8.2f} ms par passe -> {T / s:>9,.0f} tokens/s")
+            rows.append(
+                [
+                    dt.datetime.now(dt.UTC).strftime("%Y-%m-%d %H:%M"),
+                    machine,
+                    1,
+                    T,
+                    f"{s * 1e3:.2f}",
+                    f"{T / s:.0f}",
+                ]
+            )
+    out = ROOT / "benchmarks" / "results" / "s1_5_block.csv"
+    with out.open("w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["date", "machine", "B", "T", "ms_par_passe", "tokens_par_s"])
+        w.writerows(rows)
+    print(f"  écrit : {out.relative_to(ROOT)}")
+
+
+if __name__ == "__main__":
+    sys.exit(main())
+
+
+"""S1-6 : expériences sur GPT-2 124M non entraîné (sorties réelles, CPU).
+
+uv run python python/s1/s1_6_experiences.py            # expériences
+uv run python python/s1/s1_6_experiences.py --bench    # + écrit benchmarks/results/s1_6_gpt.csv
+"""
+
+from __future__ import annotations
+
+import csv
+import datetime as dt
+import math
+import os
+import platform
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "python"))
+
+import tiktoken  # noqa: E402
+import torch  # noqa: E402
+import torch.nn.functional as F  # noqa: E402
+
+from s1 import s1_6_gpt as gpt  # noqa: E402
+from s1.s1_1_experiences import corpus_texte  # noqa: E402
+from s1.s1_5_block import count_block_params  # noqa: E402
+
+MIO = 2**20
+
+
+def titre(t: str) -> None:
+    print(f"\n## {t}")
+
+
+def chrono(fn, min_s: float = 1.0) -> float:
+    fn()
+    n, t0 = 0, time.perf_counter()
+    while time.perf_counter() - t0 < min_s:
+        fn()
+        n += 1
+    return (time.perf_counter() - t0) / n
+
+
+def rss_mio() -> float | None:
+    """Pic de mémoire résidente du processus (Linux, macOS) ; None ailleurs (Windows)."""
+    try:
+        import resource
+    except ImportError:
+        return None
+    peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    return peak / 1024 if sys.platform != "darwin" else peak / MIO
+
+
+def main() -> int:
+    torch.manual_seed(123)
+    cfg = gpt.GPTConfig(dropout=0.0)
+    avant = rss_mio()
+    model = gpt.GPTModel(cfg).eval()
+    apres = rss_mio()
+
+    titre("1. Inventaire de GPT-2 124M (module réel, float32)")
+    C, V = cfg.d_model, cfg.vocab_size
+    parts = {
+        "wte (V x C)": model.wte.weight.numel(),
+        "wpe (ctx x C)": model.wpe.weight.numel(),
+        f"{cfg.n_layers} blocs": sum(p.numel() for p in model.h.parameters()),
+        "ln_f": sum(p.numel() for p in model.ln_f.parameters()),
+    }
+    total = sum(p.numel() for p in model.parameters())  # le Parameter partagé compte une fois
+    for k, v in parts.items():
+        print(f"  {k:<14} {v:>12,}  ({100 * v / total:4.1f} %)")
+    print(f"  {'total':<14} {total:>12,}  (formule : {gpt.count_gpt_params(cfg):,})")
+    print(f"  lm_head.weight is wte.weight : {model.lm_head.weight is model.wte.weight}")
+    print(f"  sans liaison : {gpt.count_gpt_params(gpt.GPTConfig(tie_weights=False)):,}")
+    print(f"  un bloc : {count_block_params(C):,} ; V x C : {V * C:,}")
+    octets = sum(p.numel() * p.element_size() for p in model.parameters())
+    print(f"  poids float32 : {octets / MIO:.1f} Mio ; en float16 : {octets / 2 / MIO:.1f} Mio")
+    print(
+        f"  entraînement avec Adam (poids + gradients + 2 moments, float32) : "
+        f"{4 * octets / MIO:.1f} Mio, hors activations (calculé, pas mesuré)"
+    )
+    if avant is not None and apres is not None:
+        print(f"  pic de mémoire du processus : {avant:.0f} -> {apres:.0f} Mio (mesuré, Linux)")
+
+    titre("2. Init GPT-2 : écart-type du flux résiduel après chaque bloc (B = 2, T = 64)")
+    idx = torch.randint(0, V, (2, 64), generator=torch.Generator().manual_seed(7))
+
+    def flux(m: gpt.GPTModel) -> list[float]:
+        out = []
+        with torch.no_grad():
+            x = m.wte(idx) + m.wpe(torch.arange(64))
+            out.append(x.std().item())
+            for b in m.h:
+                x = b(x)
+                out.append(x.std().item())
+        return out
+
+    avec = flux(model)
+    torch.manual_seed(123)
+    naif = gpt.GPTModel(cfg).eval()
+    for name, p in naif.named_parameters():
+        if name.endswith("c_proj.weight"):
+            torch.nn.init.normal_(p, 0.0, 0.02)  # sans la division par sqrt(2 x 12)
+    sans = flux(naif)
+    del naif
+    print(f"  c_proj : std {0.02 / math.sqrt(2 * cfg.n_layers):.5f} (GPT-2) contre 0.02 (naïf)")
+    for i in (0, 1, 3, 6, 12):
+        print(f"  après {i:>2} bloc(s) : GPT-2 {avec[i]:.4f} ; naïf {sans[i]:.4f}")
+
+    titre("3. Générer avec un GPT-2 non entraîné (glouton, 10 tokens)")
+    enc = tiktoken.get_encoding("gpt2")
+    prompt = "Hello, I am"
+    ids = torch.tensor([enc.encode(prompt)])
+    out = gpt.generate_greedy(model, ids, max_new_tokens=10, context_length=cfg.context_length)
+    nouveaux = out[0, ids.shape[1] :].tolist()
+    print(f"  prompt : {prompt!r} -> ids {ids[0].tolist()}")
+    print(f"  nouveaux ids : {nouveaux}")
+    print(f"  texte : {enc.decode(out[0].tolist())!r}")
+    for t in sorted(set(nouveaux)):
+        print(f"  token {t} = octets {enc.decode_single_token_bytes(t)!r}")
+
+    titre("4. Perte initiale sur un vrai texte (attendu : environ ln V)")
+    texte = enc.encode(corpus_texte(), disallowed_special=())
+    T = 256
+    n_seq = 8
+    data = torch.tensor(texte[: n_seq * T + 1])
+    X = torch.stack([data[i * T : (i + 1) * T] for i in range(n_seq)])
+    Y = torch.stack([data[i * T + 1 : (i + 1) * T + 1] for i in range(n_seq)])
+    with torch.no_grad():
+        logits = model(X)
+        loss = F.cross_entropy(logits.flatten(0, 1), Y.flatten()).item()
+        p_max = logits.softmax(-1).max(-1).values.mean().item()
+        top = logits.argmax(-1).flatten()
+    vals, counts = top.unique(return_counts=True)
+    print(f"  {n_seq} séquences x {T} tokens = {n_seq * T:,} prédictions")
+    print(f"  perte {loss:.4f} ; ln V = {math.log(V):.4f} ; perplexité {math.exp(loss):,.0f}")
+    print(f"  probabilité moyenne du token le plus probable : {p_max:.2e} (1 / V = {1 / V:.2e})")
+    print(
+        f"  argmax distincts sur les {top.numel():,} positions : {vals.numel()} ; "
+        f"le plus fréquent ({int(vals[counts.argmax()])}) : {int(counts.max()):,} fois"
+    )
+
+    if "--bench" in sys.argv:
+        bench(model, cfg)
+    return 0
+
+
+def bench(model: gpt.GPTModel, cfg: gpt.GPTConfig) -> None:
+    titre("5. Banc d'essai : GPT-2 124M (B = 1, CPU, float32)")
+    machine = f"IA cloud Linux CPU {os.cpu_count()} vCPU, Python {platform.python_version()}"
+    now = dt.datetime.now(dt.UTC).strftime("%Y-%m-%d %H:%M")
+    rows = []
+    g = torch.Generator().manual_seed(1)
+    with torch.no_grad():
+        for T in (128, 256, 512, 1024):
+            x = torch.randint(0, cfg.vocab_size, (1, T), generator=g)
+            s = chrono(lambda x=x: model(x))
+            print(f"  forward T = {T:>4} : {s * 1e3:8.1f} ms -> {T / s:>8,.0f} tokens/s")
+            rows.append([now, machine, "forward", 1, T, f"{s * 1e3:.1f}", f"{T / s:.0f}"])
+        for T0, n in ((16, 20), (1000, 5)):
+            x = torch.randint(0, cfg.vocab_size, (1, T0), generator=g)
+            t0 = time.perf_counter()
+            gpt.generate_greedy(model, x, n, cfg.context_length)
+            s = time.perf_counter() - t0
+            print(
+                f"  génération {n} tokens après {T0} : {s * 1e3 / n:8.1f} ms par token "
+                f"-> {n / s:6.2f} tokens/s (sans cache KV)"
+            )
+            rows.append(
+                [
+                    now,
+                    machine,
+                    f"generation_apres_{T0}",
+                    1,
+                    T0,
+                    f"{s * 1e3 / n:.1f}",
+                    f"{n / s:.2f}",
+                ]
+            )
+    out = ROOT / "benchmarks" / "results" / "s1_6_gpt.csv"
+    with out.open("w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["date", "machine", "mesure", "B", "T", "ms_par_passe", "tokens_par_s"])
+        w.writerows(rows)
+    print(f"  écrit : {out.relative_to(ROOT)}")
+
+
+if __name__ == "__main__":
+    sys.exit(main())
+
+
+"""S1-6 GPT-2 124M complet : du texte (ids) aux logits, puis génération gloutonne.
+
+    idx (B, T) -> wte + wpe -> dropout -> 12 blocs -> ln_f -> lm_head -> logits (B, T, V)
+
+Les noms des sous-modules suivent GPT-2 (wte, wpe, h.<i>, ln_f, lm_head) : en S2-3, les poids
+publiés par OpenAI se chargeront nom par nom.
+
+Architecture et init réduite des couches résiduelles : papier GPT-2 (Radford et al., 2019). Lecture
+« N = 2L » de cette init, comme dans nanoGPT d'Andrej Karpathy (https://github.com/karpathy/nanoGPT,
+MIT). Code réécrit, aucun fichier copié (voir CREDITS.md).
+"""
+
+from __future__ import annotations
+
+import math
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+
+import torch
+from torch import nn
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from s1.s1_5_block import LayerNorm, TransformerBlock, count_block_params  # noqa: E402
+
+
+@dataclass
+class GPTConfig:
+    vocab_size: int = 50257  # 50 000 fusions BPE + 256 octets + <|endoftext|>
+    context_length: int = 1024
+    d_model: int = 768
+    n_heads: int = 12
+    n_layers: int = 12
+    dropout: float = 0.1  # actif seulement en mode train() ; .eval() avant de générer
+    tie_weights: bool = True  # lm_head.weight est wte.weight
+
+
+class GPTModel(nn.Module):
+    def __init__(self, cfg: GPTConfig):
+        super().__init__()
+        self.cfg = cfg
+        C = cfg.d_model
+        self.wte = nn.Embedding(cfg.vocab_size, C)  # (V, C)
+        self.wpe = nn.Embedding(cfg.context_length, C)  # (ctx, C)
+        self.drop = nn.Dropout(cfg.dropout)
+        self.h = nn.ModuleList(
+            TransformerBlock(C, cfg.n_heads, cfg.context_length, cfg.dropout)
+            for _ in range(cfg.n_layers)
+        )
+        self.ln_f = LayerNorm(C)
+        self.lm_head = nn.Linear(C, cfg.vocab_size, bias=False)  # (V, C)
+        self._init_weights()
+        if cfg.tie_weights:
+            self.lm_head.weight = self.wte.weight  # un seul Parameter, partagé
+
+    def _init_weights(self) -> None:
+        """Init de GPT-2 : N(0, 0,02) partout, biais à 0 ; les projections qui écrivent dans le
+        flux résiduel (c_proj) sont divisées par sqrt(2 x n_layers), car 2 x n_layers sous-couches
+        s'y additionnent."""
+        resid_std = 0.02 / math.sqrt(2 * self.cfg.n_layers)
+        for name, mod in self.named_modules():
+            if isinstance(mod, nn.Linear):
+                std = resid_std if name.endswith("c_proj") else 0.02
+                nn.init.normal_(mod.weight, mean=0.0, std=std)
+                if mod.bias is not None:
+                    nn.init.zeros_(mod.bias)
+            elif isinstance(mod, nn.Embedding):
+                nn.init.normal_(mod.weight, mean=0.0, std=0.02)
+
+    def forward(self, idx: torch.Tensor) -> torch.Tensor:
+        B, T = idx.shape  # (B, T) entiers
+        if T > self.cfg.context_length:
+            raise ValueError(f"T = {T} dépasse context_length = {self.cfg.context_length}")
+        pos = torch.arange(T, device=idx.device)  # (T,)
+        x = self.drop(self.wte(idx) + self.wpe(pos))  # (B, T, C) + (T, C) -> (B, T, C)
+        for block in self.h:
+            x = block(x)  # (B, T, C)
+        x = self.ln_f(x)  # (B, T, C)
+        return self.lm_head(x)  # (B, T, V)
+
+
+def count_gpt_params(cfg: GPTConfig) -> int:
+    """V·C (wte) + ctx·C (wpe) + L·(12C² + 13C) + 2C (ln_f) [+ V·C si la tête n'est pas liée]."""
+    C, V = cfg.d_model, cfg.vocab_size
+    n = V * C + cfg.context_length * C + cfg.n_layers * count_block_params(C) + 2 * C
+    return n if cfg.tie_weights else n + V * C
+
+
+@torch.no_grad()
+def generate_greedy(
+    model: nn.Module, idx: torch.Tensor, max_new_tokens: int, context_length: int
+) -> torch.Tensor:
+    """Ajoute max_new_tokens tokens, chacun = argmax des logits de la dernière position.
+
+    Le modèle ne voit jamais plus de context_length tokens : on garde les derniers.
+    Pense à model.eval() avant : sinon le dropout rend la génération aléatoire.
+    """
+    for _ in range(max_new_tokens):
+        ctx = idx[:, -context_length:]  # (B, min(T, ctx))
+        logits = model(ctx)  # (B, t, V)
+        nxt = logits[:, -1, :].argmax(dim=-1, keepdim=True)  # (B, 1)
+        idx = torch.cat([idx, nxt], dim=1)  # (B, T + 1)
+    return idx
+
+
+"""Régénère les tenseurs dorés et golden/SHA256SUMS.
+
+    uv run python golden/generate.py          # écrit
+    uv run python golden/generate.py --check  # vérifie que la régénération redonne les mêmes octets
+
+Entrées tirées avec des générateurs CPU à graine fixe ; sorties calculées par PyTorch (autograd),
+pas par le code de référence : les tenseurs dorés servent à juger toutes les implémentations
+(Python page blanche, Rust, C, Go).
+"""
+
+from __future__ import annotations
+
+import hashlib
+import sys
+from pathlib import Path
+
+import torch
+import torch.nn.functional as F
+from safetensors.torch import save
+
+HERE = Path(__file__).resolve().parent
+
+
+def gen_i2() -> dict[str, bytes]:
+    out = {}
+    g = torch.Generator().manual_seed(1234)
+    x = torch.randn(2, 3, 5, generator=g)  # (B, T, d_in)
+    W = torch.randn(4, 5, generator=g)  # (d_out, d_in)
+    b = torch.randn(4, generator=g)  # (d_out,)
+    dy = torch.randn(2, 3, 4, generator=g)  # (B, T, d_out)
+    xr, Wr, br = (t.clone().requires_grad_(True) for t in (x, W, b))
+    y = F.linear(xr, Wr, br)
+    y.backward(dy)
+    out["I-2/linear.safetensors"] = save(
+        {
+            "x": x,
+            "W": W,
+            "b": b,
+            "dy": dy,
+            "y": y.detach(),
+            "dx": xr.grad,
+            "dW": Wr.grad,
+            "db": br.grad,
+        }
+    )
+    logits = torch.randn(8, 11, generator=g) * 4  # (N, V)
+    targets = torch.randint(0, 11, (8,), generator=g)  # (N,)
+    out["I-2/cross_entropy.safetensors"] = save(
+        {
+            "logits": logits,
+            "targets": targets,
+            "log_softmax": F.log_softmax(logits, dim=-1),
+            "loss": F.cross_entropy(logits, targets).reshape(()),
+        }
+    )
+    return out
+
+
+TEXTE_S1_1 = (
+    "Un modèle de langage ne lit pas des lettres : il lit des tokens.\n"
+    "A language model does not read letters; it reads tokens.\n"
+    "Nombres : 3.14159 et 50257. Code : def f(x): return x ** 2\n"
+    "Accents, emoji 👋 et espaces   multiples.<|endoftext|>Fin.\n"
+)
+
+
+def gen_s1_1() -> dict[str, bytes]:
+    """Identifiants calculés par tiktoken (référence OpenAI GPT-2), pas par le code du dépôt."""
+    import tiktoken
+
+    enc = tiktoken.get_encoding("gpt2")
+    ids = enc.encode(TEXTE_S1_1, allowed_special="all")
+    return {
+        "S1-1/gpt2_ids.safetensors": save(
+            {
+                "texte_utf8": torch.tensor(list(TEXTE_S1_1.encode("utf-8")), dtype=torch.uint8),
+                "ids": torch.tensor(ids, dtype=torch.int64),
+            }
+        )
+    }
+
+
+TEXTE_S1_2 = (
+    "Un modele apprend a predire le token suivant. Chaque fenetre de contexte donne une entree x "
+    "et une cible y, decalee d'un token. Avec un pas plus petit que la fenetre, les exemples se "
+    "recouvrent."
+)
+
+
+def gen_s1_2() -> dict[str, bytes]:
+    """Fenêtres découpées par une boucle explicite (indépendante du code du dépôt)."""
+    import tiktoken
+
+    ids = tiktoken.get_encoding("gpt2").encode(TEXTE_S1_2)
+    L, stride, B = 6, 4, 3
+    xs, ys, start = [], [], 0
+    while start + L < len(ids):
+        xs.append(ids[start : start + L])
+        ys.append(ids[start + 1 : start + L + 1])
+        start += stride
+    return {
+        "S1-2/fenetres.safetensors": save(
+            {
+                "ids": torch.tensor(ids, dtype=torch.int64),
+                "params": torch.tensor([L, stride, B], dtype=torch.int64),
+                "X": torch.tensor(xs, dtype=torch.int64),
+                "Y": torch.tensor(ys, dtype=torch.int64),
+            }
+        )
+    }
+
+
+def gen_s1_3() -> dict[str, bytes]:
+    """Sortie calculée par une double boucle explicite (ligne de wte + ligne de wpe)."""
+    g = torch.Generator().manual_seed(1303)
+    V, ctx, d, B, T = 37, 9, 8, 3, 7
+    wte = torch.randn(V, d, generator=g) * 0.02
+    wpe = torch.randn(ctx, d, generator=g) * 0.02
+    idx = torch.randint(0, V, (B, T), generator=g)
+    out = torch.empty(B, T, d)
+    for b in range(B):
+        for t in range(T):
+            out[b, t] = wte[int(idx[b, t])] + wpe[t]
+    return {"S1-3/embeddings.safetensors": save({"wte": wte, "wpe": wpe, "idx": idx, "out": out})}
+
+
+def gen_s1_4() -> dict[str, bytes]:
+    """Attention causale multi-têtes calculée ligne par ligne, en float64, avec des boucles."""
+    import math
+
+    g = torch.Generator().manual_seed(1404)
+    B, T, C, h, ctx = 2, 5, 8, 2, 6
+    hd = C // h
+    x = torch.randn(B, T, C, generator=g)
+    w_attn = torch.randn(3 * C, C, generator=g) * 0.2
+    b_attn = torch.randn(3 * C, generator=g) * 0.1
+    w_proj = torch.randn(C, C, generator=g) * 0.2
+    b_proj = torch.randn(C, generator=g) * 0.1
+    xd = x.double()
+    out = torch.empty(B, T, C, dtype=torch.float64)
+    for b in range(B):
+        qkv = xd[b] @ w_attn.double().T + b_attn.double()  # (T, 3C)
+        cat = torch.empty(T, C, dtype=torch.float64)
+        for head in range(h):
+            sl = slice(head * hd, (head + 1) * hd)
+            q, k, v = qkv[:, :C][:, sl], qkv[:, C : 2 * C][:, sl], qkv[:, 2 * C :][:, sl]
+            for i in range(T):
+                scores = [float(q[i] @ k[j]) / math.sqrt(hd) for j in range(i + 1)]
+                m = max(scores)
+                e = [math.exp(s - m) for s in scores]
+                z = sum(e)
+                cat[i, sl] = sum((e[j] / z) * v[j] for j in range(i + 1))
+        out[b] = cat @ w_proj.double().T + b_proj.double()
+    return {
+        "S1-4/attention.safetensors": save(
+            {
+                "x": x,
+                "c_attn_w": w_attn,
+                "c_attn_b": b_attn,
+                "c_proj_w": w_proj,
+                "c_proj_b": b_proj,
+                "n_heads": torch.tensor(h),
+                "ctx": torch.tensor(ctx),
+                "out": out.float(),
+            }
+        )
+    }
+
+
+def gen_s1_5() -> dict[str, bytes]:
+    """Bloc pré-normalisé calculé en float64 avec les formules écrites à la main."""
+    import math
+
+    g = torch.Generator().manual_seed(1505)
+    B, T, C, h, ctx = 2, 5, 8, 2, 6
+    hd = C // h
+
+    def r(*shape, s=0.3):
+        return torch.randn(*shape, generator=g) * s
+
+    p = {
+        "ln_1.weight": 1 + r(C, s=0.1),
+        "ln_1.bias": r(C, s=0.1),
+        "attn.c_attn.weight": r(3 * C, C),
+        "attn.c_attn.bias": r(3 * C, s=0.1),
+        "attn.c_proj.weight": r(C, C),
+        "attn.c_proj.bias": r(C, s=0.1),
+        "ln_2.weight": 1 + r(C, s=0.1),
+        "ln_2.bias": r(C, s=0.1),
+        "mlp.c_fc.weight": r(4 * C, C),
+        "mlp.c_fc.bias": r(4 * C, s=0.1),
+        "mlp.c_proj.weight": r(C, 4 * C),
+        "mlp.c_proj.bias": r(C, s=0.1),
+    }
+    x = torch.randn(B, T, C, generator=g)
+    P = {k: v.double() for k, v in p.items()}
+
+    def ln(z, name):
+        mu = z.mean(-1, keepdim=True)
+        var = ((z - mu) ** 2).mean(-1, keepdim=True)  # variance biaisée
+        return (z - mu) / torch.sqrt(var + 1e-5) * P[name + ".weight"] + P[name + ".bias"]
+
+    def lin(z, name):
+        return z @ P[name + ".weight"].T + P[name + ".bias"]
+
+    def attn(z):  # z (T, C)
+        qkv = lin(z, "attn.c_attn")
+        cat = torch.empty(T, C, dtype=torch.float64)
+        for head in range(h):
+            sl = slice(head * hd, (head + 1) * hd)
+            q, k, v = qkv[:, :C][:, sl], qkv[:, C : 2 * C][:, sl], qkv[:, 2 * C :][:, sl]
+            for i in range(T):
+                sc = [float(q[i] @ k[j]) / math.sqrt(hd) for j in range(i + 1)]
+                m = max(sc)
+                e = [math.exp(s - m) for s in sc]
+                cat[i, sl] = sum((e[j] / sum(e)) * v[j] for j in range(i + 1))
+        return lin(cat, "attn.c_proj")
+
+    def gelu(z):
+        return 0.5 * z * (1 + torch.tanh(math.sqrt(2 / math.pi) * (z + 0.044715 * z**3)))
+
+    out = torch.empty(B, T, C, dtype=torch.float64)
+    for b in range(B):
+        z = x[b].double()
+        z = z + attn(ln(z, "ln_1"))
+        z = z + lin(gelu(lin(ln(z, "ln_2"), "mlp.c_fc")), "mlp.c_proj")
+        out[b] = z
+    tensors = {f"p.{k}": v for k, v in p.items()}
+    tensors.update(
+        {"x": x, "n_heads": torch.tensor(h), "ctx": torch.tensor(ctx), "out": out.float()}
+    )
+    return {"S1-5/block.safetensors": save(tensors)}
+
+
+def gen_s1_6() -> dict[str, bytes]:
+    """GPT complet (2 blocs) calculé en float64 avec les formules écrites à la main ; tête liée à wte."""
+    import math
+
+    g = torch.Generator().manual_seed(1606)
+    V, ctx, C, h, L = 11, 6, 8, 2, 2
+    B, T = 2, 5
+    hd = C // h
+
+    def r(*shape, s=0.3):
+        return torch.randn(*shape, generator=g) * s
+
+    p = {"wte.weight": r(V, C, s=0.5), "wpe.weight": r(ctx, C, s=0.5)}
+    for i in range(L):
+        q = f"h.{i}."
+        p.update(
+            {
+                q + "ln_1.weight": 1 + r(C, s=0.1),
+                q + "ln_1.bias": r(C, s=0.1),
+                q + "attn.c_attn.weight": r(3 * C, C),
+                q + "attn.c_attn.bias": r(3 * C, s=0.1),
+                q + "attn.c_proj.weight": r(C, C),
+                q + "attn.c_proj.bias": r(C, s=0.1),
+                q + "ln_2.weight": 1 + r(C, s=0.1),
+                q + "ln_2.bias": r(C, s=0.1),
+                q + "mlp.c_fc.weight": r(4 * C, C),
+                q + "mlp.c_fc.bias": r(4 * C, s=0.1),
+                q + "mlp.c_proj.weight": r(C, 4 * C),
+                q + "mlp.c_proj.bias": r(C, s=0.1),
+            }
+        )
+    p["ln_f.weight"] = 1 + r(C, s=0.1)
+    p["ln_f.bias"] = r(C, s=0.1)
+    idx = torch.randint(0, V, (B, T), generator=g)
+    P = {k: v.double() for k, v in p.items()}
+
+    def ln(z, name):
+        mu = z.mean(-1, keepdim=True)
+        var = ((z - mu) ** 2).mean(-1, keepdim=True)  # variance biaisée
+        return (z - mu) / torch.sqrt(var + 1e-5) * P[name + ".weight"] + P[name + ".bias"]
+
+    def lin(z, name):
+        return z @ P[name + ".weight"].T + P[name + ".bias"]
+
+    def attn(z, q):  # z (T, C)
+        qkv = lin(z, q + "attn.c_attn")
+        cat = torch.empty(T, C, dtype=torch.float64)
+        for head in range(h):
+            sl = slice(head * hd, (head + 1) * hd)
+            qq, k, v = qkv[:, :C][:, sl], qkv[:, C : 2 * C][:, sl], qkv[:, 2 * C :][:, sl]
+            for i in range(T):
+                sc = [float(qq[i] @ k[j]) / math.sqrt(hd) for j in range(i + 1)]
+                m = max(sc)
+                e = [math.exp(s - m) for s in sc]
+                cat[i, sl] = sum((e[j] / sum(e)) * v[j] for j in range(i + 1))
+        return lin(cat, q + "attn.c_proj")
+
+    def gelu(z):
+        return 0.5 * z * (1 + torch.tanh(math.sqrt(2 / math.pi) * (z + 0.044715 * z**3)))
+
+    out = torch.empty(B, T, V, dtype=torch.float64)
+    for b in range(B):
+        z = torch.stack([P["wte.weight"][int(idx[b, t])] + P["wpe.weight"][t] for t in range(T)])
+        for i in range(L):
+            q = f"h.{i}."
+            z = z + attn(ln(z, q + "ln_1"), q)
+            z = z + lin(gelu(lin(ln(z, q + "ln_2"), q + "mlp.c_fc")), q + "mlp.c_proj")
+        out[b] = ln(z, "ln_f") @ P["wte.weight"].T  # tête liée : mêmes poids que wte
+    tensors = {f"p.{k}": v for k, v in p.items()}
+    tensors.update({"idx": idx, "cfg": torch.tensor([V, ctx, C, h, L]), "out": out.float()})
+    return {"S1-6/gpt.safetensors": save(tensors)}
+
+
+def gen_s2_1() -> dict[str, bytes]:
+    """Entropie croisée moyenne et son gradient, calculés en float64 avec math (log-sum-exp à la main)."""
+    import math
+
+    g = torch.Generator().manual_seed(2101)
+    B, T, V = 2, 3, 7
+    logits = torch.randn(B, T, V, generator=g) * 3
+    logits[0, 1, 4] = 40.0  # grand logit : un softmax naïf en float32 reste fini, exp(40) ~ 2e17
+    targets = torch.randint(0, V, (B, T), generator=g)
+    N = B * T
+    total = 0.0
+    dlogits = torch.empty(B, T, V, dtype=torch.float64)
+    for b in range(B):
+        for t in range(T):
+            row = [float(v) for v in logits[b, t]]
+            m = max(row)
+            lse = m + math.log(sum(math.exp(v - m) for v in row))
+            total += lse - row[int(targets[b, t])]
+            for v in range(V):
+                p = math.exp(row[v] - lse)
+                dlogits[b, t, v] = (p - (1.0 if v == int(targets[b, t]) else 0.0)) / N
+    loss = torch.tensor(total / N, dtype=torch.float64)
+    tensors = {"logits": logits, "targets": targets, "loss": loss.float(), "dlogits": dlogits.float()}
+    return {"S2-1/ce.safetensors": save(tensors)}
+
+
+GENERATORS = {
+    "S2-1": gen_s2_1,
+    "S1-6": gen_s1_6,
+    "S1-5": gen_s1_5,
+    "I-2": gen_i2,
+    "S1-1": gen_s1_1,
+    "S1-2": gen_s1_2,
+    "S1-3": gen_s1_3,
+    "S1-4": gen_s1_4,
+}
+
+
+def build() -> dict[str, bytes]:
+    files = {}
+    for gen in GENERATORS.values():
+        files.update(gen())
+    return files
+
+
+# Entrées tirées d'un générateur à graine : identiques bit à bit partout.
+# Sorties calculées (matmul, exp…) : le dernier bit peut dépendre du CPU (chemins SIMD) -> tolérance.
+INPUT_KEYS = {
+    "x",
+    "W",
+    "b",
+    "dy",
+    "logits",
+    "targets",
+    "texte_utf8",
+    "ids",
+    "params",
+    "wte",
+    "wpe",
+    "idx",
+}
+REGEN_TOL = 1e-6
+
+
+def check(files: dict[str, bytes]) -> int:
+    from safetensors.torch import load
+
+    worst, ok = 0.0, True
+    for name, data in sorted(files.items()):
+        new, old = load(data), load((HERE / name).read_bytes())
+        if set(new) != set(old):
+            print(f"ÉCHEC {name} : clés différentes")
+            ok = False
+            continue
+        for k in sorted(new):
+            same_bits = torch.equal(new[k], old[k])
+            diff = 0.0 if same_bits else (new[k].double() - old[k].double()).abs().max().item()
+            worst = max(worst, diff)
+            if k in INPUT_KEYS and not same_bits:
+                print(f"ÉCHEC {name}:{k} entrée non identique bit à bit")
+                ok = False
+            elif diff > REGEN_TOL:
+                print(f"ÉCHEC {name}:{k} écart {diff:.3e} > {REGEN_TOL}")
+                ok = False
+            elif not same_bits:
+                print(f"note  {name}:{k} écart {diff:.3e} (≤ {REGEN_TOL}, dû au CPU)")
+    print(
+        f"régénération : {'OK' if ok else 'ÉCHEC'} (écart max {worst:.3e} ; entrées identiques bit à bit)"
+    )
+    return 0 if ok else 1
+
+
+def main() -> int:
+    files = build()
+    lines = ["# SHA-256  fichier (relatif à golden/). Régénérer avec golden/generate.py."]
+    for name in sorted(files):
+        lines.append(f"{hashlib.sha256(files[name]).hexdigest()}  {name}")
+    text = "\n".join(lines) + "\n"
+    if "--check" in sys.argv:
+        return check(files)
+    for name, data in files.items():
+        (HERE / name).parent.mkdir(parents=True, exist_ok=True)
+        (HERE / name).write_bytes(data)
+    (HERE / "SHA256SUMS").write_text(text)
+    print(f"{len(files)} fichier(s) écrit(s)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

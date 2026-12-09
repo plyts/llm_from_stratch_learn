@@ -305,7 +305,39 @@ def gen_s1_6() -> dict[str, bytes]:
     return {"S1-6/gpt.safetensors": save(tensors)}
 
 
+def gen_s2_1() -> dict[str, bytes]:
+    """Entropie croisée moyenne et son gradient, calculés en float64 avec math (log-sum-exp à la main)."""
+    import math
+
+    g = torch.Generator().manual_seed(2101)
+    B, T, V = 2, 3, 7
+    logits = torch.randn(B, T, V, generator=g) * 3
+    logits[0, 1, 4] = 40.0  # grand logit : un softmax naïf en float32 reste fini, exp(40) ~ 2e17
+    targets = torch.randint(0, V, (B, T), generator=g)
+    N = B * T
+    total = 0.0
+    dlogits = torch.empty(B, T, V, dtype=torch.float64)
+    for b in range(B):
+        for t in range(T):
+            row = [float(v) for v in logits[b, t]]
+            m = max(row)
+            lse = m + math.log(sum(math.exp(v - m) for v in row))
+            total += lse - row[int(targets[b, t])]
+            for v in range(V):
+                p = math.exp(row[v] - lse)
+                dlogits[b, t, v] = (p - (1.0 if v == int(targets[b, t]) else 0.0)) / N
+    loss = torch.tensor(total / N, dtype=torch.float64)
+    tensors = {
+        "logits": logits,
+        "targets": targets,
+        "loss": loss.float(),
+        "dlogits": dlogits.float(),
+    }
+    return {"S2-1/ce.safetensors": save(tensors)}
+
+
 GENERATORS = {
+    "S2-1": gen_s2_1,
     "S1-6": gen_s1_6,
     "S1-5": gen_s1_5,
     "I-2": gen_i2,
