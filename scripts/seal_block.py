@@ -12,7 +12,6 @@ Les sources en clair restent dans build/ (ignoré par git).
 from __future__ import annotations
 
 import html
-import importlib.util
 import re
 import subprocess
 import sys
@@ -48,8 +47,7 @@ def main() -> int:
             (src / rel).parent.mkdir(parents=True, exist_ok=True)
             (src / rel).write_bytes((ROOT / rel).read_bytes())
     for sk in (src / "exercises" / bloc).glob("*.py"):
-        spec = importlib.util.spec_from_file_location("squelette", sk)
-        spec.loader.exec_module(importlib.util.module_from_spec(spec))  # doit s'importer
+        core.load_student_module(sk, "squelette_" + sk.stem)  # doit s'importer (ERR-0013)
     prev = [g for g, n in core.NEXT_BLOCK.items() if n == bloc][0]
     out = core.seal_block(bloc, prev, src=src)
     print(f"bloc {bloc} scellé avec la clé de {prev} : {out.relative_to(ROOT)}")

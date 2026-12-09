@@ -213,3 +213,28 @@ post-norm d'environ 1e-8, artefact de la perte et non propriété du bloc ; corr
 dit explicitement que l'avantage de la pré-normalisation en entraînement profond n'est pas mesuré ici.
 La phrase sur la lenteur du bloc par rapport à l'attention seule est marquée comme explication non
 mesurée séparément.
+
+## Livraison 9 — S1-6 GPT-2 124M (2026-12-09)
+
+| Exigence | Statut de preuve | Preuve / écart |
+|---|---|---|
+| Tests d'abord, état rouge capturé | EXÉCUTÉ ET VÉRIFIÉ | commit 72442b1 ; CAP-S1-016 |
+| GPT complet, tête liée, init GPT-2, génération | EXÉCUTÉ ET VÉRIFIÉ | 17 tests (CAP-S1-018) : 124 439 808 sur `meta`, 163 037 184 sans liaison, causalité, positions, recadrage, tenseur doré float64 (1e-5) |
+| Test GPU `test_gpu_egale_cpu` | NON TESTÉ | marqué `gpu`, exclu de la CI, jamais exécuté par l'IA (pas de GPU) ; commande donnée à l'élève |
+| Expériences | EXÉCUTÉ ET VÉRIFIÉ | CAP-S1-017 : flux résiduel après 12 blocs 0,294 (init GPT-2) contre 1,576 ; perte initiale 10,93 pour ln V = 10,82 ; génération non entraînée : 15926 répété |
+| Banc d'essai en CSV | EXÉCUTÉ ET VÉRIFIÉ | forward 804 à 1 058 tokens/s ; génération 17,71 tokens/s après 16 tokens, 0,75 après 1000 (CPU de l'IA, B = 1, sans cache KV) |
+| Porte S1-6, bloc scellé par la clé S1-5 | EXÉCUTÉ ET VÉRIFIÉ | ci-verify : S1-5 bloc_suivant=OK ; CAP-LOCK-S1-6 ; 30 générations déterministes (pire 0,16 s) ; chacun des 5 bugs de GPTBogue change les logits |
+| Guide HTML | EXÉCUTÉ ET VÉRIFIÉ | 12 tests UI PASS (11 pages) ; CAP-UI-S1-6-* dans le bloc |
+| Page blanche, explication, Anki, récitation | PROPOSÉ | à réaliser par l'élève (Phase B) ; squelette : 17 tests rouges, aucune erreur de collection ; copie de la référence via IMPL : 17 PASS |
+
+Compte rendu QA : 230 tests pytest PASS (1 test GPU désélectionné), 12 tests UI PASS, ruff propre,
+ci-verify OK, tenseurs dorés régénérés à l'identique. Défaut : ERR-0013 (chargeur de modules de
+l'élève), trouvé par le contrôle du squelette avant le commit de la porte, avec test de non-régression
+vérifié en échec sans le correctif.
+
+Compte rendu de l'auditeur : (1) première explication de la répétition du token 15926 (« prédiction
+quasi constante ») réfutée par la mesure (719 argmax distincts sur 2 048 positions) : le guide ne
+garde que les faits mesurés et dit que la cause n'a pas été étudiée. (2) Commentaire de code « GPT-2
+entraînait avec un dropout de 0,1 » retiré : non vérifié. (3) L'init 1/sqrt(2L) est présentée comme
+lecture du papier (N = nombre de couches résiduelles, pris égal à 2L). (4) Mémoire d'entraînement
+avec Adam : calculée, pas mesurée, et dite comme telle.

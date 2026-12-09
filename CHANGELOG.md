@@ -1,5 +1,14 @@
 # Journal des modifications
 
+## [0.10.0] — 2026-12-09
+### Ajouté
+- S1-6 GPT-2 124M : `python/s1/s1_6_gpt.py` (tests d'abord, 17 tests + 1 test GPU marqué, exclu de la CI) : `GPTConfig`, `GPTModel` aux noms de GPT-2, tête liée à `wte` (124 439 808 paramètres, compté sur `meta`), init GPT-2 avec c_proj à 0,02/sqrt(2L), `generate_greedy` avec recadrage ; tenseur doré `golden/S1-6` (GPT de 2 blocs en float64).
+- Expériences (inventaire, init, génération non entraînée, perte initiale) et banc d'essai forward et génération (`benchmarks/results/s1_6_gpt.csv`).
+- Porte S1-6 (8 exercices) ; bloc S1-6 scellé avec la clé de S1-5 ; sa clé ouvrira l'examen S1-EXAM.
+- `tests/test_impl_loader.py` (non-régression d'ERR-0013).
+### Corrigé
+- ERR-0013 : le code de l'élève chargé depuis un fichier n'était pas inscrit dans `sys.modules` ; `@dataclass` avec annotations différées plantait (chargeur de la page blanche, des portes et du contrôle de squelette au scellement).
+
 ## [0.9.0] — 2026-12-09
 ### Ajouté
 - S1-5 Bloc Transformer : `python/s1/s1_5_block.py` (tests d'abord, 13 tests) : LayerNorm et GELU tanh écrites à la main (= PyTorch), MLP C → 4C → C, bloc pré-normalisé aux noms de GPT-2 (12C² + 13C paramètres) ; tenseur doré `golden/S1-5` (float64, formules à la main).

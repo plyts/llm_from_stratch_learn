@@ -79,8 +79,8 @@ window.PARCOURS = [
     "id": "S1-6",
     "titre": "GPT-2 124M complet",
     "ouvert_par": "S1-5",
-    "produit": false,
-    "fichier": null
+    "produit": true,
+    "fichier": "S1-6.html"
    },
    {
     "id": "S1-EXAM",

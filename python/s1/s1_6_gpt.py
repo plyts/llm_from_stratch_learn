@@ -28,7 +28,7 @@ class GPTConfig:
     d_model: int = 768
     n_heads: int = 12
     n_layers: int = 12
-    dropout: float = 0.1  # GPT-2 entraînait avec 0,1 ; mettre 0,0 (ou .eval()) pour générer
+    dropout: float = 0.1  # actif seulement en mode train() ; .eval() avant de générer
     tie_weights: bool = True  # lm_head.weight est wte.weight
 
 

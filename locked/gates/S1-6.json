@@ -1,0 +1,305 @@
+{
+ "format": 1,
+ "porte": "S1-6",
+ "titre": "S1-6 GPT-2 124M complet : du texte aux logits, puis génération",
+ "bloc_suivant": "S1-EXAM",
+ "genere_le": "2026-12-09",
+ "exercices": [
+  {
+   "id": "E1",
+   "type": "calcul",
+   "etape": "Du texte aux logits",
+   "titre": "Shapes et mémoire des logits",
+   "enonce": "Un batch de B séquences de T tokens entre dans un GPT au vocabulaire V. Donne la shape des logits, celle de `logits[:, -1, :]` (utilisée pour générer) et la mémoire des logits en float32, en Mio (2^20 octets), sous forme floor(1000·x). `E1 = [[d1, d2, d3], [d1, d2], m]`.",
+   "donnees": {
+    "B": 2,
+    "T": 64,
+    "V": 50304
+   },
+   "indices": [
+    "Un score par mot du vocabulaire, pour chaque position de chaque séquence.",
+    "[:, -1, :] garde seulement la dernière position.",
+    "B × T × V nombres de 4 octets, divisés par 1 048 576."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "zjEVHmu6lwiDUJMqGLH6uw==",
+    "nonce": "m4Lq592QjBwaXG1f",
+    "aad": "S1-6/E1",
+    "ct": "8NYLNHaXWdR2jmVM00MOMeAVi/P2syzj5qY2keHYrSn4LzPBkpYVfyLDSGTtnxSKyb6O+3unyOJuaUTQyoDNGJKkMA=="
+   }
+  },
+  {
+   "id": "E2",
+   "type": "calcul",
+   "etape": "Compter 124 M",
+   "titre": "Paramètres d'un GPT",
+   "enonce": "Pour chaque configuration (biais compris, LayerNorm finale comprise), nombre de paramètres. « lie » indique si lm_head partage les poids de wte. `E2 = [p1, p2, p3]`.",
+   "donnees": {
+    "configs": [
+     {
+      "V": 50304,
+      "ctx": 512,
+      "C": 256,
+      "L": 4,
+      "lie": true
+     },
+     {
+      "V": 100277,
+      "ctx": 2048,
+      "C": 768,
+      "L": 6,
+      "lie": true
+     },
+     {
+      "V": 100277,
+      "ctx": 2048,
+      "C": 1024,
+      "L": 12,
+      "lie": false
+     }
+    ]
+   },
+   "indices": [
+    "wte : V·C ; wpe : ctx·C ; un bloc : 12C² + 13C (S1-5).",
+    "ln_f : 2C. lm_head n'a pas de biais.",
+    "Sans liaison, ajoute V·C pour lm_head."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "teuJE5xXvN9e3GjbRKFfDg==",
+    "nonce": "uakDIC+PGIAREvOD",
+    "aad": "S1-6/E2",
+    "ct": "tGpjw4aTMKpDvNYYNuytvUTnykmvg/wR8sBcDW6yB0DlereS+Y7lZ/+23H132RTRKdjsIN/bTE8RvMX6nA=="
+   }
+  },
+  {
+   "id": "E3",
+   "type": "calcul",
+   "etape": "Initialiser comme GPT-2",
+   "titre": "Écart-type du flux résiduel",
+   "enonce": "Modèle simplifié : le flux résiduel part d'un écart-type s0 ; chaque sous-couche (2 par bloc) ajoute une contribution indépendante d'écart-type s (init naïve) ou s / sqrt(2L) (init GPT-2). Après k blocs sur L, donne les deux écarts-types, sous forme floor(1000·x). `E3 = [naif, gpt2]`.",
+   "donnees": {
+    "L": 6,
+    "k": 5,
+    "s0": 0.023,
+    "s": 0.23
+   },
+   "indices": [
+    "Des contributions indépendantes : les variances s'additionnent.",
+    "Après k blocs : 2k contributions.",
+    "Init GPT-2 : chaque contribution a la variance s² / (2L)."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "2GgpBOVEyZb7QBl0BvRMsw==",
+    "nonce": "xWf9LIV31uq3oW9J",
+    "aad": "S1-6/E3",
+    "ct": "m/CYZ3H2pHd/sZzPhSQJyoaFn4V4fvrSbruCY+bOaaP97OyyTpvnu46izCI7wE+NeOn7ENYIv7boq43CR9n1neYx0qBP3w=="
+   }
+  },
+  {
+   "id": "E4",
+   "type": "calcul",
+   "etape": "Générer, token par token",
+   "titre": "Génération gloutonne à la main",
+   "enonce": "Un « modèle » jouet sur 5 tokens (0 à 4) ne voit que les ctx derniers tokens et lit seulement le PLUS ANCIEN token de cette fenêtre : s'il vaut a, les logits du token suivant sont la ligne a de la table. Génère n tokens en glouton à partir de « debut ». `E4 = [t1, t2, t3, t4, t5]`.",
+   "donnees": {
+    "table": [
+     [
+      8,
+      -9,
+      9,
+      -6,
+      5
+     ],
+     [
+      1,
+      -4,
+      7,
+      -5,
+      4
+     ],
+     [
+      -6,
+      3,
+      -9,
+      1,
+      -8
+     ],
+     [
+      -3,
+      6,
+      4,
+      -5,
+      1
+     ],
+     [
+      -6,
+      -9,
+      0,
+      8,
+      -4
+     ]
+    ],
+    "debut": [
+     4,
+     0,
+     1
+    ],
+    "n": 5,
+    "ctx": 3
+   },
+   "indices": [
+    "À chaque pas : fenêtre = les ctx derniers tokens de la séquence actuelle.",
+    "Le plus ancien de la fenêtre choisit la ligne ; argmax = position du maximum.",
+    "Le token généré s'ajoute à la séquence avant le pas suivant."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "vLyiFYjo2FuFqD5/MeaNzQ==",
+    "nonce": "uysuf+SignW8JZ+t",
+    "aad": "S1-6/E4",
+    "ct": "aOjbmtYuu1XrT0cCJPy3vHkwvohLP+7Gi9y3fHdzz3vzGTSlsE1SLZHmn853ZoS9YxmVm/C4v7BITw67lS9uCujI6+TLenanC2HhnUtZUPkCTw=="
+   }
+  },
+  {
+   "id": "E5",
+   "type": "bug",
+   "etape": "Assembler GPT-2",
+   "titre": "GPTBogue",
+   "enonce": "Ce GPT contient exactement un bug. Copie-le dans `exercises/S1-6/porte_s1_6.py` (même nom ; importe `TransformerBlock` depuis `s1.s1_5_block`) et corrige-le. La porte charge ses propres poids (wte, wpe, h.*, ln_f) et compare floor(1000·x) des logits.\n\n```python\nclass GPTBogue(torch.nn.Module):\n    def __init__(self, V, ctx, C, h, L):\n        super().__init__()\n        self.wte = torch.nn.Embedding(V, C)\n        self.wpe = torch.nn.Embedding(ctx, C)\n        self.h = torch.nn.ModuleList(TransformerBlock(C, h, ctx) for _ in range(L))\n        self.ln_f = torch.nn.LayerNorm(C)\n        self.lm_head = torch.nn.Linear(C, V, bias=False)\n\n    def forward(self, idx):\n        B, T = idx.shape\n        pos = torch.arange(T)\n        x = self.wte(idx) + self.wpe(pos)\n        for block in self.h:\n            x = block(x)\n        x = self.ln_f(x)\n        return self.lm_head(x)\n```",
+   "donnees": {
+    "code_bogue": "class GPTBogue(torch.nn.Module):\n    def __init__(self, V, ctx, C, h, L):\n        super().__init__()\n        self.wte = torch.nn.Embedding(V, C)\n        self.wpe = torch.nn.Embedding(ctx, C)\n        self.h = torch.nn.ModuleList(TransformerBlock(C, h, ctx) for _ in range(L))\n        self.ln_f = torch.nn.LayerNorm(C)\n        self.lm_head = torch.nn.Linear(C, V, bias=False)\n\n    def forward(self, idx):\n        B, T = idx.shape\n        pos = torch.arange(T)\n        x = self.wte(idx) + self.wpe(pos)\n        for block in self.h:\n            x = block(x)\n        x = self.ln_f(x)\n        return self.lm_head(x)\n",
+    "seed": 55416,
+    "V": 9,
+    "ctx": 10,
+    "C": 6,
+    "h": 2,
+    "L": 2,
+    "T": 5
+   },
+   "indices": [
+    "Entrée du premier bloc : embedding du token + embedding de sa position 0, 1, 2…",
+    "Entre le dernier bloc et la tête, GPT-2 normalise une dernière fois.",
+    "La porte ne charge pas lm_head : il doit être le même tenseur que wte."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "8emAd3PRpUwMQ4Za65o5XA==",
+    "nonce": "oXTcA1jjye7ucw2V",
+    "aad": "S1-6/E5",
+    "ct": "/6I5gG0ZhubEYuJoxLhnrHPoPn/nz+OO0PEibA++Dewt+64OIU5wg9Xy4k76hIz7RT2JmDiojP0TV4rv2zhf"
+   }
+  },
+  {
+   "id": "E6",
+   "type": "code",
+   "etape": "Coder la boucle de génération",
+   "titre": "generate_greedy",
+   "enonce": "Dans `exercises/S1-6/porte_s1_6.py`, écris `generate_greedy(model, idx, max_new_tokens, context_length)` : idx (B, T) entiers ; renvoie (B, T + max_new_tokens). La porte l'appelle avec un petit GPT caché (contexte 5, prompt de 4 tokens, 6 nouveaux tokens) et compare les tokens.",
+   "donnees": {
+    "seed": 9510,
+    "V": 13,
+    "ctx": 5,
+    "n": 6,
+    "prompt": [
+     [
+      3,
+      12,
+      6,
+      6
+     ],
+     [
+      12,
+      4,
+      12,
+      5
+     ]
+    ]
+   },
+   "indices": [
+    "Recadre à chaque pas : idx[:, -context_length:].",
+    "Seule la dernière position compte : logits[:, -1, :].",
+    "argmax(dim=-1, keepdim=True), puis torch.cat sur la dimension 1."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "B/wxIvhBJtP+1wLb3DJbIA==",
+    "nonce": "LxpIxjPc38eDHA1C",
+    "aad": "S1-6/E6",
+    "ct": "UYioq9zrcVKWzV58zDRq61ZSKPLU4G7FPrBsIgxGNhDp9SzfCJlI1GDtdEBwRxCA+LrhZ7RGPd/ZtoVAdBugTHe5PCJi0hHoaJZ14yzZvaAASxDswLs="
+   }
+  },
+  {
+   "id": "E7",
+   "type": "expliquer",
+   "etape": "Mémoire, vitesse et limites",
+   "titre": "Explication notée",
+   "enonce": "Explique au tuteur (10 à 20 lignes) : d'où viennent les 124 439 808 paramètres et ce que change la liaison wte/lm_head ; pourquoi les c_proj sont initialisés plus petits ; pourquoi la perte initiale vaut environ ln V et pourquoi le texte généré est du charabia ; pourquoi générer après 1000 tokens est lent sans cache KV. Grille /20 : exactitude 8, pourquoi 6, limites 4, clarté 2. Note ≥ 16 -> jeton `E7 = \"...\"`.",
+   "donnees": {
+    "sel_tuteur": "96c45eabcd37a332",
+    "note_min": 16
+   },
+   "indices": [
+    "wte porte 31 % des paramètres ; sans liaison, il y en aurait 163 037 184.",
+    "Après 12 blocs, le flux résiduel valait 0,294 avec l'init GPT-2 contre 1,576 sans.",
+    "Perte initiale mesurée : 10,93 pour ln V = 10,82."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "h6ntPEfmWwRcerPTfU+HcA==",
+    "nonce": "N9652jQvW+tukqTi",
+    "aad": "S1-6/E7",
+    "ct": "0hxDE+pxPFZW4uZCHmd5bR5lJAeb2czzAQvmb54r1UybXhZkS9WuU1D9LwD0yFDr1Vd3ZdIjpOK+5I0u1xeoiMj0fA0kl3OMJuCZI8h43Ik="
+   }
+  },
+  {
+   "id": "E8",
+   "type": "anki",
+   "etape": "Révision J+1",
+   "titre": "Cartes Anki J+1",
+   "enonce": "Au moins un jour après le début de S1-6, sans notes : `E8 = [r1, r2, r3, r4]`.",
+   "donnees": {
+    "cartes": [
+     "Paramètres de GPT-2 124M sans liaison des poids ?",
+     "lm_head a-t-il un biais dans GPT-2 : « oui » ou « non » ?",
+     "Taille du vocabulaire de GPT-2 ?",
+     "Init GPT-2 des c_proj pour L = 12 : 0,02 / sqrt(…) ?"
+    ],
+    "idx": [
+     1,
+     6,
+     2,
+     4
+    ]
+   },
+   "indices": [
+    "Révise companions/anki/S1-6.csv.",
+    "La réponse attendue est le début du dos de la carte, avant le tiret long.",
+    "Les nombres sans guillemets ni espaces, les mots entre guillemets."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "aZpJNXrauSUwt+hRb3iKTw==",
+    "nonce": "9JH7h5DCeROVfPza",
+    "aad": "S1-6/E8",
+    "ct": "wh0ESrECKOO0GAKeSHGnbnpUvJ7ftlDihkpo3HH4zYUhHp64fgjkxJjub7QzEZDUZixSxJ5MOtootBC85G7mXLs="
+   }
+  }
+ ],
+ "cle": {
+  "kdf": "pbkdf2-sha256",
+  "iter": 200000,
+  "salt": "4CtQm2MFTLgH+zcR4vRArg==",
+  "hash": "JgBCSLCbJ39utZC/0xkp5VlOc7434kgysJxudxM+MM0="
+ }
+}

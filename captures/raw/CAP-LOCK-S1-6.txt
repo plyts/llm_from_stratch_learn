@@ -1,0 +1,42 @@
+$ PORTE_MASQUER=1 uv run python scripts/demo_porte_reference.py S1-6
+# date 2026-12-09 12:28 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.10GHz, 4 vCPU, 15.7 Gio RAM)
+### 1. Porte S1-6 fermée : élève sans réponse
+SKIP  E1 Shapes et mémoire des logits (pas de réponse ou exception)
+SKIP  E2 Paramètres d'un GPT (pas de réponse ou exception)
+SKIP  E3 Écart-type du flux résiduel (pas de réponse ou exception)
+SKIP  E4 Génération gloutonne à la main (pas de réponse ou exception)
+SKIP  E5 GPTBogue (pas de réponse ou exception)
+SKIP  E6 generate_greedy (pas de réponse ou exception)
+SKIP  E7 Explication notée (pas de réponse ou exception)
+SKIP  E8 Cartes Anki J+1 (pas de réponse ou exception)
+
+Fragments gagnés : 0/8 (présentés dans le désordre)
+
+### 2. Porte S1-6 avec les solutions de référence (fragments masqués)
+PASS  E1 Shapes et mémoire des logits
+PASS  E2 Paramètres d'un GPT
+PASS  E3 Écart-type du flux résiduel
+PASS  E4 Génération gloutonne à la main
+PASS  E5 GPTBogue
+PASS  E6 generate_greedy
+PASS  E7 Explication notée
+PASS  E8 Cartes Anki J+1
+
+Fragments gagnés : 8/8 (présentés dans le désordre)
+  [Assembler GPT-2] ■■■
+  [Mémoire, vitesse et limites] ■■■
+  [Coder la boucle de génération] ■■■
+  [Révision J+1] ■■■
+  [Initialiser comme GPT-2] ■■■
+  [Générer, token par token] ■■■
+  [Compter 124 M] ■■■
+  [Du texte aux logits] ■■■
+
+Tous les exercices sont réussis. Remets les fragments dans l'ordre logique du module,
+joins-les par des tirets, puis : python porte.py open S1-EXAM <clé>
+
+### 3. Mauvaise clé pour le bloc suivant
+Le bloc S1-EXAM n'est pas encore scellé dans le dépôt (pas encore produit).
+Clé : INCORRECTE
+
+# code de retour : 0

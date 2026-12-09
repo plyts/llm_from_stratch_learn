@@ -25,6 +25,7 @@ import json
 import os
 import random
 import secrets
+import sys
 import tarfile
 from collections.abc import Callable
 from pathlib import Path
@@ -50,6 +51,7 @@ REGISTRY: dict[str, str] = {
     "S1-3": "s1_3",
     "S1-4": "s1_4",
     "S1-5": "s1_5",
+    "S1-6": "s1_6",
 }
 NEXT_BLOCK: dict[str, str] = {
     "I-1": "I-2",
@@ -61,6 +63,7 @@ NEXT_BLOCK: dict[str, str] = {
     "S1-3": "S1-4",
     "S1-4": "S1-5",
     "S1-5": "S1-6",
+    "S1-6": "S1-EXAM",
 }
 
 MASK = "■■■"
@@ -257,6 +260,7 @@ def load_student_module(path: Path, name: str) -> ModuleType:
     if spec is None or spec.loader is None:
         raise ImportError(path)
     mod = importlib.util.module_from_spec(spec)
+    sys.modules[name] = mod  # @dataclass cherche le module dans sys.modules
     spec.loader.exec_module(mod)
     return mod
 

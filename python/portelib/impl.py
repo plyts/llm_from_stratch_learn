@@ -8,6 +8,7 @@ from __future__ import annotations
 import importlib
 import importlib.util
 import os
+import sys
 from pathlib import Path
 from types import ModuleType
 
@@ -25,5 +26,6 @@ def load(default_module: str) -> ModuleType:
     if spec is None or spec.loader is None:
         raise ImportError(p)
     mod = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = mod  # @dataclass et pickle cherchent le module dans sys.modules
     spec.loader.exec_module(mod)
     return mod
