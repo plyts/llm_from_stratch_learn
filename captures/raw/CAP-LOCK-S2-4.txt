@@ -1,0 +1,42 @@
+$ PORTE_MASQUER=1 uv run python scripts/demo_porte_reference.py S2-4
+# date 2026-12-09 20:26 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+### 1. Porte S2-4 fermée : élève sans réponse
+SKIP  E1 Doublons, conflits et découpe stratifiée (pas de réponse ou exception)
+SKIP  E2 Deux lots de tokens (pas de réponse ou exception)
+SKIP  E3 Paramètres entraînables (pas de réponse ou exception)
+SKIP  E4 class_logits (pas de réponse ou exception)
+SKIP  E5 train_epoch bogue (pas de réponse ou exception)
+SKIP  E6 Mesurer au seuil choisi (pas de réponse ou exception)
+SKIP  E7 Explication notée (pas de réponse ou exception)
+SKIP  E8 Cartes Anki J+1 (pas de réponse ou exception)
+
+Fragments gagnés : 0/8 (présentés dans le désordre)
+
+### 2. Porte S2-4 avec les solutions de référence (fragments masqués)
+PASS  E1 Doublons, conflits et découpe stratifiée
+PASS  E2 Deux lots de tokens
+PASS  E3 Paramètres entraînables
+PASS  E4 class_logits
+PASS  E5 train_epoch bogue
+PASS  E6 Mesurer au seuil choisi
+PASS  E7 Explication notée
+PASS  E8 Cartes Anki J+1
+
+Fragments gagnés : 8/8 (présentés dans le désordre)
+  [Entraîner une époque] ■■■
+  [Précision, rappel, seuil] ■■■
+  [Lire au dernier token réel] ■■■
+  [Révision J+1] ■■■
+  [Résultats et limites] ■■■
+  [Dédoublonner et découper sans fuite] ■■■
+  [Compléter à droite] ■■■
+  [Changer la tête et geler] ■■■
+
+Tous les exercices sont réussis. Remets les fragments dans l'ordre logique du module,
+joins-les par des tirets, puis : python porte.py open S2-5 <clé>
+
+### 3. Mauvaise clé pour le bloc suivant
+Le bloc S2-5 n'est pas encore scellé dans le dépôt (pas encore produit).
+Clé : INCORRECTE
+
+# code de retour : 0

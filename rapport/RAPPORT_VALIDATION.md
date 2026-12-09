@@ -343,3 +343,35 @@ celle de la fiche du modèle à la révision figée (« license: mit »), citée
 mémoire est présenté comme un calcul, pas comme une mesure sur RTX 3050. (5) « GPT-2 fait moins bien sur
 notre texte » ne vaut qu'à T = 128 ; le guide donne aussi T = 1 024. (6) Les temps du banc sont présentés
 comme variables d'une exécution à l'autre, avec les deux passages.
+
+## Livraison 14 — S2-4 Fine-tuning de classification (2026-12-09)
+
+| Exigence | Statut de preuve | Preuve / écart |
+|---|---|---|
+| Tests d'abord, état rouge capturé | EXÉCUTÉ ET VÉRIFIÉ | commit fdbfa41 ; CAP-S2-014 (module absent : erreur de collection) |
+| Données, lots, tête, gel, lecture, mesures, entraînement | EXÉCUTÉ ET VÉRIFIÉ | CAP-S2-017 : 17 tests PASS, 1 test GPU désélectionné ; tenseur doré (1e-5) ; lot complété = chaque message seul (1e-6) ; entraînement = boucle AdamW écrite à la main (1e-5) ; gelés intacts bit à bit |
+| Jeu de données figé | EXÉCUTÉ ET VÉRIFIÉ | SHA-256 du fichier vérifié (477 907 octets) ; 5 574 SMS, 747 spam ; 5 171 distincts, 0 texte à deux étiquettes (CAP-S2-019) ; aucun texte commun entre train et test |
+| Tests de mutation | EXÉCUTÉ ET VÉRIFIÉ | CAP-S2-016 : 9 mutants sur 9 tués, chacun par le test visé (après ERR-0019 : premier passage réel 6/9) |
+| Fine-tuning de GPT-2 124M | EXÉCUTÉ ET VÉRIFIÉ | CAP-S2-015 : test de 1 035 SMS, exactitude 0,9845, précision 0,9137, rappel 0,9695, F1 0,9407 (12 FP, 4 FN) ; « toujours ham » 0,8734 ; seuil 0,7 choisi sur la validation -> F1 test 0,958 ; tête seule F1 0,7516 ; lecture en −1 F1 0,4425 ; 156 s pour 4 époques sur le CPU de l'IA |
+| Banc d'essai en CSV | EXÉCUTÉ ET VÉRIFIÉ | pas de 8 SMS : 273,1 / 317,6 / 1 095,2 ms (0, 1, 12 blocs entraînés) ; inférence 66,3 SMS/s (CPU de l'IA) |
+| Classification sur GPU, `--blocs 12` | NON TESTÉ | pas de GPU chez l'IA ; `test_classification_sur_gpu` marqué `gpu` ; commandes données à l'élève ; mémoire GPU présentée comme une estimation |
+| Porte S2-4, bloc scellé par la clé S2-3 | EXÉCUTÉ ET VÉRIFIÉ | ci-verify : S2-3 bloc_suivant=OK, S2-4 fragments=OK, aucun secret en clair ; CAP-LOCK-S2-4 ; 30 tirages sur 30 : réponses recalculées par le module, les 4 bugs de lecture et les 4 bugs d'entraînement détectés, variantes correctes (gather, boucle, perte de S2-1) acceptées ; pire génération 1,54 s |
+| Guide HTML | EXÉCUTÉ ET VÉRIFIÉ | 12 tests UI PASS (16 pages) ; contraste min 4,86:1 (clair) et 6,41:1 (sombre) sur S2-4 ; CAP-UI-S2-4-* dans le bloc |
+| Page blanche, explication, Anki, récitation | PROPOSÉ | à réaliser par l'élève (Phase B) ; squelette : 17 échecs sans erreur de collection ; référence via la commande de la page blanche : 17 PASS |
+
+Compte rendu QA : 311 tests pytest PASS (4 désélectionnés : tests GPU), 12 tests UI PASS, ruff propre,
+ci-verify OK, tenseurs dorés vérifiés, captures du bloc identiques à `captures/`. Défaut trouvé avant
+publication : ERR-0019. La commande de la page blanche lancée sur la référence a révélé un test qui
+chargeait S2-3 par `load()`. Ce faux échec rendait le premier passage de mutation trompeur. Les trois tests
+faibles qu'il cachait ont été renforcés.
+
+Compte rendu de l'auditeur : (1) les ids de tokens de l'exemple de remplissage étaient écrits de mémoire ;
+ils ont été vérifiés et capturés (CAP-S2-018). (2) « aucun texte à deux étiquettes » venait d'un script
+jetable ; capturé (CAP-S2-019). (3) Explication des doublons (« publicités en masse ») retirée : non
+mesurée. (4) Estimation mémoire GPU corrigée : 0,08 Gio (gradients et moments, 12 octets par paramètre)
+au lieu de 0,11 Gio, qui comptait deux fois les poids ; présentée comme une estimation non mesurée.
+(5) L'effondrement de la lecture en −1 est mesuré ; son explication (lots mélangés à l'entraînement, triés
+à l'évaluation) est présentée comme probable, non vérifiée. (6) Aucun SMS du jeu n'est reproduit : les
+messages d'exemple sont écrits pour l'occasion. (7) Un lien (article GPT-1) retiré du pack : hôte
+inaccessible depuis l'environnement de l'IA, donc non vérifié ; le DOI de l'article du jeu est relevé sur
+la page UCI.

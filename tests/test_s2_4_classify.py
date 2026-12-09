@@ -71,10 +71,12 @@ def test_dedupe_garde_la_premiere_et_retire_les_conflits():
 
 def test_split_stratifie_disjoint_et_reproductible():
     rows = [(0, f"h{i}") for i in range(50)] + [(1, f"s{i}") for i in range(10)]
+    # par classe, coupures à round(n·0,7) et round(n·0,8) : ham 35/5/10, spam 7/1/2, pour TOUTE graine
+    for seed in range(20):
+        parts = c.stratified_split(rows, fracs=(0.7, 0.1, 0.2), seed=seed)
+        for part, (n_ham, n_spam) in zip(parts, ((35, 7), (5, 1), (10, 2)), strict=True):
+            assert sum(y == 0 for y, _ in part) == n_ham and sum(y == 1 for y, _ in part) == n_spam
     tr, va, te = c.stratified_split(rows, fracs=(0.7, 0.1, 0.2), seed=3)
-    # par classe, coupures à round(n·0,7) et round(n·0,8) : ham 35/5/10, spam 7/1/2
-    for part, (n_ham, n_spam) in zip((tr, va, te), ((35, 7), (5, 1), (10, 2)), strict=True):
-        assert sum(y == 0 for y, _ in part) == n_ham and sum(y == 1 for y, _ in part) == n_spam
     texts = [t for part in (tr, va, te) for _, t in part]
     assert sorted(texts) == sorted(t for _, t in rows)  # disjoints et complets
     assert c.stratified_split(rows, seed=3) == (tr, va, te)
@@ -189,14 +191,15 @@ def test_tenseur_dore():
 
 
 def test_matrice_de_confusion_et_scores():
-    preds = torch.tensor([1, 1, 0, 0, 1, 0, 0, 0])
-    labels = torch.tensor([1, 0, 0, 1, 1, 0, 0, 0])
+    preds = torch.tensor([1, 1, 1, 1, 0, 0, 0, 0, 0])
+    labels = torch.tensor([1, 1, 0, 0, 1, 0, 0, 0, 0])
     cm = c.confusion_matrix(preds, labels, n_classes=2)
-    assert cm.tolist() == [[4, 1], [1, 2]]  # lignes = vérité, colonnes = prédiction
+    assert cm.tolist() == [[4, 2], [1, 2]]  # lignes = vérité, colonnes = prédiction ; FP ≠ FN
     s = c.scores(cm, positive=1)
-    assert s["accuracy"] == pytest.approx(6 / 8)
-    assert s["precision"] == pytest.approx(2 / 3) and s["recall"] == pytest.approx(2 / 3)
-    assert s["f1"] == pytest.approx(2 / 3)
+    assert s["accuracy"] == pytest.approx(6 / 9)
+    assert s["precision"] == pytest.approx(2 / 4)  # VP / (VP + FP)
+    assert s["recall"] == pytest.approx(2 / 3)  # VP / (VP + FN)
+    assert s["f1"] == pytest.approx(4 / 7)  # 2·P·R / (P + R)
     s = c.scores(
         c.confusion_matrix(torch.zeros(5, dtype=torch.long), torch.tensor([0, 0, 0, 1, 1]))
     )
@@ -253,6 +256,38 @@ def test_entrainement_apprend_et_ne_touche_pas_au_gele():
     assert all(not torch.equal(v, dict(m.named_parameters())[k]) for k, v in trained.items())
 
 
+def test_entrainement_egal_a_une_boucle_ecrite_a_la_main():
+    """Deux époques de deux lots : la tête doit finir exactement comme avec une boucle AdamW écrite
+    ici (zero_grad, backward, step), perte de PyTorch. Un oubli de zero_grad change la tête de ~lr."""
+    import copy
+
+    m = tiny_model(C=16, L=2, seed=6)
+    c.add_classifier_head(m, 2)
+    c.freeze_for_classification(m, n_trainable_blocks=1)
+    ref = copy.deepcopy(m)
+    rows = [(0, "123"), (1, "4567"), (1, "89"), (0, "1"), (1, "2345"), (0, "67")]
+    bs = c.make_batches(rows, enc, batch_size=3, max_len=8, pad_id=10)
+    hist = c.train_classifier(m, bs, bs, epochs=2, lr=1e-3, weight_decay=0.1)
+    opt = torch.optim.AdamW(
+        [p for p in ref.parameters() if p.requires_grad], lr=1e-3, weight_decay=0.1
+    )
+    ref.train()
+    losses = []
+    for _ in range(2):
+        for ids, lengths, y in bs:
+            z = ref(ids)[torch.arange(len(y)), lengths - 1]
+            loss = torch.nn.functional.cross_entropy(z, y)
+            opt.zero_grad()
+            loss.backward()
+            opt.step()
+            losses.append(loss.item())
+    for name in ("lm_head.weight", "lm_head.bias", "ln_f.weight", "ln_f.bias"):
+        a, b = dict(m.named_parameters())[name], dict(ref.named_parameters())[name]
+        assert (a - b).abs().max() <= 1e-5, name
+    assert hist[0]["train_loss"] == pytest.approx(sum(losses[:2]) / 2, rel=1e-5)
+    assert hist[1]["train_loss"] == pytest.approx(sum(losses[2:]) / 2, rel=1e-5)
+
+
 def test_predict():
     m = tiny_model(seed=4)
     c.add_classifier_head(m, 2)
@@ -293,8 +328,9 @@ def test_gpt2_avec_tete_de_classification(sms):
 
     if not POIDS.exists():
         pytest.fail("poids absents : lance d'abord  uv run python scripts/telecharger_gpt2.py")
-    w = load("s2.s2_3_weights")
-    m = w.from_pretrained(POIDS)
+    from s2.s2_3_weights import from_pretrained  # toujours la référence : IMPL vise S2-4
+
+    m = from_pretrained(POIDS)
     torch.manual_seed(0)
     c.add_classifier_head(m, 2)
     n = c.freeze_for_classification(m, n_trainable_blocks=1)

@@ -121,8 +121,8 @@ window.PARCOURS = [
     "id": "S2-4",
     "titre": "Fine-tuning de classification",
     "ouvert_par": "S2-3",
-    "produit": false,
-    "fichier": null
+    "produit": true,
+    "fichier": "S2-4.html"
    },
    {
     "id": "S2-5",

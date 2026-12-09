@@ -1,14 +1,14 @@
 $ uv run python scripts/mutants_s2_4.py
-# date 2026-12-09 20:05 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
-tué     lecture en position -1 (remplissage)             3 failed, 13 passed, 1 deselected in 2.61s
-tué     remplissage à gauche                             4 failed, 12 passed, 1 deselected in 2.13s
-tué     troncature qui garde la fin                      2 failed, 14 passed, 1 deselected in 2.25s
-tué     doublons à étiquettes contradictoires gardés     2 failed, 14 passed, 1 deselected in 2.58s
-tué     découpe non stratifiée (mélange global)          1 failed, 15 passed, 1 deselected in 2.25s
-tué     ln_f laissé gelé                                 2 failed, 14 passed, 1 deselected in 2.58s
-tué     perte moyennée par lot (moyenne des moyennes)    2 failed, 14 passed, 1 deselected in 2.63s
-tué     gradients jamais remis à zéro                    1 failed, 15 passed, 1 deselected in 2.29s
-tué     précision et rappel inversés                     1 failed, 15 passed, 1 deselected in 2.50s
+# date 2026-12-09 20:33 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+tué     lecture en position -1 (remplissage)             4 failed, 13 passed, 1 deselected in 5.61s
+tué     remplissage à gauche                             4 failed, 13 passed, 1 deselected in 5.90s
+tué     troncature qui garde la fin                      1 failed, 16 passed, 1 deselected in 4.54s
+tué     doublons à étiquettes contradictoires gardés     1 failed, 16 passed, 1 deselected in 5.34s
+tué     découpe non stratifiée (mélange global)          1 failed, 16 passed, 1 deselected in 5.55s
+tué     ln_f laissé gelé                                 2 failed, 15 passed, 1 deselected in 4.58s
+tué     perte moyennée par lot (moyenne des moyennes)    1 failed, 16 passed, 1 deselected in 5.07s
+tué     gradients jamais remis à zéro                    1 failed, 16 passed, 1 deselected in 5.69s
+tué     précision et rappel inversés                     1 failed, 16 passed, 1 deselected in 5.28s
 9/9 mutants tués
 
 # code de retour : 0

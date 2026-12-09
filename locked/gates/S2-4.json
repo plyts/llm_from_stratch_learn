@@ -1,0 +1,580 @@
+{
+ "format": 1,
+ "porte": "S2-4",
+ "titre": "S2-4 Fine-tuning de classification : GPT-2 détecte le spam",
+ "bloc_suivant": "S2-5",
+ "genere_le": "2026-12-09",
+ "exercices": [
+  {
+   "id": "E1",
+   "type": "calcul",
+   "etape": "Dédoublonner et découper sans fuite",
+   "titre": "Doublons, conflits et découpe stratifiée",
+   "enonce": "`lignes` : des SMS [étiquette, texte] (0 = ham, 1 = spam). Dédoublonne comme `dedupe` : un texte gardé une fois ; un texte vu avec deux étiquettes est retiré entièrement. Donne le nombre de textes gardés, de spam gardés, de lignes retirées. Puis, pour un autre corpus déjà dédoublonné de n_ham ham et n_spam spam, découpe chaque classe à round(n·f0) et round(n·(f0 + f1)) et donne les tailles train, val, test. `E1 = [gardes, spam_gardes, retirees, train, val, test]`.",
+   "donnees": {
+    "lignes": [
+     [
+      0,
+      "sms04"
+     ],
+     [
+      1,
+      "sms05"
+     ],
+     [
+      0,
+      "sms05"
+     ],
+     [
+      0,
+      "sms09"
+     ],
+     [
+      1,
+      "sms09"
+     ],
+     [
+      0,
+      "sms08"
+     ],
+     [
+      0,
+      "sms02"
+     ],
+     [
+      0,
+      "sms00"
+     ],
+     [
+      0,
+      "sms09"
+     ],
+     [
+      0,
+      "sms06"
+     ],
+     [
+      0,
+      "sms07"
+     ],
+     [
+      0,
+      "sms06"
+     ],
+     [
+      0,
+      "sms03"
+     ],
+     [
+      0,
+      "sms02"
+     ],
+     [
+      0,
+      "sms01"
+     ]
+    ],
+    "n_ham": 2830,
+    "n_spam": 117,
+    "fracs": [
+     0.7,
+     0.1,
+     0.2
+    ]
+   },
+   "indices": [
+    "Compte d'abord les textes distincts, puis retire ceux qui ont deux étiquettes.",
+    "Lignes retirées = lignes de départ − textes gardés.",
+    "Découpe chaque classe séparément, puis additionne ham et spam."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "BRh1eOxarkYJXutuMnIfCg==",
+    "nonce": "QU83CxhsWJOLQANb",
+    "aad": "S2-4/E1",
+    "ct": "+wrsUhvptsF/HWdxEqoPbyBnRfdysOfCbDksWXw3OQmAbrH8X1ddQJ394t4vMj/mZCDqzcjdiRhayVY+DvIF02uq4gT44d2hzvjP1uNqotuoo8klbcLHFLvG7Ks="
+   }
+  },
+  {
+   "id": "E2",
+   "type": "calcul",
+   "etape": "Compléter à droite",
+   "titre": "Deux lots de tokens",
+   "enonce": "Pour chaque lot (A puis B) : tronque chaque séquence à max_len (on garde le DÉBUT), complète à droite par pad_id jusqu'à la plus longue séquence DU LOT, et donne les longueurs réelles. `E2 = [idsA, longueursA, idsB, longueursB]` (ids = liste de lignes).",
+   "donnees": {
+    "lot_A": [
+     [
+      1,
+      6,
+      5
+     ],
+     [
+      9,
+      5,
+      3
+     ],
+     [
+      4
+     ]
+    ],
+    "lot_B": [
+     [
+      1,
+      1
+     ],
+     [
+      6,
+      1,
+      2,
+      7,
+      1,
+      3,
+      3
+     ],
+     [
+      5,
+      5
+     ]
+    ],
+    "max_len": 4,
+    "pad_id": 50256
+   },
+   "indices": [
+    "T = la plus longue séquence du lot après troncature, pas max_len.",
+    "Une séquence tronquée garde ses max_len premiers tokens.",
+    "La longueur réelle compte les tokens avant le remplissage."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "2INAT6SxJe0Tg9Yim1oHbg==",
+    "nonce": "Qin1tvLdGcGYKp+P",
+    "aad": "S2-4/E2",
+    "ct": "iQamiOzcrPgUBl1gc/j+WAr1y1Zc+z3l/0ZtabJ3+YhZcZgnKAu/fOTTzWurxD5rlOTJRq3ewkGl7CUnX8tuTvBGqgPoYcywiy7RFS9DJU4="
+   }
+  },
+  {
+   "id": "E3",
+   "type": "calcul",
+   "etape": "Changer la tête et geler",
+   "titre": "Paramètres entraînables",
+   "enonce": "Un GPT (V tokens, contexte ctx, dimension C, L blocs, tête liée à wte) devient un classifieur : lm_head est remplacée par une couche (K, C) avec biais, puis on gèle tout sauf les n_blocs derniers blocs, ln_f et la tête. Donne le nombre de paramètres de la tête, les entraînables, le total du nouveau modèle et les gelés. `E3 = [tete, entrainables, total, geles]`.",
+   "donnees": {
+    "V": 13466,
+    "ctx": 1024,
+    "C": 96,
+    "L": 3,
+    "n_blocs": 2,
+    "K": 5
+   },
+   "indices": [
+    "Un bloc : 12·C² + 13·C paramètres ; ln_f : 2·C ; la tête : K·C + K.",
+    "wte reste dans le modèle ; ses V·C paramètres ne sont plus partagés avec la tête.",
+    "Gelés = total − entraînables."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "/OAzsX/k7ekbc/1ZW/SrmQ==",
+    "nonce": "WwbgO2QBUEvgQLxc",
+    "aad": "S2-4/E3",
+    "ct": "LnAlbl6qn27ivPXTBtqkbOI+bLrilmWuyzQA3IwlclRCGBzi7NljixAhsFvlXaSz05IaktqM/6eoMVCqwihBRvX4sA7QRPrGL0Sc18w="
+   }
+  },
+  {
+   "id": "E4",
+   "type": "code",
+   "etape": "Lire au dernier token réel",
+   "titre": "class_logits",
+   "enonce": "Dans `exercises/S2-4/porte_s2_4.py`, écris `class_logits(model, ids, lengths)` : ids (B, T) complété à droite, lengths (B,) -> logits de classe (B, K) lus au dernier token réel de chaque ligne. La porte l'appelle sur un mini-GPT caché à K classes (V = 11, ctx = 8, C = 8, 2 blocs) et compare les sorties.",
+   "donnees": {
+    "seed": 907714,
+    "K": 2,
+    "ids": [
+     [
+      0,
+      5,
+      5,
+      2,
+      10
+     ],
+     [
+      3,
+      10,
+      10,
+      10,
+      10
+     ],
+     [
+      2,
+      0,
+      2,
+      3,
+      10
+     ],
+     [
+      8,
+      7,
+      7,
+      5,
+      6
+     ]
+    ],
+    "lengths": [
+     4,
+     1,
+     4,
+     5
+    ]
+   },
+   "indices": [
+    "model(ids) donne (B, T, K) ; il faut une position différente par ligne.",
+    "La ligne b se lit en position lengths[b] − 1.",
+    "torch.arange(B) pour les lignes, lengths − 1 pour les colonnes."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "1y29mhMdVGPQbR6LGioQcw==",
+    "nonce": "lE+YiU/JuQ9g1frp",
+    "aad": "S2-4/E4",
+    "ct": "3t8gRY8Rc/jxunhoSm6IkRoijYQTKiRNMRhSPcdN6nJ19ZMykfC0aXsHuCKZqG+DmQebr6XkeUSpzqX4B5rDqrYPLE2Zp6FY0zvgdNe4FQ=="
+   }
+  },
+  {
+   "id": "E5",
+   "type": "bug",
+   "etape": "Entraîner une époque",
+   "titre": "train_epoch bogue",
+   "enonce": "Cette fonction entraîne le classifieur sur une époque ; elle contient exactement un bug. Copie-la dans `exercises/S2-4/porte_s2_4.py` (même nom ; `import torch`) et corrige-la. La porte l'appelle deux fois sur un mini-GPT caché (dernier bloc, ln_f et tête entraînables, AdamW), puis compare les deux pertes renvoyées et les logits d'un lot sonde.\n\n```python\ndef train_epoch(model, batches, opt):\n    model.train()\n    total = 0.0\n    for ids, lengths, y in batches:\n        logits = model(ids)[torch.arange(len(y)), lengths - 1]\n        loss = torch.nn.functional.cross_entropy(logits, y)\n        opt.zero_grad()\n        opt.step()\n        loss.backward()\n        total += loss.item()\n    return total / len(batches)\n```",
+   "donnees": {
+    "code_bogue": "def train_epoch(model, batches, opt):\n    model.train()\n    total = 0.0\n    for ids, lengths, y in batches:\n        logits = model(ids)[torch.arange(len(y)), lengths - 1]\n        loss = torch.nn.functional.cross_entropy(logits, y)\n        opt.zero_grad()\n        opt.step()\n        loss.backward()\n        total += loss.item()\n    return total / len(batches)\n",
+    "seed": 519297,
+    "lr": 0.05,
+    "lots": [
+     {
+      "ids": [
+       [
+        3,
+        10,
+        10,
+        10,
+        10
+       ],
+       [
+        4,
+        7,
+        5,
+        2,
+        8
+       ],
+       [
+        2,
+        7,
+        0,
+        10,
+        10
+       ],
+       [
+        1,
+        7,
+        10,
+        10,
+        10
+       ]
+      ],
+      "lengths": [
+       1,
+       5,
+       3,
+       2
+      ],
+      "y": [
+       0,
+       0,
+       0,
+       0
+      ]
+     },
+     {
+      "ids": [
+       [
+        3,
+        10,
+        10,
+        10,
+        10,
+        10,
+        10
+       ],
+       [
+        5,
+        6,
+        10,
+        10,
+        10,
+        10,
+        10
+       ],
+       [
+        6,
+        3,
+        0,
+        1,
+        1,
+        10,
+        10
+       ],
+       [
+        3,
+        1,
+        5,
+        8,
+        7,
+        9,
+        9
+       ]
+      ],
+      "lengths": [
+       1,
+       2,
+       5,
+       7
+      ],
+      "y": [
+       1,
+       0,
+       0,
+       0
+      ]
+     },
+     {
+      "ids": [
+       [
+        0,
+        2,
+        10,
+        10,
+        10,
+        10
+       ],
+       [
+        6,
+        4,
+        0,
+        1,
+        2,
+        8
+       ],
+       [
+        1,
+        10,
+        10,
+        10,
+        10,
+        10
+       ],
+       [
+        5,
+        6,
+        5,
+        4,
+        10,
+        10
+       ]
+      ],
+      "lengths": [
+       2,
+       6,
+       1,
+       4
+      ],
+      "y": [
+       1,
+       0,
+       1,
+       1
+      ]
+     }
+    ],
+    "sonde": {
+     "ids": [
+      [
+       6,
+       1,
+       1,
+       5,
+       1
+      ],
+      [
+       0,
+       1,
+       0,
+       10,
+       10
+      ],
+      [
+       8,
+       10,
+       10,
+       10,
+       10
+      ],
+      [
+       9,
+       1,
+       6,
+       10,
+       10
+      ]
+     ],
+     "lengths": [
+      5,
+      3,
+      1,
+      3
+     ]
+    }
+   },
+   "indices": [
+    "L'ordre d'un pas : remettre les gradients à zéro, backward, step.",
+    "Les lots sont complétés à droite : quelle position contient la réponse ?",
+    "La fonction doit renvoyer la perte moyenne de l'époque."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "x0Cp3ly3HHbjGSjf+NZKfQ==",
+    "nonce": "nC+iZFM3A71FuSZe",
+    "aad": "S2-4/E5",
+    "ct": "GEFmAJenOq2X3Om3A/C/us2qnkrC2L42RJzsoZVt8Ahk3i7tHnLWkd6Vf9Lo0mK4B7/FqOnhsw6eHW6KipxSjZlkNBRTOyBw3A4G13O2"
+   }
+  },
+  {
+   "id": "E6",
+   "type": "calcul",
+   "etape": "Précision, rappel, seuil",
+   "titre": "Mesurer au seuil choisi",
+   "enonce": "p_spam : probabilités de « spam » données par un classifieur ; y : la vérité. Au seuil s (spam si p ≥ s), donne VP, FP, FN, VN, puis précision, rappel et F1 du spam et l'exactitude d'un modèle qui répond toujours « ham », en floor(1000·x). `E6 = [VP, FP, FN, VN, precision, rappel, f1, toujours_ham]`.",
+   "donnees": {
+    "p_spam": [
+     0.76,
+     0.19,
+     0.53,
+     0.47,
+     0.04,
+     0.65,
+     0.66,
+     0.25,
+     0.24,
+     0.17,
+     0.05,
+     0.83,
+     0.13,
+     0.07,
+     0.69,
+     0.49,
+     0.57
+    ],
+    "y": [
+     1,
+     0,
+     1,
+     0,
+     0,
+     1,
+     0,
+     1,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     1,
+     0,
+     0
+    ],
+    "seuil": 0.5
+   },
+   "indices": [
+    "Précision = VP / (VP + FP) : parmi ce que j'appelle spam, combien en sont.",
+    "Rappel = VP / (VP + FN) : parmi les vrais spam, combien j'en attrape.",
+    "F1 = 2·P·R / (P + R) ; « toujours ham » a raison sur tous les ham."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "OrzYX3aFdI3icK5tX2VxDQ==",
+    "nonce": "PeyuanQCZHaSKRbL",
+    "aad": "S2-4/E6",
+    "ct": "K4LkS6s4a17vhAU5x7EJzC+uIbkamOrTKrgxl5gKjNYISjE6SmiiIyd1OYz2df2kKl83NA1otJjHrUjjZqXy39hviwcAkTy8AdDiUxo="
+   }
+  },
+  {
+   "id": "E7",
+   "type": "expliquer",
+   "etape": "Résultats et limites",
+   "titre": "Explication notée",
+   "enonce": "Explique au tuteur (10 à 20 lignes), chiffres de CAP-S2-015 à l'appui : pourquoi on dédoublonne avant de découper, pourquoi on lit le dernier token réel, ce qu'on gèle et pourquoi, pourquoi l'exactitude seule trompe sur un jeu déséquilibré, ce que donnent la tête seule et la lecture en position −1, comment choisir un seuil sans toucher au test, et ce que le modèle ne sait pas faire (messages hors distribution). Grille /20 : exactitude 8, pourquoi 6, limites 4, clarté 2. Note ≥ 16 -> jeton `E7 = \"...\"`.",
+   "donnees": {
+    "sel_tuteur": "83efc14b5123b85b",
+    "note_min": 16
+   },
+   "indices": [
+    "CAP-S2-015, sections 1 et 2 : les doublons et la ligne de base « toujours ham ».",
+    "Sections 4 et 7 : le test du modèle principal et des variantes.",
+    "Section 6 : les messages écrits pour l'occasion, dont deux en français."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "fyEbXRI4Xl2cefbfQw2vXA==",
+    "nonce": "ZqWcTjZ/7H+ZuYUf",
+    "aad": "S2-4/E7",
+    "ct": "TtCAKFO2JVKiF+XgpsyS9U9uMbaD4dDlixFvxrTVEhsRRXtOJWxRC8EpHP3L41VL/dguhVKizIhiNODw8ANhBXTQ8UWz8Jcm"
+   }
+  },
+  {
+   "id": "E8",
+   "type": "anki",
+   "etape": "Révision J+1",
+   "titre": "Cartes Anki J+1",
+   "enonce": "Au moins un jour après le début de S2-4, sans notes : `E8 = [r1, r2, r3, r4]`.",
+   "donnees": {
+    "cartes": [
+     "Paramètres de la tête de classification à 2 classes sur GPT-2 124M ?",
+     "SMS distincts après dédoublonnage ?",
+     "Spam distincts après dédoublonnage ?",
+     "Position lue pour un message de n tokens complété à droite ? (écris n-1)"
+    ],
+    "idx": [
+     3,
+     1,
+     2,
+     6
+    ]
+   },
+   "indices": [
+    "Révise companions/anki/S2-4.csv.",
+    "La réponse attendue est le début du dos de la carte, avant le tiret long.",
+    "Les nombres sans guillemets ni espaces, les mots entre guillemets."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "Tcm2aL7q4ubbTSP/j1NDsg==",
+    "nonce": "jkRteEKiZa0uf+gL",
+    "aad": "S2-4/E8",
+    "ct": "ddaE4W4yU3hN4UPv2Ei2KXD2djjsgPCdyMFcu6WM1tUoKzv3v9ol5V+EfKG+y7hOHAoJtS3hzzHaxeaPCxq/TOkEeTE="
+   }
+  }
+ ],
+ "cle": {
+  "kdf": "pbkdf2-sha256",
+  "iter": 200000,
+  "salt": "XynjzePYAxQvYWsZadlpWA==",
+  "hash": "0B/b1/5IlMW4/TfItrEnE3KU/L+PXT5VJzIhpzVetbM="
+ }
+}

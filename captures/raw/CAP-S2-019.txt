@@ -1,0 +1,5 @@
+$ uv run python -c "import sys; sys.path.insert(0, 'python'); from collections import defaultdict; from s2.s2_4_classify import read_sms; d = defaultdict(set); [d[t].add(y) for y, t in read_sms()]; print('textes distincts :', len(d), '| textes à deux étiquettes :', sum(len(v) > 1 for v in d.values()))"
+# date 2026-12-09 20:26 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+textes distincts : 5171 | textes à deux étiquettes : 0
+
+# code de retour : 0

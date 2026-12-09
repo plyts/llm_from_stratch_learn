@@ -1,6 +1,6 @@
 $ uv run pytest tests/test_s2_4_classify.py -q 2>&1 | tail -3
-# date 2026-12-09 20:25 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
-................                                                         [100%]
-16 passed, 1 deselected in 4.80s
+# date 2026-12-09 20:33 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+.................                                                        [100%]
+17 passed, 1 deselected in 5.81s
 
 # code de retour : 0

@@ -1,5 +1,15 @@
 # Journal des modifications
 
+## [0.15.0] — 2026-12-09
+### Ajouté
+- S2-4 Fine-tuning de classification : `python/s2/s2_4_classify.py` (tests d'abord : 16 tests, puis un 17e après ERR-0019 ; 1 test GPU marqué, exclu de la CI) : lecture du jeu SMS, dédoublonnage avant découpe (conflits retirés), découpe stratifiée, équilibrage, lots complétés à droite, tête de classification (K, C) + biais, gel des premiers blocs, logits au dernier token réel, matrice de confusion, précision, rappel, F1, entraînement AdamW, prédiction ; tenseur doré `golden/S2-4` (logits de classe calculés à la main, séquence par séquence, sans remplissage).
+- `scripts/telecharger_sms.py` : jeu SMS Spam Collection (UCI, CC BY 4.0), SHA-256 du fichier de données vérifié, dans `data/sms/` (ignoré par git) ; cache en CI ; marqueur pytest `donnees`.
+- Expériences sur CPU (CAP-S2-015) : GPT-2 124M affiné (dernier bloc, ln_f et tête) atteint F1 0,9407 sur un test de 1 035 SMS ; lignes de base, lecture au dernier token réel contre position −1, seuil choisi sur la validation, messages écrits pour l'occasion, deux variantes ; banc `benchmarks/results/s2_4_classify_cpu.csv`. `scripts/mutants_s2_4.py` : 9 mutants, tous tués (CAP-S2-016).
+- Porte S2-4 (8 exercices) ; bloc S2-4 scellé avec la clé de S2-3 ; sa clé ouvrira S2-5.
+- CREDITS : SMS Spam Collection (Almeida et Gómez Hidalgo, CC BY 4.0).
+### Corrigé
+- ERR-0019 : un test de S2-4 chargeait S2-3 par `load()`, détourné par `IMPL` sous la page blanche ; ce faux échec gonflait le premier passage de mutation. Trois tests renforcés (découpe sur 20 graines, entraînement comparé à une boucle AdamW écrite à la main, matrice asymétrique).
+
 ## [0.14.0] — 2026-12-09
 ### Ajouté
 - S2-3 Poids publiés de GPT-2 : `python/s2/s2_3_weights.py` (tests d'abord, 15 tests dont 3 marqués `poids` + 1 test GPU marqué, exclu de la CI) : lecture de l'en-tête safetensors à la main, configuration déduite des formes, conversion des noms OpenAI (Conv1D transposés, masques `attn.bias` ignorés, `c_attn.bias` gardé, tête liée à `wte`), chargement tout-ou-rien (aucune copie si une clé manque, est en trop ou a une forme fausse), `from_pretrained` ; tenseur doré `golden/S2-3` au format OpenAI (logits calculés à la main en float64).
