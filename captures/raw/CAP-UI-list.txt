@@ -10,3 +10,7 @@ CAP-UI-I-2-clair-bureau.png
 CAP-UI-I-2-clair-mobile.png
 CAP-UI-I-2-sombre-bureau.png
 CAP-UI-I-2-sombre-mobile.png
+CAP-UI-I-3-clair-bureau.png
+CAP-UI-I-3-clair-mobile.png
+CAP-UI-I-3-sombre-bureau.png
+CAP-UI-I-3-sombre-mobile.png

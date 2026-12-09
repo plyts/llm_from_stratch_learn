@@ -74,7 +74,8 @@ button.primary { background: var(--sc-700); color: #fff; border-color: var(--sc-
 
 .layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 2rem; max-width: 1200px; margin: 0 auto; padding: 1.25rem; }
 nav.toc { position: sticky; top: 4.5rem; align-self: start; max-height: calc(100vh - 5rem); overflow: auto; font-size: .92rem; }
-nav.toc ol { padding-left: 1.2rem; margin: .3rem 0; }
+nav.toc ol { padding-left: 1.9rem; margin: .3rem 0; }
+nav.toc ol ol { padding-left: 1.4rem; }
 nav.toc a { color: var(--fg-soft); text-decoration: none; }
 nav.toc a:hover { color: var(--link); text-decoration: underline; }
 main { min-width: 0; }

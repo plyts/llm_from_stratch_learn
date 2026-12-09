@@ -1,5 +1,5 @@
 $ uv run python scripts/demo_porte_reference.py I-2
-# date 2026-12-09 04:57 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+# date 2026-12-09 05:19 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
 ### 1. Porte I-2 fermée : élève sans réponse
 SKIP  E1 broadcast_shape (pas de réponse ou exception)
 SKIP  E2 linear_backward (pas de réponse ou exception)
@@ -23,20 +23,32 @@ PASS  E7 Explication notée
 PASS  E8 Cartes Anki J+1
 
 Fragments gagnés : 8/8 (présentés dans le désordre)
-  [Entropie croisée] ■■■
   [Tenseurs et shapes] ■■■
-  [Révision J+1] ■■■
   [Broadcasting] ■■■
-  [Pourquoi autograd] ■■■
-  [Autograd à la main] ■■■
-  [Boucle d'entraînement] ■■■
+  [Entropie croisée] ■■■
   [nn.Module et paramètres] ■■■
+  [Autograd à la main] ■■■
+  [Révision J+1] ■■■
+  [Pourquoi autograd] ■■■
+  [Boucle d'entraînement] ■■■
 
 Tous les exercices sont réussis. Remets les fragments dans l'ordre logique du module,
 joins-les par des tirets, puis : python porte.py open I-3 <clé>
 
 ### 3. Mauvaise clé pour le bloc suivant
-Le bloc I-3 n'est pas encore scellé dans le dépôt (pas encore produit).
-Clé : INCORRECTE
+ÉCHEC : clé incorrecte
+
+### 4. Bloc I-3 déchiffré avec la clé reconstituée par la référence (clé non affichée)
+   companions/anki/I-3.csv
+   companions/notebooklm/I-3/01_source_I-3.md
+   companions/notebooklm/I-3/02_liens.md
+   companions/notebooklm/I-3/03_prompt_quiz.md
+   companions/notebooklm/I-3/04_prompt_carte_mentale.md
+   companions/notebooklm/I-3/05_prompt_audio.md
+   companions/notebooklm/I-3/06_prompt_video.md
+   companions/notebooklm/I-3/README.md
+   exercises/I-3/README.md
+   exercises/I-3/i3_micrograd.py
+   guides/I-3.html
 
 # code de retour : 0

@@ -1,21 +1,22 @@
 $ uv run pytest tests/test_i3_micrograd.py -v 2>&1 | grep -E 'PASSED|FAILED|passed|failed'
-# date 2026-12-09 05:04 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
-tests/test_i3_micrograd.py::test_value_holds_data_and_zero_grad PASSED   [  6%]
-tests/test_i3_micrograd.py::test_add_mul_forward_backward PASSED         [ 12%]
-tests/test_i3_micrograd.py::test_operators_with_python_numbers PASSED    [ 18%]
-tests/test_i3_micrograd.py::test_unary_ops_match_torch[tanh] PASSED      [ 25%]
-tests/test_i3_micrograd.py::test_unary_ops_match_torch[relu] PASSED      [ 31%]
-tests/test_i3_micrograd.py::test_unary_ops_match_torch[exp] PASSED       [ 37%]
-tests/test_i3_micrograd.py::test_unary_ops_match_torch[log] PASSED       [ 43%]
-tests/test_i3_micrograd.py::test_unary_ops_match_torch[sigmoid] PASSED   [ 50%]
-tests/test_i3_micrograd.py::test_deep_expression_matches_torch PASSED    [ 56%]
-tests/test_i3_micrograd.py::test_topological_order_parents_after_children PASSED [ 62%]
-tests/test_i3_micrograd.py::test_backward_twice_accumulates PASSED       [ 68%]
-tests/test_i3_micrograd.py::test_neuron_layer_mlp_shapes_and_params PASSED [ 75%]
-tests/test_i3_micrograd.py::test_mlp_matches_torch_forward_and_grads PASSED [ 81%]
-tests/test_i3_micrograd.py::test_zero_grad PASSED                        [ 87%]
-tests/test_i3_micrograd.py::test_training_on_moons_converges PASSED      [ 93%]
-tests/test_i3_micrograd.py::test_sigmoid_value PASSED                    [100%]
-============================== 16 passed in 5.33s ==============================
+# date 2026-12-09 05:16 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+tests/test_i3_micrograd.py::test_value_holds_data_and_zero_grad PASSED   [  5%]
+tests/test_i3_micrograd.py::test_add_mul_forward_backward PASSED         [ 11%]
+tests/test_i3_micrograd.py::test_operators_with_python_numbers PASSED    [ 17%]
+tests/test_i3_micrograd.py::test_unary_ops_match_torch[tanh] PASSED      [ 23%]
+tests/test_i3_micrograd.py::test_unary_ops_match_torch[relu] PASSED      [ 29%]
+tests/test_i3_micrograd.py::test_unary_ops_match_torch[exp] PASSED       [ 35%]
+tests/test_i3_micrograd.py::test_unary_ops_match_torch[log] PASSED       [ 41%]
+tests/test_i3_micrograd.py::test_unary_ops_match_torch[sigmoid] PASSED   [ 47%]
+tests/test_i3_micrograd.py::test_deep_expression_matches_torch PASSED    [ 52%]
+tests/test_i3_micrograd.py::test_topological_order_parents_after_children PASSED [ 58%]
+tests/test_i3_micrograd.py::test_backward_twice_accumulates PASSED       [ 64%]
+tests/test_i3_micrograd.py::test_neuron_layer_mlp_shapes_and_params PASSED [ 70%]
+tests/test_i3_micrograd.py::test_mlp_matches_torch_forward_and_grads PASSED [ 76%]
+tests/test_i3_micrograd.py::test_zero_grad PASSED                        [ 82%]
+tests/test_i3_micrograd.py::test_training_on_moons_converges PASSED      [ 88%]
+tests/test_i3_micrograd.py::test_sigmoid_value PASSED                    [ 94%]
+tests/test_i3_micrograd.py::test_numerical_grad_centree PASSED           [100%]
+============================== 17 passed in 5.89s ==============================
 
 # code de retour : 0

@@ -166,3 +166,12 @@ def test_training_on_moons_converges():
 def test_sigmoid_value():
     assert abs(V(0.0).sigmoid().data - 0.5) < TOL
     assert abs(V(2.0).sigmoid().data - 1 / (1 + math.exp(-2))) < TOL
+
+
+def test_numerical_grad_centree():
+    ng = mg.numerical_grad
+    assert abs(ng(lambda x: x**3, 2.0) - 12.0) < 1e-6
+    assert abs(ng(math.sin, 0.7) - math.cos(0.7)) < 1e-8
+    # La différence centrée bat la différence avant.
+    avant = (math.exp(1 + 1e-5) - math.exp(1)) / 1e-5
+    assert abs(ng(math.exp, 1.0) - math.e) < abs(avant - math.e)

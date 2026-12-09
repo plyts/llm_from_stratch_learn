@@ -17,5 +17,14 @@ window.GATES = {
    "salt": "7v1/PxwUMtVMDTktHTitKA==",
    "hash": "8F4h+8v8F2cL8zKJ/p9myswIx5pDjuEAqFKCmpYpFfE="
   }
+ },
+ "I-3": {
+  "bloc_suivant": "I-EXAM",
+  "cle": {
+   "kdf": "pbkdf2-sha256",
+   "iter": 200000,
+   "salt": "Vf+D+vox8Y71nA3nIKyEOQ==",
+   "hash": "TPgqsA7N36F5U+rDACA+jB/JPRnYA0TlqrhzxfMdrBA="
+  }
  }
 };

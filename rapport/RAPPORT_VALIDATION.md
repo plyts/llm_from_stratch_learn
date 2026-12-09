@@ -1,4 +1,4 @@
-# Rapport de validation — livraisons 0 (démarrage + I-1) et 1 (I-2)
+# Rapport de validation — livraisons 0 (démarrage + I-1), 1 (I-2) et 2 (I-3)
 
 Date : 2026-12-09. Machine IA : cloud Linux CPU (Intel Xeon 2,30 GHz, 4 vCPU, 15,7 Gio), sans GPU.
 
@@ -69,3 +69,26 @@ Compte rendu de l'auditeur : chiffres du guide recontrôlés sur les sorties ré
 64/64 ; 82 paramètres ; 0,63 s ; MLP GPT-2 4 722 432 = 2·768·3072 + 3072 + 768 ; floor(1000 ln 8) = 2079).
 Statement « ln 50257 ≈ 10,82 » vérifié par le test `test_cross_entropy_uniform_is_log_vocab`.
 Les captures d'expériences (CAP-I-00x) restent publiques : elles montrent des sorties, pas des solutions.
+
+## Livraison 2 — I-3 micrograd (2026-12-09)
+
+| Exigence | Statut de preuve | Preuve / écart |
+|---|---|---|
+| Tests commités avant le code | EXÉCUTÉ ET VÉRIFIÉ | commit « I-3 : tests d'abord » (196686d) avant 83b47f6 ; état rouge CAP-I-004 |
+| Comparaison à PyTorch float64 (≤ 1e-9) | EXÉCUTÉ ET VÉRIFIÉ | 17 tests PASS (CAP-I-006) ; le test MLP compare la sortie, les gradients des poids de la 1re couche et des biais de la dernière (pas tous les gradients) |
+| Pièges reproduits | EXÉCUTÉ ET VÉRIFIÉ | c = a + a : 1,0 avec « = » ; 6 et non 9 (ERR-0006) ; 27 458 nœuds (CAP-I-005) |
+| Tenseurs dorés | NON APPLICABLE | référence = PyTorch recalculé à chaque test |
+| Page blanche : même suite | EXÉCUTÉ ET VÉRIFIÉ | `porte.py test I-3` : référence 17 PASS ; squelette 17 FAILED (attendu) |
+| Porte I-3 : 7 exercices, réponses discrètes | EXÉCUTÉ ET VÉRIFIÉ | floor(1000·x) loin des bords ; 60 générations vérifiées contre PyTorch ; CAP-LOCK-I-3 ; ci-verify OK |
+| Bloc I-3 scellé par la clé I-2 | EXÉCUTÉ ET VÉRIFIÉ | ci-verify : I-2 bloc_suivant=OK ; CAP-LOCK-I-2 (liste des 11 fichiers déchiffrés) |
+| Guide I-3 : UI, contraste | EXÉCUTÉ ET VÉRIFIÉ | 11 tests UI sur 4 pages ; I-3 ratio min 4,86:1 (clair) / 6,41:1 (sombre) |
+| Mesures de vitesse | EXÉCUTÉ AVEC ANOMALIE | temps variables d'une exécution à l'autre (forward micrograd 250 puis 265 ms) : le guide cite la capture et le signale |
+
+Compte rendu QA : 77 tests pytest PASS, 11 tests UI PASS, ruff propre. Défauts : ERR-0006, ERR-0008
+corrigés ; ERR-0007 (CI) corrigé, écarts réels relevés dans le log (max 4,768e-07 ≤ 1e-6).
+Sommaire des guides : numéro « 10. » rogné, corrigé (CSS) et revérifié sur capture.
+
+Compte rendu de l'auditeur : chiffres du guide recontrôlés sur CAP-I-005/006 (1,7e-11 ; 2,0/1,0 ;
+6,0/6,0 ; 337 = 16·3 + 16·17 + 17 ; 27 458 ; 265,4/17,6 ms contre 0,62/0,58 ms ; 0,3696 → 0,0527 ;
+0,975 ; 7,1 s). Une formulation trop forte (« tous les gradients ») corrigée avant scellement.
+Cartes Anki de la porte : réponse exacte en tête du dos de carte, pour éviter toute ambiguïté.

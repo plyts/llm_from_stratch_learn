@@ -1,0 +1,39 @@
+$ uv run python scripts/demo_porte_reference.py I-3
+# date 2026-12-09 05:19 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+### 1. Porte I-3 fermée : élève sans réponse
+SKIP  E1 Ta classe Value (pas de réponse ou exception)
+SKIP  E2 numerical_grad (pas de réponse ou exception)
+SKIP  E3 Réparer Valeur (pas de réponse ou exception)
+SKIP  E4 Paramètres d'un MLP micrograd (pas de réponse ou exception)
+SKIP  E5 Les étapes de backward() (pas de réponse ou exception)
+SKIP  E6 Explication notée (pas de réponse ou exception)
+SKIP  E7 Cartes Anki J+1 (pas de réponse ou exception)
+
+Fragments gagnés : 0/7 (présentés dans le désordre)
+
+### 2. Porte I-3 avec les solutions de référence (fragments masqués)
+PASS  E1 Ta classe Value
+PASS  E2 numerical_grad
+PASS  E3 Réparer Valeur
+PASS  E4 Paramètres d'un MLP micrograd
+PASS  E5 Les étapes de backward()
+PASS  E6 Explication notée
+PASS  E7 Cartes Anki J+1
+
+Fragments gagnés : 7/7 (présentés dans le désordre)
+  [Pourquoi +=] ■■■
+  [Révision J+1] ■■■
+  [Neurone, couche, MLP] ■■■
+  [Tri topologique et backward] ■■■
+  [Vérifier par la dérivée numérique] ■■■
+  [Déboguer un moteur autograd] ■■■
+  [Le nœud Value] ■■■
+
+Tous les exercices sont réussis. Remets les fragments dans l'ordre logique du module,
+joins-les par des tirets, puis : python porte.py open I-EXAM <clé>
+
+### 3. Mauvaise clé pour le bloc suivant
+Le bloc I-EXAM n'est pas encore scellé dans le dépôt (pas encore produit).
+Clé : INCORRECTE
+
+# code de retour : 0

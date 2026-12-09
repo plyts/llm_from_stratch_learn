@@ -1,0 +1,272 @@
+{
+ "format": 1,
+ "porte": "I-3",
+ "titre": "I-3 micrograd : un moteur autograd scalaire fait main",
+ "bloc_suivant": "I-EXAM",
+ "genere_le": "2026-12-09",
+ "exercices": [
+  {
+   "id": "E1",
+   "type": "code",
+   "etape": "Le nœud Value",
+   "titre": "Ta classe Value",
+   "enonce": "Dans `exercises/I-3/porte_i3.py`, écris `class Value` (data, grad, backward) avec +, -, *, /, ** (exposant constant), opérandes Python à gauche comme à droite, tanh, relu, exp, log. La porte évalue 4 expressions, appelle `out.backward()` et lit out.data, a.grad, b.grad, c.grad.",
+   "donnees": {
+    "expressions": [
+     {
+      "code": "out = (a * b + c).tanh() * 1.17 + a ** 2",
+      "valeurs": {
+       "a": 1.138,
+       "b": 0.521,
+       "c": 0.54
+      }
+     },
+     {
+      "code": "d = (a * c).tanh()\ne = d * d + b\nout = e * d - (e + 1.39).log()",
+      "valeurs": {
+       "a": 1.405,
+       "b": -1.076,
+       "c": 1.761
+      }
+     },
+     {
+      "code": "d = a * b\nout = (d + d * c).tanh() + d - c / a",
+      "valeurs": {
+       "a": 0.483,
+       "b": 0.75,
+       "c": -1.307
+      }
+     },
+     {
+      "code": "out = (a * a + 0.53).log() * b - (c * b).relu() ** 2 + (b - a).tanh()",
+      "valeurs": {
+       "a": 0.802,
+       "b": 0.647,
+       "c": 1.928
+      }
+     }
+    ]
+   },
+   "indices": [
+    "Commence par __add__ et __mul__ ; - et / s'écrivent avec eux (a - b = a + (-1)*b, a / b = a * b**-1).",
+    "__radd__, __rmul__, __rsub__, __rtruediv__ gèrent 2 * a, 1 - a, 3 / a.",
+    "Compare chaque expression avec PyTorch en float64 avant de relancer la porte."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "jaWOQHl5NzlP5t28E5OSkw==",
+    "nonce": "Mv1IPMDCs1Os+h6p",
+    "aad": "I-3/E1",
+    "ct": "6d8/5bMEdOSd1yN9aRyCHIF9+lVl7vvJeSaskUZOr+jeI6tolC6lvD6OZRCO0AIRphEuIOvSTnLT0VeAYQhxoVM="
+   }
+  },
+  {
+   "id": "E2",
+   "type": "code",
+   "etape": "Vérifier par la dérivée numérique",
+   "titre": "numerical_grad",
+   "enonce": "Implémente `numerical_grad(f, x, h=1e-5) -> float` par différence centrée. La porte l'appelle sur 3 fonctions et garde floor(1000·résultat).",
+   "donnees": {
+    "cas": [
+     {
+      "f": "lambda x: x ** 3 - 2 * x",
+      "x": 1.846
+     },
+     {
+      "f": "lambda x: math.sqrt(x * x + 4) - math.cos(3 * x)",
+      "x": 0.361
+     },
+     {
+      "f": "lambda x: math.tanh(2 * x) * x ** 2",
+      "x": 0.718
+     }
+    ]
+   },
+   "indices": [
+    "Différence centrée : (f(x + h) - f(x - h)) / (2 h).",
+    "La différence avant (f(x+h) - f(x)) / h est moins précise : erreur en h au lieu de h².",
+    "Garde h = 1e-5 : plus petit, l'arrondi flottant domine."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "HATPQfe2AZTyT5+6EtAh3Q==",
+    "nonce": "hDtt+jsWGs+ZL27W",
+    "aad": "I-3/E2",
+    "ct": "cuddq35suj3YHhH0Yu8ikGQCZO6qGinIYY/IUGqhFT2nXE8LWuQpLJPjRZa8A53AJbqKfL6ISzivelsLLrdYkhh5VwMrJbf/sCfuyqRXCQGtWI2SbGcvR70sQAnF19Qh8R0P4w=="
+   }
+  },
+  {
+   "id": "E3",
+   "type": "bug",
+   "etape": "Déboguer un moteur autograd",
+   "titre": "Réparer Valeur",
+   "enonce": "Ce mini-moteur contient exactement un bug. Copie la classe dans `exercises/I-3/porte_i3.py`, corrige-la (même nom, `Valeur`). La porte calcule 3 expressions avec elle.\n\n```python\nclass Valeur:\n    def __init__(self, data, _prev=()):\n        self.data, self.grad, self._prev = float(data), 0.0, _prev\n        self._backward = lambda: None\n\n    def __add__(self, other):\n        other = other if isinstance(other, Valeur) else Valeur(other)\n        out = Valeur(self.data + other.data, (self, other))\n\n        def _backward():\n            self.grad = out.grad\n            other.grad = out.grad\n\n        out._backward = _backward\n        return out\n\n    def __mul__(self, other):\n        other = other if isinstance(other, Valeur) else Valeur(other)\n        out = Valeur(self.data * other.data, (self, other))\n\n        def _backward():\n            self.grad += other.data * out.grad\n            other.grad += self.data * out.grad\n\n        out._backward = _backward\n        return out\n\n    def __sub__(self, other):\n        return self + other * -1\n\n    def __pow__(self, k):\n        out = Valeur(self.data ** k, (self,))\n\n        def _backward():\n            self.grad += k * self.data ** (k - 1) * out.grad\n\n        out._backward = _backward\n        return out\n\n    def tanh(self):\n        import math\n\n        t = math.tanh(self.data)\n        out = Valeur(t, (self,))\n\n        def _backward():\n            self.grad += (1 - t ** 2) * out.grad\n\n        out._backward = _backward\n        return out\n\n    def backward(self):\n        ordre, vus = [], set()\n\n        def visiter(v):\n            if id(v) not in vus:\n                vus.add(id(v))\n                for p in v._prev:\n                    visiter(p)\n                ordre.append(v)\n\n        visiter(self)\n        self.grad = 1.0\n        for v in reversed(ordre):\n            v._backward()\n```",
+   "donnees": {
+    "code_bogue": "class Valeur:\n    def __init__(self, data, _prev=()):\n        self.data, self.grad, self._prev = float(data), 0.0, _prev\n        self._backward = lambda: None\n\n    def __add__(self, other):\n        other = other if isinstance(other, Valeur) else Valeur(other)\n        out = Valeur(self.data + other.data, (self, other))\n\n        def _backward():\n            self.grad = out.grad\n            other.grad = out.grad\n\n        out._backward = _backward\n        return out\n\n    def __mul__(self, other):\n        other = other if isinstance(other, Valeur) else Valeur(other)\n        out = Valeur(self.data * other.data, (self, other))\n\n        def _backward():\n            self.grad += other.data * out.grad\n            other.grad += self.data * out.grad\n\n        out._backward = _backward\n        return out\n\n    def __sub__(self, other):\n        return self + other * -1\n\n    def __pow__(self, k):\n        out = Valeur(self.data ** k, (self,))\n\n        def _backward():\n            self.grad += k * self.data ** (k - 1) * out.grad\n\n        out._backward = _backward\n        return out\n\n    def tanh(self):\n        import math\n\n        t = math.tanh(self.data)\n        out = Valeur(t, (self,))\n\n        def _backward():\n            self.grad += (1 - t ** 2) * out.grad\n\n        out._backward = _backward\n        return out\n\n    def backward(self):\n        ordre, vus = [], set()\n\n        def visiter(v):\n            if id(v) not in vus:\n                vus.add(id(v))\n                for p in v._prev:\n                    visiter(p)\n                ordre.append(v)\n\n        visiter(self)\n        self.grad = 1.0\n        for v in reversed(ordre):\n            v._backward()\n",
+    "cas": [
+     {
+      "code": "d = a * b + a\nout = (d * c - b).tanh() * 3 + d ** 2",
+      "valeurs": {
+       "a": 1.188,
+       "b": 0.899,
+       "c": 0.615
+      }
+     },
+     {
+      "code": "d = (a + b).tanh()\nout = d * d * c + b ** 3 + a * a",
+      "valeurs": {
+       "a": 1.055,
+       "b": 0.634,
+       "c": 0.624
+      }
+     },
+     {
+      "code": "d = a * b\ne = d + d\nout = (e * c - b).tanh() + d ** 2",
+      "valeurs": {
+       "a": 0.675,
+       "b": 0.848,
+       "c": 1.315
+      }
+     }
+    ]
+   },
+   "indices": [
+    "Teste c = a + a : dc/da doit valoir 2.",
+    "Compare chaque règle locale à la dérivée apprise : d(ab)/da = b, d tanh = 1 - t², d x^k = k x^(k-1).",
+    "Dans quel sens parcourt-on l'ordre topologique ?"
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "ENQFSQtCiqtfK9zt1xHb0Q==",
+    "nonce": "6SZql13E7+4+zYHK",
+    "aad": "I-3/E3",
+    "ct": "iHo+vL0hhgIZPPDbYa8zxKFto2h5hRUif3H/oPJxrxnFfjRd1UrEyp2+sHkJVGDL5X54qUWLYrKEE4nsIMjkTq0z6ckvYD69yy3G+YahlXs="
+   }
+  },
+  {
+   "id": "E4",
+   "type": "calcul",
+   "etape": "Neurone, couche, MLP",
+   "titre": "Paramètres d'un MLP micrograd",
+   "enonce": "Nombre de paramètres de `MLP(10, [4, 16, 32, 1])` (micrograd : chaque neurone a un poids par entrée et un biais) ? `E4 = <entier>`.",
+   "donnees": {
+    "nin": 10,
+    "nouts": [
+     4,
+     16,
+     32,
+     1
+    ]
+   },
+   "indices": [
+    "Une couche Layer(nin, nout) a nout neurones de nin + 1 paramètres.",
+    "L'entrée d'une couche est la sortie de la précédente.",
+    "Vérifie avec len(MLP(...).parameters())."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "QYWtoX+fipx609h385X7aQ==",
+    "nonce": "lvaf8gWmdGQ2tywB",
+    "aad": "I-3/E4",
+    "ct": "UAK4KjpbOrzAleNpCQZxTkuQWk/Adn1ld8+KytgucyK8oYA/eBsLl4dxfa1TleUSavcnedRmW8x4JEzBG3QVH39AlVY="
+   }
+  },
+  {
+   "id": "E5",
+   "type": "ordre",
+   "etape": "Tri topologique et backward",
+   "titre": "Les étapes de backward()",
+   "enonce": "Remets dans l'ordre du guide les étapes de `backward()`. `E5 = \"<lettres>\"`.",
+   "donnees": {
+    "etapes": {
+     "A": "Appeler la règle locale _backward de chaque nœud (avec +=)",
+     "B": "Mettre le gradient de la sortie à 1",
+     "C": "Construire l'ordre topologique des nœuds à partir de la sortie",
+     "D": "Parcourir les nœuds dans l'ordre topologique inverse",
+     "E": "Remettre à zéro le gradient des nœuds intermédiaires"
+    }
+   },
+   "indices": [
+    "On ne peut rien propager sans savoir dans quel ordre visiter les nœuds.",
+    "La graine du calcul est dL/dL.",
+    "Les règles locales s'appliquent pendant le parcours."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "9jgoqO2P0GRzFrfml9kvgg==",
+    "nonce": "ljZ7r4dK4kmxM+p2",
+    "aad": "I-3/E5",
+    "ct": "cmSIBPTnJGfzqWtwAVnnMysHHWClD2lmc9kC9zad+wlNg10B+CdVb7lpg9Zf3qYTksdNYLKtliXw3w5p7U8/1k43kmzka0X5SY/9"
+   }
+  },
+  {
+   "id": "E6",
+   "type": "expliquer",
+   "etape": "Pourquoi +=",
+   "titre": "Explication notée",
+   "enonce": "Explique au tuteur (10 à 20 lignes) : la règle de la chaîne sur un graphe, pourquoi un nœud réutilisé exige +=, pourquoi l'ordre topologique inverse, pourquoi seules les feuilles accumulent d'un backward à l'autre, et ce qui rend micrograd lent (expérience 4). Grille /20 : exactitude 8, pourquoi 6, limites 4, clarté 2. Note ≥ 16 → jeton `E6 = \"...\"`.",
+   "donnees": {
+    "sel_tuteur": "2681c2b6fd8e3ad9",
+    "note_min": 16
+   },
+   "indices": [
+    "Expérience 2 : c = a + a donne 1 au lieu de 2 avec =.",
+    "Un nœud ne peut propager vers ses parents que lorsque tout son gradient est connu.",
+    "27 458 nœuds Python pour 40 points et 337 paramètres."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "9IKQNQV9z/B0C/q7PVUeAw==",
+    "nonce": "3vY5WbE48ptLx7Rr",
+    "aad": "I-3/E6",
+    "ct": "4b928gE5qZ+1+ZKmiwKB8Kb28RO1RBrqwpDeoY4XBa50hfVpEaog2NataaxbBP7I6K+p1q2hefK9mg=="
+   }
+  },
+  {
+   "id": "E7",
+   "type": "anki",
+   "etape": "Révision J+1",
+   "titre": "Cartes Anki J+1",
+   "enonce": "Au moins un jour après le début de I-3, sans notes : `E7 = [r1, r2, r3, r4]`.",
+   "donnees": {
+    "cartes": [
+     "t = tanh(x) = 0.5 : floor(1000 × dérivée locale de tanh) ?",
+     "y = a*3 ; deux backward ; PyTorch donne a.grad = ?",
+     "backward parcourt l'ordre topologique dans quel sens : « direct » ou « inverse » ?",
+     "Différence centrée : (f(x+h) - f(x-h)) divisé par combien de fois h ?"
+    ],
+    "idx": [
+     0,
+     6,
+     2,
+     5
+    ]
+   },
+   "indices": [
+    "Révise companions/anki/I-3.csv.",
+    "La réponse attendue est le début du dos de la carte, avant le tiret long.",
+    "Les nombres s'écrivent sans guillemets, les mots entre guillemets : [750, \"inverse\", ...]."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "KRRi7/QW43SEP02F8hblkA==",
+    "nonce": "8ULagWnIoE8FbwNO",
+    "aad": "I-3/E7",
+    "ct": "VQcgD9URye0hmEIDM76TEjJCEA2J78Oqsa2RX0i9Ixec3BqxAFwTllvo05XkGHKHzrC9rJptTP0QooigDqPzSjY="
+   }
+  }
+ ],
+ "cle": {
+  "kdf": "pbkdf2-sha256",
+  "iter": 200000,
+  "salt": "Vf+D+vox8Y71nA3nIKyEOQ==",
+  "hash": "TPgqsA7N36F5U+rDACA+jB/JPRnYA0TlqrhzxfMdrBA="
+ }
+}

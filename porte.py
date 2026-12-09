@@ -157,6 +157,7 @@ PAGE_BLANCHE = {
     # bloc : (fichiers de tests, fichier de l'élève)
     "I-1": (["exercises/I-1/test_page_blanche.py"], "exercises/I-1/porte_i1.py"),
     "I-2": (["tests/test_i2_pytorch.py", "tests/test_golden_i2.py"], "exercises/I-2/i2_pytorch.py"),
+    "I-3": (["tests/test_i3_micrograd.py"], "exercises/I-3/i3_micrograd.py"),
 }
 
 

@@ -208,6 +208,11 @@ class MLP(Module):
         return [p for layer in self.layers for p in layer.parameters()]
 
 
+def numerical_grad(f, x: float, h: float = 1e-5) -> float:
+    """Dérivée de f en x par différence centrée : erreur en h² au lieu de h."""
+    return (f(x + h) - f(x - h)) / (2 * h)
+
+
 # ---------------------------------------------------------------- entraînement
 
 

@@ -1,5 +1,14 @@
 # Journal des modifications
 
+## [0.3.0] — 2026-12-09
+### Ajouté
+- I-3 micrograd : `python/install/i3_micrograd.py` (tests d'abord, 17 tests contre PyTorch float64), `numerical_grad`, cinq expériences.
+- Porte I-3 (7 exercices) ; bloc I-3 scellé avec la clé de I-2 (`locked/I-3.enc.json`) ; `porte.py test I-3`.
+### Corrigé
+- `backward()` de micrograd : seules les feuilles accumulent (ERR-0006).
+- Vérification des tenseurs dorés tolérante aux ULP du CPU de la CI (ERR-0007).
+- Sommaire des guides : numéros à deux chiffres rognés.
+
 ## [0.2.0] — 2026-12-09
 ### Ajouté
 - I-2 Remise à niveau PyTorch : `python/install/i2_pytorch.py` (tests d'abord), expériences, tenseurs dorés `golden/I-2/`.

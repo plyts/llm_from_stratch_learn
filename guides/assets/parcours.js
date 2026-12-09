@@ -23,8 +23,8 @@ window.PARCOURS = [
     "id": "I-3",
     "titre": "micrograd",
     "ouvert_par": "I-2",
-    "produit": false,
-    "fichier": null
+    "produit": true,
+    "fichier": "I-3.html"
    },
    {
     "id": "I-EXAM",
