@@ -113,13 +113,13 @@ def test_init_gpt2():
     torch.manual_seed(3)
     cfg = tiny(vocab_size=500, d_model=64, n_heads=4, n_layers=4, context_length=64)
     m = gpt.GPTModel(cfg)
-    assert abs(float(m.wte.weight.std()) - 0.02) < 0.002
-    assert abs(float(m.h[0].mlp.c_fc.weight.std()) - 0.02) < 0.002
+    assert abs(float(m.wte.weight.detach().std()) - 0.02) < 0.002
+    assert abs(float(m.h[0].mlp.c_fc.weight.detach().std()) - 0.02) < 0.002
     target = 0.02 / math.sqrt(2 * cfg.n_layers)  # projections qui écrivent dans le flux résiduel
     for b in m.h:
-        assert abs(float(b.attn.c_proj.weight.std()) - target) < 0.1 * target
-        assert abs(float(b.mlp.c_proj.weight.std()) - target) < 0.1 * target
-    assert float(m.h[0].attn.c_attn.bias.abs().max()) == 0.0
+        assert abs(float(b.attn.c_proj.weight.detach().std()) - target) < 0.1 * target
+        assert abs(float(b.mlp.c_proj.weight.detach().std()) - target) < 0.1 * target
+    assert float(m.h[0].attn.c_attn.bias.detach().abs().max()) == 0.0
     assert torch.equal(m.ln_f.weight.detach(), torch.ones(64))
 
 

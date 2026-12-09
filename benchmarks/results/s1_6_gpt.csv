@@ -1,0 +1,7 @@
+date,machine,mesure,B,T,ms_par_passe,tokens_par_s
+2026-12-09 12:24,"IA cloud Linux CPU 4 vCPU, Python 3.12.13",forward,1,128,159.3,804
+2026-12-09 12:24,"IA cloud Linux CPU 4 vCPU, Python 3.12.13",forward,1,256,251.3,1019
+2026-12-09 12:24,"IA cloud Linux CPU 4 vCPU, Python 3.12.13",forward,1,512,484.1,1058
+2026-12-09 12:24,"IA cloud Linux CPU 4 vCPU, Python 3.12.13",forward,1,1024,1175.1,871
+2026-12-09 12:24,"IA cloud Linux CPU 4 vCPU, Python 3.12.13",generation_apres_16,1,16,56.5,17.71
+2026-12-09 12:24,"IA cloud Linux CPU 4 vCPU, Python 3.12.13",generation_apres_1000,1,1000,1325.0,0.75

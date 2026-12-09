@@ -1,0 +1,46 @@
+$ uv run python python/s1/s1_6_experiences.py --bench
+# date 2026-12-09 12:24 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.10GHz, 4 vCPU, 15.7 Gio RAM)
+
+## 1. Inventaire de GPT-2 124M (module réel, float32)
+  wte (V x C)      38,597,376  (31.0 %)
+  wpe (ctx x C)       786,432  ( 0.6 %)
+  12 blocs         85,054,464  (68.3 %)
+  ln_f                  1,536  ( 0.0 %)
+  total           124,439,808  (formule : 124,439,808)
+  lm_head.weight is wte.weight : True
+  sans liaison : 163,037,184
+  un bloc : 7,087,872 ; V x C : 38,597,376
+  poids float32 : 474.7 Mio ; en float16 : 237.4 Mio
+  entraînement avec Adam (poids + gradients + 2 moments, float32) : 1898.8 Mio, hors activations (calculé, pas mesuré)
+  pic de mémoire du processus : 220 -> 845 Mio (mesuré, Linux)
+
+## 2. Init GPT-2 : écart-type du flux résiduel après chaque bloc (B = 2, T = 64)
+  c_proj : std 0.00408 (GPT-2) contre 0.02 (naïf)
+  après  0 bloc(s) : GPT-2 0.0283 ; naïf 0.0283
+  après  1 bloc(s) : GPT-2 0.0807 ; naïf 0.3742
+  après  3 bloc(s) : GPT-2 0.1414 ; naïf 0.7358
+  après  6 bloc(s) : GPT-2 0.2071 ; naïf 1.0679
+  après 12 bloc(s) : GPT-2 0.2941 ; naïf 1.5762
+
+## 3. Générer avec un GPT-2 non entraîné (glouton, 10 tokens)
+  prompt : 'Hello, I am' -> ids [15496, 11, 314, 716]
+  nouveaux ids : [15926, 15926, 15926, 15926, 15926, 15926, 15926, 15926, 15926, 15926]
+  texte : 'Hello, I am����������'
+  token 15926 = octets b'\xe2\x97'
+
+## 4. Perte initiale sur un vrai texte (attendu : environ ln V)
+  8 séquences x 256 tokens = 2,048 prédictions
+  perte 10.9292 ; ln V = 10.8249 ; perplexité 55,784
+  probabilité moyenne du token le plus probable : 1.84e-04 (1 / V = 1.99e-05)
+  argmax distincts sur les 2,048 positions : 719 ; le plus fréquent (13354) : 83 fois
+
+## 5. Banc d'essai : GPT-2 124M (B = 1, CPU, float32)
+  forward T =  128 :    159.3 ms ->      804 tokens/s
+  forward T =  256 :    251.3 ms ->    1,019 tokens/s
+  forward T =  512 :    484.1 ms ->    1,058 tokens/s
+  forward T = 1024 :   1175.1 ms ->      871 tokens/s
+  génération 20 tokens après 16 :     56.5 ms par token ->  17.71 tokens/s (sans cache KV)
+  génération 5 tokens après 1000 :   1325.0 ms par token ->   0.75 tokens/s (sans cache KV)
+  écrit : benchmarks/results/s1_6_gpt.csv
+
+# code de retour : 0
