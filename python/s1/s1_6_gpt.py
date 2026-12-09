@@ -4,6 +4,10 @@
 
 Les noms des sous-modules suivent GPT-2 (wte, wpe, h.<i>, ln_f, lm_head) : en S2-3, les poids
 publiés par OpenAI se chargeront nom par nom.
+
+Architecture et init réduite des couches résiduelles : papier GPT-2 (Radford et al., 2019). Lecture
+« N = 2L » de cette init, comme dans nanoGPT d'Andrej Karpathy (https://github.com/karpathy/nanoGPT,
+MIT). Code réécrit, aucun fichier copié (voir CREDITS.md).
 """
 
 from __future__ import annotations

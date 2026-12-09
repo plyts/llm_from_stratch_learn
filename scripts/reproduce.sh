@@ -17,6 +17,12 @@ echo "== 4b. Page blanche sur la référence"
 IMPL=python/portelib/solutions/i1.py uv run pytest exercises/I-1 -q
 uv run python porte.py test I-2 --fichier python/install/i2_pytorch.py
 uv run python porte.py test I-3 --fichier python/install/i3_micrograd.py
+uv run python porte.py test S1-1 --fichier python/s1/s1_1_bpe.py
+uv run python porte.py test S1-2 --fichier python/s1/s1_2_data.py
+uv run python porte.py test S1-3 --fichier python/s1/s1_3_embeddings.py
+uv run python porte.py test S1-4 --fichier python/s1/s1_4_attention.py
+uv run python porte.py test S1-5 --fichier python/s1/s1_5_block.py
+uv run python porte.py test S1-6 --fichier python/s1/s1_6_gpt.py
 uv run python scripts/build_guides_data.py --check
 echo "== 4c. Tenseurs dorés : régénération identique"
 uv run python golden/generate.py --check

@@ -1,0 +1,42 @@
+$ PORTE_MASQUER=1 uv run python scripts/demo_porte_reference.py S1-EXAM
+# date 2026-12-09 12:39 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.10GHz, 4 vCPU, 15.7 Gio RAM)
+### 1. Porte S1-EXAM fermée : élève sans réponse
+SKIP  E1 Trois fusions BPE à la main (pas de réponse ou exception)
+SKIP  E2 Dernière ligne d'une attention causale (pas de réponse ou exception)
+SKIP  E3 gpt_forward en fonctions (pas de réponse ou exception)
+SKIP  E4 fenetres (pas de réponse ou exception)
+SKIP  E5 Paramètres, poids, RTX 3050 (pas de réponse ou exception)
+SKIP  E6 La chaîne complète (pas de réponse ou exception)
+SKIP  E7 Oral de synthèse (pas de réponse ou exception)
+SKIP  E8 Cartes Anki J+7 (pas de réponse ou exception)
+
+Fragments gagnés : 0/8 (présentés dans le désordre)
+
+### 2. Porte S1-EXAM avec les solutions de référence (fragments masqués)
+PASS  E1 Trois fusions BPE à la main
+PASS  E2 Dernière ligne d'une attention causale
+PASS  E3 gpt_forward en fonctions
+PASS  E4 fenetres
+PASS  E5 Paramètres, poids, RTX 3050
+PASS  E6 La chaîne complète
+PASS  E7 Oral de synthèse
+PASS  E8 Cartes Anki J+7
+
+Fragments gagnés : 8/8 (présentés dans le désordre)
+  [Partie 1 : tokenisation] ■■■
+  [Partie 7 : oral de synthèse] ■■■
+  [Partie 6 : du texte au token suivant] ■■■
+  [Partie 3 : attention à la main] ■■■
+  [Partie 5 : compter et prévoir la mémoire] ■■■
+  [Partie 2 : données] ■■■
+  [Révision J+7] ■■■
+  [Partie 4 : GPT de bout en bout] ■■■
+
+Tous les exercices sont réussis. Remets les fragments dans l'ordre logique du module,
+joins-les par des tirets, puis : python porte.py open S2-1 <clé>
+
+### 3. Mauvaise clé pour le bloc suivant
+Le bloc S2-1 n'est pas encore scellé dans le dépôt (pas encore produit).
+Clé : INCORRECTE
+
+# code de retour : 0

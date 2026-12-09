@@ -1,0 +1,314 @@
+{
+ "format": 1,
+ "porte": "S1-EXAM",
+ "titre": "Examen S1 : du texte au token suivant, GPT-2 écrit à la main",
+ "bloc_suivant": "S2-1",
+ "genere_le": "2026-12-09",
+ "exercices": [
+  {
+   "id": "E1",
+   "type": "calcul",
+   "etape": "Partie 1 : tokenisation",
+   "titre": "Trois fusions BPE à la main",
+   "enonce": "Pars des octets UTF-8 du texte. Fais 3 tours de BPE : à chaque tour, compte les paires adjacentes, fusionne la plus fréquente (elle est unique) en un nouvel id 256, puis 257, puis 258. Donne la suite d'ids finale. `E1 = [ids…]`.",
+   "donnees": {
+    "texte": "bb   cbbbb  "
+   },
+   "indices": [
+    "« a » = 97, « b » = 98, « c » = 99, espace = 32.",
+    "Recompte les paires après chaque fusion : la suite a changé.",
+    "Une fusion remplace les occurrences de gauche à droite, sans chevauchement."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "2iIjnkcU6JQssIVM+5yEsA==",
+    "nonce": "6ZEk69To6KeUkijw",
+    "aad": "S1-EXAM/E1",
+    "ct": "6f0lmdckqIMHNSU33fE1uoNfvtx50GqJHXYqNjgF2nIbDYCvJX0xbTVEDGLT/ehYw3ZQDCptr5geZhGyjWsqeN+vmqzWPg=="
+   }
+  },
+  {
+   "id": "E2",
+   "type": "calcul",
+   "etape": "Partie 3 : attention à la main",
+   "titre": "Dernière ligne d'une attention causale",
+   "enonce": "Une tête (hd = 2) sur 3 tokens. Pour le dernier token : les 3 poids d'attention causale (softmax de q·k / sqrt(hd)), puis sa sortie (2 composantes), sous forme floor(1000·x). `E2 = [w0, w1, w2, o0, o1]`.",
+   "donnees": {
+    "q": [
+     [
+      3,
+      3
+     ],
+     [
+      1,
+      -2
+     ],
+     [
+      3,
+      -3
+     ]
+    ],
+    "k": [
+     [
+      -2,
+      1
+     ],
+     [
+      -2,
+      -2
+     ],
+     [
+      -1,
+      1
+     ]
+    ],
+    "v": [
+     [
+      -2,
+      2
+     ],
+     [
+      1,
+      -2
+     ],
+     [
+      -2,
+      0
+     ]
+    ]
+   },
+   "indices": [
+    "Le dernier token voit les 3 tokens : pas de case masquée sur sa ligne.",
+    "Retire le max des scores avant l'exponentielle.",
+    "Sortie = somme des w_j × v_j."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "SnkGO+cFGtoE4BbhaWcQKA==",
+    "nonce": "J3ViIhpiGhrKrvQg",
+    "aad": "S1-EXAM/E2",
+    "ct": "f/8U6dQfvcowVZY/5wWqswCebtRryQgmGRix7k/xtHsCXz3UvNwBCuPwo4/EDF0Sl4TpoBfFDNxzoa+jW/yHXOP2R2tSnRNKywbftrlUOfJCBfA="
+   }
+  },
+  {
+   "id": "E3",
+   "type": "code",
+   "etape": "Partie 4 : GPT de bout en bout",
+   "titre": "gpt_forward en fonctions",
+   "enonce": "Dans `exercises/S1-EXAM/porte_s1exam.py`, écris `gpt_forward(params, idx, n_heads)` : params est un dict de tenseurs float64 aux noms de GPT-2 (`wte.weight`, `wpe.weight`, `h.<i>.ln_1.weight`, …, `ln_f.bias`), idx (B, T). Renvoie les logits (B, T, V), tête liée à wte, LayerNorm eps = 1e-5, GELU tanh. Sans `torch.nn` : des opérations sur tenseurs seulement. La porte compare floor(1000·x) sur un petit GPT caché.",
+   "donnees": {
+    "seed": 414747,
+    "V": 9,
+    "ctx": 10,
+    "C": 6,
+    "h": 2,
+    "L": 2,
+    "T": 5
+   },
+   "indices": [
+    "Le nombre de blocs se lit dans les clés : h.0, h.1…",
+    "Linear : x @ W.T + b ; c_attn sort 3C colonnes : q, k, v.",
+    "Masque causal avec -inf, softmax sur la dernière dimension, puis concaténation des têtes."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "WcUTp557kKAoiCjrgvECEg==",
+    "nonce": "fx3ajLJUKFKMzOgD",
+    "aad": "S1-EXAM/E3",
+    "ct": "V6RKietLRwztZ7mG6LsqGTkKvj1/ONoG00L+HEDGV5qlIVtgiAg71geMMAUR5Ekx2Zp3odfh0RD/S7JyDc2G3mx9lZDH4Z7gkDitI0X9"
+   }
+  },
+  {
+   "id": "E4",
+   "type": "bug",
+   "etape": "Partie 2 : données",
+   "titre": "fenetres",
+   "enonce": "Cette fonction de fenêtres glissantes contient exactement un bug. Copie-la dans `exercises/S1-EXAM/porte_s1exam.py` (même nom) et corrige-la. La porte compare (X, Y) sur des cas cachés.\n\n```python\ndef fenetres(ids, L, stride):\n    xs, ys = [], []\n    start = 0\n    while start + L < len(ids):\n        xs.append(ids[start : start + L])\n        ys.append(ids[start : start + L])\n        start += stride\n    return xs, ys\n```",
+   "donnees": {
+    "code_bogue": "def fenetres(ids, L, stride):\n    xs, ys = [], []\n    start = 0\n    while start + L < len(ids):\n        xs.append(ids[start : start + L])\n        ys.append(ids[start : start + L])\n        start += stride\n    return xs, ys\n",
+    "cas": [
+     {
+      "ids": [
+       21,
+       37,
+       4,
+       20,
+       2,
+       26,
+       41
+      ],
+      "L": 3,
+      "stride": 3
+     },
+     {
+      "ids": [
+       20,
+       28,
+       3,
+       13,
+       11,
+       40,
+       31,
+       9,
+       21,
+       23,
+       19
+      ],
+      "L": 4,
+      "stride": 3
+     }
+    ]
+   },
+   "indices": [
+    "y est x décalé d'un token vers la droite.",
+    "Une fenêtre a besoin de L + 1 tokens.",
+    "La première fenêtre commence au token 0 et les suivantes avancent du stride."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "W82UYxBKcZmnRnooc90tDA==",
+    "nonce": "daisCF0/lxHq/ks9",
+    "aad": "S1-EXAM/E4",
+    "ct": "RGpCZ0UAAG8FyV+rmg2A2VJgX/LlTDvGbLmfmAqDCwWd8mTtAf3tpWl69pUqICkp8hUFMQP6RYw8IBEralUgVzLyDiOeU/4="
+   }
+  },
+  {
+   "id": "E5",
+   "type": "calcul",
+   "etape": "Partie 5 : compter et prévoir la mémoire",
+   "titre": "Paramètres, poids, RTX 3050",
+   "enonce": "Pour chaque configuration : nombre de paramètres (biais et ln_f compris, lm_head sans biais, lié ou non selon « lie ») ; mémoire des poids float32 en Mio, floor(1000·x) ; l'entraînement avec Adam en float32 (16 octets par paramètre, hors activations) tient-il dans 6 Gio (6 × 2^30 octets) ? `E5 = [[n, m, true|false], [n, m, true|false]]`.",
+   "donnees": {
+    "configs": [
+     {
+      "V": 50257,
+      "ctx": 1024,
+      "C": 1280,
+      "L": 36,
+      "lie": true
+     },
+     {
+      "V": 50257,
+      "ctx": 1024,
+      "C": 1024,
+      "L": 24,
+      "lie": true
+     }
+    ]
+   },
+   "indices": [
+    "V·C + ctx·C + L(12C² + 13C) + 2C, plus V·C si non lié.",
+    "Mio = octets / 1 048 576.",
+    "Compare 16 n à 6 442 450 944."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "iEk4DuSgR8kEACT7/ExKsA==",
+    "nonce": "YHRyEvoXbx3Gjfem",
+    "aad": "S1-EXAM/E5",
+    "ct": "PCKa6Lh+tYNB1Q7LwKyxVWuzF2zFUmcRVlXmjyDJjpqhciSctd7UD0WN6FKt3x2lBOWCJzzMS9gn9IoHnKoSwrog8WVUW7jQQocAM+b4gSAefUhDRdyuTcIbABOWvN2AP5Q="
+   }
+  },
+  {
+   "id": "E6",
+   "type": "ordre",
+   "etape": "Partie 6 : du texte au token suivant",
+   "titre": "La chaîne complète",
+   "enonce": "Remets dans l'ordre les étapes qui mènent d'un texte au token suivant. `E6 = \"<lettres>\"`.",
+   "donnees": {
+    "etapes": {
+     "A": "Découper le texte avec le motif regex de GPT-2",
+     "B": "Traverser les blocs : x + attn(ln_1(x)), puis x + mlp(ln_2(x))",
+     "C": "Normaliser avec ln_f",
+     "D": "Projeter avec lm_head (poids de wte) sur les V tokens",
+     "E": "Garder les context_length derniers ids",
+     "F": "Additionner wte(ids) et wpe(positions)",
+     "G": "Encoder chaque morceau en octets UTF-8, puis appliquer les fusions BPE par rang croissant",
+     "H": "Prendre l'argmax de la dernière position et décoder l'id"
+    }
+   },
+   "indices": [
+    "D'abord le tokenizer (S1-1), à la fin le décodage.",
+    "Le recadrage se fait sur les ids, avant les embeddings.",
+    "La LayerNorm finale précède la projection sur le vocabulaire."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "uyXo9ugeSddh1aOGb/JElA==",
+    "nonce": "P2bHmEAzAIipLB9S",
+    "aad": "S1-EXAM/E6",
+    "ct": "wx3bxUMxIkL5NGSn0UNky9OoniEzCoANpsKHgPZB3uL8Dx8GGPstYcOATeHIXc2nZ9clHPmM9H/bh3PL6UkUGUOgLKyox8Pl5ajvi8UPYKcWbec="
+   }
+  },
+  {
+   "id": "E7",
+   "type": "expliquer",
+   "etape": "Partie 7 : oral de synthèse",
+   "titre": "Oral de synthèse",
+   "enonce": "Explique au tuteur (15 à 25 lignes), sans notes, le trajet de « Hello, I am » jusqu'au token suivant dans GPT-2 124M : tokenisation, shapes à chaque étape, rôle de l'attention, du MLP, des résidus et des LayerNorm, les 124 439 808 paramètres, et ce qu'un modèle non entraîné produit. Grille /20 : exactitude 8, liens entre modules 6, limites 4, clarté 2. Note ≥ 16 -> jeton `E7 = \"...\"`.",
+   "donnees": {
+    "sel_tuteur": "ebbc1f5a43b124e0",
+    "note_min": 16
+   },
+   "indices": [
+    "Suis une seule phrase de bout en bout, avec la shape de chaque tenseur.",
+    "Relie chaque étape au module qui l'a construite (S1-1 à S1-6).",
+    "Limites mesurées : perte initiale 10,93 pour ln V = 10,82 ; texte non entraîné sans sens."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "SNtk+lfO9GCd3LGZZ/+eAQ==",
+    "nonce": "jSXPEvKmK9cqFJFp",
+    "aad": "S1-EXAM/E7",
+    "ct": "6PtReEBD2zhfol05oZCeFQjTh/iCw00aFgA9T4nwhwX0yHEsduyCPXJ/PZns85WSe/jJhJXtmYL6nezzTGdWmMHB7a6YOvPuQNyfzPM0nQA="
+   }
+  },
+  {
+   "id": "E8",
+   "type": "anki",
+   "etape": "Révision J+7",
+   "titre": "Cartes Anki J+7",
+   "enonce": "Au moins 7 jours après le début de S1-1, sans notes : `E8 = [r1, r2, r3, r4]`.",
+   "donnees": {
+    "cartes": [
+     "Combien de tokens faut-il pour former une paire (x, y) avec L = 4 ?",
+     "Taille du vocabulaire de GPT-2 ?",
+     "Nombre de lignes de la table wte de GPT-2 124M ?",
+     "Perte initiale attendue d'un GPT-2 non entraîné, arrondie à l'entier ?"
+    ],
+    "idx": [
+     8,
+     42,
+     16,
+     45
+    ]
+   },
+   "indices": [
+    "Révise les paquets companions/anki/S1-1.csv à S1-6.csv.",
+    "La réponse attendue est le début du dos de la carte, avant le tiret long.",
+    "Les nombres sans guillemets ni espaces, les mots entre guillemets."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "Je1cPS4YongdGw65C2OlkQ==",
+    "nonce": "JBd+EtnwPpyyYiJz",
+    "aad": "S1-EXAM/E8",
+    "ct": "I5JXfTJckGtdXeqbxj2dO/uIIVZ3oTl04PeLFw4Q43GnIzixp8HAgllC3mpUYtqF7HAvX/NymBnRbXFd5zNF4FU="
+   }
+  }
+ ],
+ "cle": {
+  "kdf": "pbkdf2-sha256",
+  "iter": 200000,
+  "salt": "vIP+8y34Vo2wtlcX1Mg2KQ==",
+  "hash": "EwncPdTOC6QuDHF4+AiAoOVnb+2KdbELl2IlbGgnGdw="
+ }
+}

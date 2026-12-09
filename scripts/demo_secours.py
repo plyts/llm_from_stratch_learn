@@ -25,7 +25,8 @@ PHRASE = "phrase factice de démonstration"
 
 
 def main() -> int:
-    key = core.reference_key("I-EXAM")
+    scenario = sys.argv[1] if len(sys.argv) > 1 else "install"
+    key = core.reference_key(porte.EXAMENS[scenario])
     with tempfile.TemporaryDirectory() as tmp:
         porte.ROOT, porte.SECOURS = Path(tmp), Path(tmp) / "secours"
         (Path(tmp) / "progress").mkdir()
@@ -33,12 +34,12 @@ def main() -> int:
         def ecrire(cle, p1, p2):
             entree = io.StringIO(f"{cle}\n{p1}\n{p2}\n")
             return porte.cmd_secours_ecrire(
-                SimpleNamespace(scenario="install", cle_stdin=entree, remplacer=False)
+                SimpleNamespace(scenario=scenario, cle_stdin=entree, remplacer=False)
             )
 
         def lire(p):
             return porte.cmd_secours_lire(
-                SimpleNamespace(scenario="install", cle_stdin=io.StringIO(p + "\n"))
+                SimpleNamespace(scenario=scenario, cle_stdin=io.StringIO(p + "\n"))
             )
 
         print("### 1. Mauvaise clé : refusée")
@@ -47,7 +48,7 @@ def main() -> int:
         print("code", ecrire(key, PHRASE, PHRASE + "!"))
         print("### 3. Clé de référence + phrase factice : copie écrite")
         print("code", ecrire(key, PHRASE, PHRASE))
-        contenu = (Path(tmp) / "secours" / "install.enc.json").read_text(encoding="utf-8")
+        contenu = (Path(tmp) / "secours" / f"{scenario}.enc.json").read_text(encoding="utf-8")
         print("clé absente du fichier chiffré :", key not in contenu)
         print("### 4. Lecture avec une mauvaise phrase, puis la bonne")
         print("code", lire("mauvaise phrase"))
