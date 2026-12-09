@@ -1,0 +1,51 @@
+$ uv run python python/s1/s1_5_experiences.py --bench
+# date 2026-12-09 12:10 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.10GHz, 4 vCPU, 15.7 Gio RAM)
+
+## 1. LayerNorm sur une ligne
+  x           = [2.0, 4.0, 4.0, 4.0, 5.0, 5.0, 7.0, 9.0]
+  moyenne 5.000, écart-type biaisé 2.000
+  LayerNorm(x) = [-1.5, -0.5, -0.5, -0.5, 0.0, 0.0, 1.0, 2.0]
+  après : moyenne -3.0e-08, variance biaisée 1.00000
+  écart max avec nn.LayerNorm sur (64, 256, 8) : 9.537e-07
+
+## 2. GELU (approximation tanh de GPT-2), GELU exacte et ReLU
+  x =  -3.0 : gelu_tanh -0.00364 ; gelu exacte -0.00405 ; relu  0.00
+  x =  -1.0 : gelu_tanh -0.15881 ; gelu exacte -0.15866 ; relu  0.00
+  x =  -0.5 : gelu_tanh -0.15429 ; gelu exacte -0.15427 ; relu  0.00
+  x =   0.0 : gelu_tanh  0.00000 ; gelu exacte  0.00000 ; relu  0.00
+  x =   0.5 : gelu_tanh  0.34571 ; gelu exacte  0.34573 ; relu  0.50
+  x =   1.0 : gelu_tanh  0.84119 ; gelu exacte  0.84134 ; relu  1.00
+  x =   3.0 : gelu_tanh  2.99636 ; gelu exacte  2.99595 ; relu  3.00
+  écart max tanh contre exacte sur [-8, 8] : 4.737e-04
+
+## 3. Paramètres d'un bloc de GPT-2 124M (C = 768)
+  attention 2,362,368 ; MLP 4,722,432 ; 2 LayerNorm 3,072 ; total 7,087,872
+  compté sur le module réel : 7,087,872
+  part du MLP : 66.6% ; 12 blocs : 85,054,464 ; en float32 : 324.5 Mio
+
+## 4. Empiler des blocs (C = 64, h = 4, T = 32, init GPT-2) : perte = moyenne de out x R, R fixe
+  profondeur  1
+    pre-norm + résidus (GPT-2): std sortie 0.995, |grad x| 1.11e-02
+    sans résidus: std sortie 0.022, |grad x| 2.72e-04
+    post-norm + résidus: std sortie 1.000, |grad x| 1.12e-02
+  profondeur  4
+    pre-norm + résidus (GPT-2): std sortie 0.997, |grad x| 1.11e-02
+    sans résidus: std sortie 0.026, |grad x| 3.07e-04
+    post-norm + résidus: std sortie 1.000, |grad x| 1.12e-02
+  profondeur 12
+    pre-norm + résidus (GPT-2): std sortie 0.999, |grad x| 1.11e-02
+    sans résidus: std sortie 0.026, |grad x| 2.89e-04
+    post-norm + résidus: std sortie 1.000, |grad x| 1.12e-02
+  profondeur 48
+    pre-norm + résidus (GPT-2): std sortie 1.011, |grad x| 1.13e-02
+    sans résidus: std sortie 0.023, |grad x| 6.55e-04
+    post-norm + résidus: std sortie 1.000, |grad x| 1.13e-02
+
+## 5. Banc d'essai : un bloc GPT-2 (C = 768, h = 12, B = 1, CPU, float32, forward)
+  T =  128 :    10.60 ms par passe ->    12,072 tokens/s
+  T =  256 :    19.86 ms par passe ->    12,889 tokens/s
+  T =  512 :    36.70 ms par passe ->    13,951 tokens/s
+  T = 1024 :   119.99 ms par passe ->     8,534 tokens/s
+  écrit : benchmarks/results/s1_5_block.csv
+
+# code de retour : 0
