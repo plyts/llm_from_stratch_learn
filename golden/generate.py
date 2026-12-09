@@ -56,7 +56,31 @@ def gen_i2() -> dict[str, bytes]:
     return out
 
 
-GENERATORS = {"I-2": gen_i2}
+TEXTE_S1_1 = (
+    "Un modèle de langage ne lit pas des lettres : il lit des tokens.\n"
+    "A language model does not read letters; it reads tokens.\n"
+    "Nombres : 3.14159 et 50257. Code : def f(x): return x ** 2\n"
+    "Accents, emoji 👋 et espaces   multiples.<|endoftext|>Fin.\n"
+)
+
+
+def gen_s1_1() -> dict[str, bytes]:
+    """Identifiants calculés par tiktoken (référence OpenAI GPT-2), pas par le code du dépôt."""
+    import tiktoken
+
+    enc = tiktoken.get_encoding("gpt2")
+    ids = enc.encode(TEXTE_S1_1, allowed_special="all")
+    return {
+        "S1-1/gpt2_ids.safetensors": save(
+            {
+                "texte_utf8": torch.tensor(list(TEXTE_S1_1.encode("utf-8")), dtype=torch.uint8),
+                "ids": torch.tensor(ids, dtype=torch.int64),
+            }
+        )
+    }
+
+
+GENERATORS = {"I-2": gen_i2, "S1-1": gen_s1_1}
 
 
 def build() -> dict[str, bytes]:
@@ -68,7 +92,7 @@ def build() -> dict[str, bytes]:
 
 # Entrées tirées d'un générateur à graine : identiques bit à bit partout.
 # Sorties calculées (matmul, exp…) : le dernier bit peut dépendre du CPU (chemins SIMD) -> tolérance.
-INPUT_KEYS = {"x", "W", "b", "dy", "logits", "targets"}
+INPUT_KEYS = {"x", "W", "b", "dy", "logits", "targets", "texte_utf8", "ids"}
 REGEN_TOL = 1e-6
 
 

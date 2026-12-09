@@ -1,0 +1,8 @@
+$ uv run pytest tests/test_s1_1_bpe.py -q 2>&1 | tail -4
+# date 2026-12-09 05:48 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+=========================== short test summary info ============================
+ERROR tests/test_s1_1_bpe.py
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+1 error in 1.08s
+
+# code de retour : 0
