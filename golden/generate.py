@@ -336,7 +336,44 @@ def gen_s2_1() -> dict[str, bytes]:
     return {"S2-1/ce.safetensors": save(tensors)}
 
 
+def gen_s2_2() -> dict[str, bytes]:
+    """Température, puis top-k, puis top-p, calculés en float64 avec sorted() et math (pas de torch)."""
+    import math
+
+    g = torch.Generator().manual_seed(2202)
+    T, k, p = 0.8, 5, 0.85
+    logits = torch.randn(2, 8, generator=g) * 2
+    probs = torch.zeros(2, 8, dtype=torch.float64)
+    for r in range(2):
+        z = [float(v) / T for v in logits[r]]
+        seuil = sorted(z, reverse=True)[k - 1]
+        kept = [i for i in range(8) if z[i] >= seuil]  # égalités au seuil gardées
+        m = max(z[i] for i in kept)
+        e = {i: math.exp(z[i] - m) for i in kept}
+        s = sum(e.values())
+        order = sorted(kept, key=lambda i: -e[i])
+        cum, nucleus = 0.0, []
+        for i in order:
+            if cum >= p:
+                break
+            assert abs(cum - p) > 1e-3  # pas de cas limite fragile en float32
+            nucleus.append(i)
+            cum += e[i] / s
+        s2 = sum(e[i] for i in nucleus)
+        for i in nucleus:
+            probs[r, i] = e[i] / s2
+    tensors = {
+        "logits": logits,
+        "temperature": torch.tensor(T),
+        "top_k": torch.tensor(k),
+        "top_p": torch.tensor(p),
+        "probs": probs.float(),
+    }
+    return {"S2-2/decode.safetensors": save(tensors)}
+
+
 GENERATORS = {
+    "S2-2": gen_s2_2,
     "S2-1": gen_s2_1,
     "S1-6": gen_s1_6,
     "S1-5": gen_s1_5,
@@ -358,6 +395,9 @@ def build() -> dict[str, bytes]:
 # Entrées tirées d'un générateur à graine : identiques bit à bit partout.
 # Sorties calculées (matmul, exp…) : le dernier bit peut dépendre du CPU (chemins SIMD) -> tolérance.
 INPUT_KEYS = {
+    "temperature",
+    "top_k",
+    "top_p",
     "x",
     "W",
     "b",
