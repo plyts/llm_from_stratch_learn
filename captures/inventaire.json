@@ -852,6 +852,18 @@
   "origine": "IA"
  },
  {
+  "id": "CAP-S2-030",
+  "fichiers": [
+   "raw/CAP-S2-030.txt",
+   "CAP-S2-030.png"
+  ],
+  "date": "2026-12-09 22:23",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "uv run pytest tests/test_s2_6_reproduction.py -q 2>&1 | tail -18",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
   "id": "CAP-SECOURS-I",
   "fichiers": [
    "raw/CAP-SECOURS-I.txt",
