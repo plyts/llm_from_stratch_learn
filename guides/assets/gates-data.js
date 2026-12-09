@@ -107,5 +107,14 @@ window.GATES = {
    "salt": "u0FOKNUFcvFhDkK49emZzg==",
    "hash": "ylk+bXPBBY1+/D4EkvMDxH1TZYoUQtFJ6zkFiSSrPC0="
   }
+ },
+ "S2-2": {
+  "bloc_suivant": "S2-3",
+  "cle": {
+   "kdf": "pbkdf2-sha256",
+   "iter": 200000,
+   "salt": "UUda3bNRJQC/UDs6/ZMdtw==",
+   "hash": "udQvKmwaozwphGndGOAcUOabsJxIO5swj4lZ1+4cTNk="
+  }
  }
 };

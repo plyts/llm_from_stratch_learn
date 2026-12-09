@@ -287,3 +287,29 @@ guide décrit un écart qui se creuse, sans inventer de minimum. (3) Pistes pour
 de données, modèle plus petit, dropout, arrêt précoce) dites non testées. (4) Rôle de l'échauffement :
 présenté comme la raison usuelle, aucun planning comparé. (5) Débit de 1 309 tokens/s : évaluations
 comprises, commandes légères en parallèle, mentionné.
+
+## Livraison 12 — S2-2 Décodage (2026-12-09)
+
+| Exigence | Statut de preuve | Preuve / écart |
+|---|---|---|
+| Tests d'abord, état rouge capturé | EXÉCUTÉ ET VÉRIFIÉ | commit 54b0f47 ; CAP-S2-005 |
+| Température, top-k, top-p, tirage, génération | EXÉCUTÉ ET VÉRIFIÉ | 21 tests (CAP-S2-007, refaite après ERR-0016) : égalités au seuil du top-k, noyau minimal, tenseur doré (1e-5), fréquences = softmax(z / T) à 0,01 sur 40 000 tirages, glouton = S1-6, eos par ligne ; tests de mutation : arrêt au 1er eos du batch, absence de remplissage et absence d'arrêt quand tout est fini sont tous trois rouges |
+| Expériences sur le modèle de S2-1 | EXÉCUTÉ ET VÉRIFIÉ | CAP-S2-006 : entropie 0,012 / 0,417 / 3,001 / 7,198 nats à T = 0,5 / 1 / 1,5 / 2 ; noyau p = 0,9 de 1 à 31 800 tokens (médiane 227) ; répétition des 4-grammes 0,464 en glouton (1 suite pour 5 graines) contre 0,082 / 0,037 / 0,000 ; graine 42 reproductible |
+| Vocabulaire du corpus | EXÉCUTÉ ET VÉRIFIÉ | CAP-S2-008 : 3 409 tokens distincts sur 50 257 ; « bipartisan » et « Sanskrit » absents, « derivative » présent |
+| Banc d'essai en CSV | EXÉCUTÉ ET VÉRIFIÉ | B = 1 : glouton 0,074 ms, top-k 1,643 ms, top-p 5,331 ms, forward 20,682 ms ; B = 8 : 0,251 / 12,249 / 19,318 / 112,425 ms (CPU de l'IA) |
+| Décodage sur GPU | NON TESTÉ | pas de GPU chez l'IA ; le code suit le device du modèle ; aucun chiffre GPU donné |
+| Porte S2-2, bloc scellé par la clé S2-1 | EXÉCUTÉ ET VÉRIFIÉ | ci-verify : S2-1 bloc_suivant=OK, S2-2 fragments=OK ; CAP-LOCK-S2-2 ; 30 tirages : références déterministes, 2 faux top-p, les 5 bugs de `sample_next` et un `generate` qui ignore eos détectés ; variantes correctes en boucles Python acceptées ; pire génération 0,57 s |
+| Guide HTML | EXÉCUTÉ ET VÉRIFIÉ | 12 tests UI PASS (14 pages) ; contraste min 4,86:1 (clair) et 6,41:1 (sombre) sur S2-2 ; CAP-UI-S2-2-* dans le bloc |
+| Page blanche, explication, Anki, récitation | PROPOSÉ | à réaliser par l'élève (Phase B) ; squelette : 21 tests rouges sans erreur de collection ; copie de la référence via IMPL : 21 PASS |
+
+Compte rendu QA : 275 tests pytest PASS (2 tests GPU désélectionnés), 12 tests UI PASS, ruff propre,
+ci-verify OK, tenseurs dorés vérifiés. Défauts trouvés avant publication : ERR-0016 (test eos par
+ligne trop faible, trouvé par mutation) et ERR-0017 (capture refaite non recopiée dans le bloc scellé).
+
+Compte rendu de l'auditeur : (1) les extraits de texte du guide (4.7) ont été comparés caractère par
+caractère à CAP-S2-006 (59 espaces comptés après `def forward(self, x):\n`). (2) « Tokens étrangers au
+corpus » : affirmation d'abord non mesurée, remplacée par une mesure (CAP-S2-008) avant publication.
+(3) Les fragments communs aux deux débuts à T = 1,5 sont présentés comme une lecture, pas une mesure.
+(4) Coût de top-p : « environ le quart d'un forward » ne valait qu'à B = 1 ; le guide donne les deux
+rapports (B = 1 et B = 8). (5) Piège du top-k : formulation corrigée (« au plus k − 1 tokens »). (6) Aucun
+réglage n'est présenté comme donnant un bon texte : le modèle de S2-1 a vu 72 096 tokens.

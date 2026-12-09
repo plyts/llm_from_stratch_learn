@@ -42,10 +42,13 @@ def main() -> int:
     page = inline_assets(EMBED_RE.sub(embed, text), ROOT / "guides" / "assets")
     guide.write_text(page, encoding="utf-8")
     # Captures publiques citées par le guide : jointes au bloc pour que l'aperçu soit complet.
+    # Recopiées si elles ont changé depuis le dernier scellement (capture refaite).
     for rel in sorted(set(re.findall(r'(?:src|href)="\.\./(captures/[^"]+)"', page))):
-        if (ROOT / rel).exists() and not (src / rel).exists():
-            (src / rel).parent.mkdir(parents=True, exist_ok=True)
-            (src / rel).write_bytes((ROOT / rel).read_bytes())
+        if (ROOT / rel).exists():
+            data = (ROOT / rel).read_bytes()
+            if not (src / rel).exists() or (src / rel).read_bytes() != data:
+                (src / rel).parent.mkdir(parents=True, exist_ok=True)
+                (src / rel).write_bytes(data)
     for sk in (src / "exercises" / bloc).glob("*.py"):
         core.load_student_module(sk, "squelette_" + sk.stem)  # doit s'importer (ERR-0013)
     prev = [g for g, n in core.NEXT_BLOCK.items() if n == bloc][0]

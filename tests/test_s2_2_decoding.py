@@ -193,10 +193,18 @@ def test_generate_s_arrete_sur_fin_de_texte():
 
 
 def test_generate_eos_par_ligne():
-    m = tiny_model()
-    idx = torch.tensor([[1, 2, 3], [7, 8, 9]])
+    m = tiny_model(seed=4)
+    idx = torch.tensor([[0, 1, 2], [7, 8, 9]])
     full = dec.generate(m, idx, 6, 6, temperature=0.0)
     eos = int(full[0, 3])  # la ligne 0 finit dès le premier pas
+    # Préconditions : le cas doit séparer « eos par ligne » des erreurs courantes.
+    assert (
+        int(full[1, 3]) != eos
+    )  # la ligne 1 ne finit pas au premier pas (arrêt au 1er eos du batch)
+    assert not (full[0, 4:] == eos).all()  # sans remplissage, la ligne 0 écrirait autre chose
+    assert (
+        full[1, 3:-1] == eos
+    ).any()  # la ligne 1 finit avant max_new_tokens (arrêt quand tout est fini)
     out = dec.generate(m, idx, 6, 6, temperature=0.0, eos_id=eos)
     assert (out[0, 3:] == eos).all()  # une ligne finie ne produit plus que eos
     hits = (full[1, 3:] == eos).nonzero()

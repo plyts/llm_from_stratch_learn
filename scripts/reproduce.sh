@@ -24,6 +24,8 @@ uv run python porte.py test S1-4 --fichier python/s1/s1_4_attention.py
 uv run python porte.py test S1-5 --fichier python/s1/s1_5_block.py
 uv run python porte.py test S1-6 --fichier python/s1/s1_6_gpt.py
 uv run python porte.py test S2-1 --fichier python/s2/s2_1_pretrain.py
+uv run python porte.py test S2-2 --fichier python/s2/s2_2_decoding.py
+uv run python python/s2/s2_2_vocab_corpus.py
 uv run python scripts/build_guides_data.py --check
 echo "== 4c. Tenseurs dorés : régénération identique"
 uv run python golden/generate.py --check

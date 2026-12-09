@@ -240,6 +240,18 @@
   "origine": "IA"
  },
  {
+  "id": "CAP-LOCK-S2-2",
+  "fichiers": [
+   "raw/CAP-LOCK-S2-2.txt",
+   "CAP-LOCK-S2-2.png"
+  ],
+  "date": "2026-12-09 13:25",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.10GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "PORTE_MASQUER=1 uv run python scripts/demo_porte_reference.py S2-2",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
   "id": "CAP-S1-001",
   "fichiers": [
    "raw/CAP-S1-001.txt",
@@ -533,9 +545,21 @@
    "raw/CAP-S2-007.txt",
    "CAP-S2-007.png"
   ],
-  "date": "2026-12-09 13:21",
+  "date": "2026-12-09 13:34",
   "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.10GHz, 4 vCPU, 15.7 Gio RAM)",
   "commande": "uv run pytest tests/test_s2_2_decoding.py -q 2>&1 | tail -3",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
+  "id": "CAP-S2-008",
+  "fichiers": [
+   "raw/CAP-S2-008.txt",
+   "CAP-S2-008.png"
+  ],
+  "date": "2026-12-09 13:29",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.10GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "uv run python python/s2/s2_2_vocab_corpus.py",
   "statut": "EXÉCUTÉ ET VÉRIFIÉ",
   "origine": "IA"
  },

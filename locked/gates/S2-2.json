@@ -1,0 +1,299 @@
+{
+ "format": 1,
+ "porte": "S2-2",
+ "titre": "S2-2 Décodage : température, top-k, top-p",
+ "bloc_suivant": "S2-3",
+ "genere_le": "2026-12-09",
+ "exercices": [
+  {
+   "id": "E1",
+   "type": "calcul",
+   "etape": "La température",
+   "titre": "Softmax à la température T",
+   "enonce": "Quatre logits et une température T. Donne les quatre probabilités softmax(logits / T), sous forme floor(1000·x). `E1 = [p0, p1, p2, p3]`.",
+   "donnees": {
+    "logits": [
+     0,
+     -3,
+     -1,
+     -2
+    ],
+    "T": 0.7
+   },
+   "indices": [
+    "Divise d'abord chaque logit par T.",
+    "Soustrais le max avant exp, puis divise par la somme.",
+    "T < 1 creuse les écarts ; T > 1 les aplatit."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "rB5ju/mw2yFWCr23cS3YOw==",
+    "nonce": "rKs/nFyiE9L20u+B",
+    "aad": "S2-2/E1",
+    "ct": "ti9csS3+qV1RYIiNso2t4Jsp1PqFz8F0TZZrlm7+p+MNKkLBHatOKk4oCAjm1yMUS6Nz7lJDuYPEq7gZaiZOmlta"
+   }
+  },
+  {
+   "id": "E2",
+   "type": "calcul",
+   "etape": "Top-k",
+   "titre": "Filtrer les k meilleurs, à la main",
+   "enonce": "Six logits (T = 1). Applique top-k : garde les logits ≥ au k-ième plus grand (égalités au seuil comprises), mets les autres à −∞, puis softmax. Donne les six probabilités sous forme floor(1000·x) (0 pour un token filtré). `E2 = [p0, …, p5]`.",
+   "donnees": {
+    "logits": [
+     -1,
+     2,
+     2,
+     2,
+     -1,
+     0
+    ],
+    "k": 3
+   },
+   "indices": [
+    "Trie les logits par ordre décroissant : le seuil est le k-ième.",
+    "Deux logits égaux au seuil sont gardés tous les deux.",
+    "Softmax sur les seuls logits gardés."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "sirDTcF+AgmfKPdwoczTCw==",
+    "nonce": "dA12e4OEbaqugk5R",
+    "aad": "S2-2/E2",
+    "ct": "pcvJP5eR04EqYacxSx8zx/G+DtILv1XTS85+sjlBN6MpIs6yOeLYKN++DgIWKExKA1h2uA=="
+   }
+  },
+  {
+   "id": "E3",
+   "type": "code",
+   "etape": "Top-p (le noyau)",
+   "titre": "top_p_filter",
+   "enonce": "Dans `exercises/S2-2/porte_s2_2.py`, écris `top_p_filter(logits, p)` : logits (B, V) -> même shape, −∞ hors du noyau. Le noyau garde, du plus probable au moins probable, chaque token tant que la probabilité cumulée AVANT lui est < p. La porte l'appelle sur 3 lignes de 6 logits en float64, pour deux valeurs de p, et compare les tokens gardés.",
+   "donnees": {
+    "seed": 262268,
+    "p": [
+     0.95,
+     0.9
+    ],
+    "logits": [
+     [
+      -0.6295,
+      1.4699,
+      -1.2376,
+      -4.8498,
+      -1.7308,
+      0.6173
+     ],
+     [
+      -2.5798,
+      0.7537,
+      -0.9341,
+      2.729,
+      0.0761,
+      0.167
+     ],
+     [
+      -2.2794,
+      -2.8026,
+      2.3117,
+      -2.2853,
+      -0.7094,
+      1.3628
+     ]
+    ]
+   },
+   "indices": [
+    "torch.sort(..., descending=True) rend les valeurs triées et leur ordre d'origine.",
+    "cumul avant = cumsum(probs) − probs : le premier vaut 0, il est toujours gardé.",
+    "scatter remet le masque dans l'ordre d'origine avant masked_fill."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "K4jJU+NEEHosGF/plyUbNQ==",
+    "nonce": "H9gyucXmcZSPrU+9",
+    "aad": "S2-2/E3",
+    "ct": "xCZq11P/BYW24dLVOw50Xa0RRXkfb2kVGf+5d3MQhAG+MsrD55fpgwMzwZKHuUZHZoPCbyQ75+k/SVB0Pd0SsA=="
+   }
+  },
+  {
+   "id": "E4",
+   "type": "bug",
+   "etape": "Tirer au sort, de façon reproductible",
+   "titre": "sample_next bogue",
+   "enonce": "Cette fonction contient exactement un bug. Copie-la dans `exercises/S2-2/porte_s2_2.py` (même nom ; `import torch`) et corrige-la. La porte tire 3000 tokens avec un générateur à graine et compare le nombre de tirages de chaque token.\n\n```python\ndef sample_next(logits, temperature=1.0, top_k=None, top_p=None, generator=None):\n    if temperature == 0:\n        return logits.argmax(dim=-1)\n    z = logits / temperature\n    if top_k is not None:\n        seuil = torch.topk(z, top_k, dim=-1).values[..., -1:]\n        z = z.masked_fill(z < seuil, float(\"-inf\"))\n    if top_p is not None:\n        sz, order = torch.sort(z, dim=-1, descending=True)\n        pr = torch.softmax(sz, dim=-1)\n        remove = (torch.cumsum(pr, dim=-1) - pr) >= top_p\n        z = z.masked_fill(torch.zeros_like(remove).scatter(-1, order, remove), float(\"-inf\"))\n    probs = torch.softmax(z, dim=-1)\n    return torch.multinomial(probs, num_samples=1).squeeze(-1)\n```",
+   "donnees": {
+    "code_bogue": "def sample_next(logits, temperature=1.0, top_k=None, top_p=None, generator=None):\n    if temperature == 0:\n        return logits.argmax(dim=-1)\n    z = logits / temperature\n    if top_k is not None:\n        seuil = torch.topk(z, top_k, dim=-1).values[..., -1:]\n        z = z.masked_fill(z < seuil, float(\"-inf\"))\n    if top_p is not None:\n        sz, order = torch.sort(z, dim=-1, descending=True)\n        pr = torch.softmax(sz, dim=-1)\n        remove = (torch.cumsum(pr, dim=-1) - pr) >= top_p\n        z = z.masked_fill(torch.zeros_like(remove).scatter(-1, order, remove), float(\"-inf\"))\n    probs = torch.softmax(z, dim=-1)\n    return torch.multinomial(probs, num_samples=1).squeeze(-1)\n",
+    "logits": [
+     1.53,
+     2.45,
+     -1.56,
+     2.85,
+     2.36,
+     0.23
+    ],
+    "T": 1.3,
+    "k": 3,
+    "p": 0.75,
+    "n": 3000,
+    "seed": 832547
+   },
+   "indices": [
+    "La température DIVISE les logits.",
+    "Top-k garde les valeurs égales au seuil ; top-p regarde le cumul AVANT chaque token.",
+    "Le tirage doit utiliser le générateur reçu, et les logits filtrés."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "wuCZi8IBuxS7QNb6UeXUHA==",
+    "nonce": "v07/z8EJWXJfeE+C",
+    "aad": "S2-2/E4",
+    "ct": "59N4RXJx05hn8V32F2sEaXV/P1pHD9NWjX4VhjwTyEzs56O5qA8xvfMKwTYowoFIhaUnajmi+Md+mJTt9kC3adLga/wat64uWhRCQrz9zVoX35kapFikSFRR"
+   }
+  },
+  {
+   "id": "E5",
+   "type": "code",
+   "etape": "Générer jusqu'à la fin du texte",
+   "titre": "generate avec eos_id",
+   "enonce": "Dans `exercises/S2-2/porte_s2_2.py`, écris `generate(model, idx, max_new_tokens, context_length, temperature=1.0, top_k=None, top_p=None, eos_id=None, generator=None)`. Une ligne qui a produit eos_id ne produit plus que eos_id ; la boucle s'arrête quand toutes les lignes ont fini. La porte l'appelle en glouton (temperature = 0) sur un petit GPT caché (contexte 5, 2 lignes, 8 tokens au plus) et compare les tokens.",
+   "donnees": {
+    "seed": 631663,
+    "V": 11,
+    "ctx": 5,
+    "n": 8,
+    "prompt": [
+     [
+      7,
+      2,
+      9
+     ],
+     [
+      10,
+      9,
+      10
+     ]
+    ],
+    "eos": 10
+   },
+   "indices": [
+    "Garde un masque `done` de shape (B,) : vrai pour une ligne qui a fini.",
+    "torch.where(done, eos, nxt) avant d'ajouter le token, puis done |= (nxt == eos).",
+    "Arrête-toi quand done.all(), pas au premier eos."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "HTqyO98gfhwFqjEfdVrSKw==",
+    "nonce": "Y3+sjjwIuVOVj+Yc",
+    "aad": "S2-2/E5",
+    "ct": "eyUEfz50DT06V5/FW1TIv/7YpLsCvnVg1JINxjh/QPoP77AGcva/E17Ku3mjIPvARK9ZjjvefdaPSaSpXCLXn4XsSreiB9as0dw1hA7XQvAOv65SGAZ7otZCGOsE5w=="
+   }
+  },
+  {
+   "id": "E6",
+   "type": "calcul",
+   "etape": "Mesurer la répétition",
+   "titre": "n-grammes répétés",
+   "enonce": "Pour la suite de tokens donnée, compte les n-grammes (fenêtres de n tokens consécutifs) déjà vus plus tôt dans la suite, et le nombre total de n-grammes, pour n = 2 puis n = 3. `E6 = [[rep2, total2], [rep3, total3]]`.",
+   "donnees": {
+    "ids": [
+     1,
+     1,
+     0,
+     1,
+     1,
+     2,
+     1,
+     1,
+     0,
+     3,
+     0,
+     2,
+     0,
+     2
+    ]
+   },
+   "indices": [
+    "Une suite de L tokens a L − n + 1 n-grammes.",
+    "Parcours de gauche à droite ; un n-gramme compte s'il est déjà apparu avant.",
+    "La 3e occurrence d'un n-gramme compte aussi (elle a été vue avant)."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "+Vi+MfewUJINXMLcEclvng==",
+    "nonce": "fkAfsmAoFfE2FYRb",
+    "aad": "S2-2/E6",
+    "ct": "e11MfoqCoechmsfHitpUunI54h2IMkk3+Mh0P1xwCY0VhFH02mW0xQQaf4PtZY65Xljvn2a/eB6XG+GsDkLXVXffe9AuKF3Q6gEzGwZ7Mg=="
+   }
+  },
+  {
+   "id": "E7",
+   "type": "expliquer",
+   "etape": "Choisir ses réglages",
+   "titre": "Explication notée",
+   "enonce": "Explique au tuteur (10 à 20 lignes) : ce que fait la température, la différence entre top-k et top-p, pourquoi le glouton répète (mesure de CAP-S2-006), pourquoi T = 1,5 sans filtre produit des tokens étrangers au corpus, comment rendre un tirage reproductible, et ce que coûte le choix du token face à un forward. Grille /20 : exactitude 8, pourquoi 6, limites 4, clarté 2. Note ≥ 16 -> jeton `E7 = \"...\"`.",
+   "donnees": {
+    "sel_tuteur": "1c1d082e847be296",
+    "note_min": 16
+   },
+   "indices": [
+    "CAP-S2-006 : 46,4 % de 4-grammes répétés en glouton, 3,7 % avec top-p = 0,9.",
+    "Le noyau varie de 1 à 31 800 tokens selon la position ; un top-k est fixe.",
+    "50 257 tokens dont la plupart n'apparaissent pas dans le corpus : à T = 1,5, leur masse cumulée pèse."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "d88nDjANKHny3aFx5Df/nw==",
+    "nonce": "z1c1G9sAprjazliu",
+    "aad": "S2-2/E7",
+    "ct": "NWusLdtfaoMQVEXDVy9iU6oXMqhcuqPlNBxmnJaJzjwSColrl4C2ZDQk0vEBtv8t2a62Aq/lTPwAr9RuN17OLpdmskhKAC370w=="
+   }
+  },
+  {
+   "id": "E8",
+   "type": "anki",
+   "etape": "Révision J+1",
+   "titre": "Cartes Anki J+1",
+   "enonce": "Au moins un jour après le début de S2-2, sans notes : `E8 = [r1, r2, r3, r4]`.",
+   "donnees": {
+    "cartes": [
+     "T qui tend vers 0 revient à quel décodage ? (un mot)",
+     "Probabilités 0,5 0,3 0,2 et top-p = 0,45 : combien de tokens gardés ?",
+     "Entropie d'une distribution uniforme sur 4 tokens, en nats, floor(1000·x) ?",
+     "Probabilités 0,5 0,3 0,2 et top-p = 0,7 : combien de tokens gardés ?"
+    ],
+    "idx": [
+     1,
+     4,
+     7,
+     3
+    ]
+   },
+   "indices": [
+    "Révise companions/anki/S2-2.csv.",
+    "La réponse attendue est le début du dos de la carte, avant le tiret long.",
+    "Les nombres sans guillemets ni espaces, les mots entre guillemets."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "SbSrmlyirvzV1IPskM36dA==",
+    "nonce": "fTkBUJFy1zDotiSH",
+    "aad": "S2-2/E8",
+    "ct": "86/GnFqfpF5c1F11y0hw87laejxwT/+Vk60wQB4QxskvoZjMsxC+SWjeqWUSBtiV6DuGrrbyNHdh0rJzRo5vSA=="
+   }
+  }
+ ],
+ "cle": {
+  "kdf": "pbkdf2-sha256",
+  "iter": 200000,
+  "salt": "UUda3bNRJQC/UDs6/ZMdtw==",
+  "hash": "udQvKmwaozwphGndGOAcUOabsJxIO5swj4lZ1+4cTNk="
+ }
+}

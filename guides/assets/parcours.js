@@ -107,8 +107,8 @@ window.PARCOURS = [
     "id": "S2-2",
     "titre": "Décodage : température, top-k, top-p",
     "ouvert_par": "S2-1",
-    "produit": false,
-    "fichier": null
+    "produit": true,
+    "fichier": "S2-2.html"
    },
    {
     "id": "S2-3",

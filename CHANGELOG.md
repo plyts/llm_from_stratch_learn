@@ -1,5 +1,15 @@
 # Journal des modifications
 
+## [0.13.0] — 2026-12-09
+### Ajouté
+- S2-2 Décodage : `python/s2/s2_2_decoding.py` (tests d'abord, 21 tests) : température, entropie, top-k (égalités au seuil gardées), top-p (noyau minimal, premier token toujours gardé), `sample_next` reproductible avec un `torch.Generator` (T = 0 : glouton), `generate` avec recadrage et arrêt par ligne sur `eos_id` ; tenseur doré `golden/S2-2` (calculé avec `sorted()` et `math`).
+- Expériences sur le modèle pré-entraîné en S2-1 (distribution et entropie selon T, taille du noyau sur 1 024 positions, quatre réglages sur deux débuts, répétition des 4-grammes, reproductibilité) et banc du choix du token contre un forward (`benchmarks/results/s2_2_decoding.csv`).
+- `python/s2/s2_2_vocab_corpus.py` : tokens distincts du corpus figé (CAP-S2-008 : 3 409 sur 50 257).
+- Porte S2-2 (8 exercices) ; bloc S2-2 scellé avec la clé de S2-1 ; sa clé ouvrira S2-3.
+### Corrigé
+- ERR-0016 : `test_generate_eos_par_ligne` ne distinguait pas l'arrêt au premier eos du batch ni l'oubli du remplissage par eos ; cas discriminant et préconditions dans le test.
+- ERR-0017 : `scripts/seal_block.py` recopie dans le bloc une capture refaite depuis le scellement précédent.
+
 ## [0.12.0] — 2026-12-09
 ### Ajouté
 - S2-1 Perte, perplexité, pré-entraînement : `python/s2/s2_1_pretrain.py` (tests d'abord, 15 tests + 1 test GPU marqué, exclu de la CI) : entropie croisée stable écrite à la main (= PyTorch), perplexité, `evaluate`, planning échauffement + cosinus, `train_step` avec rognage, `train` avec historique, points de contrôle ; tenseur doré `golden/S2-1` (perte et gradient calculés avec `math`).
