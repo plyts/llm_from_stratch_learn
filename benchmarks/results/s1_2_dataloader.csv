@@ -1,0 +1,4 @@
+date,machine,L,stride,batch,epoques,batches,tokens,secondes,tokens_par_s
+2026-12-09 06:00,"IA cloud Linux CPU 4 vCPU, Python 3.12.13",256,256,8,554,25484,52191232,1.000,52186961
+2026-12-09 06:00,"IA cloud Linux CPU 4 vCPU, Python 3.12.13",256,1,8,3,35388,72474624,1.377,52628177
+2026-12-09 06:00,"IA cloud Linux CPU 4 vCPU, Python 3.12.13",1024,1024,4,1548,35604,145833984,1.001,145756565

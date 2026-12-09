@@ -125,7 +125,13 @@ def test_melange_reproductible_avec_la_graine():
 
     def ordre(seed):
         dl = data.create_dataloader(
-            ids, batch_size=4, context_length=8, stride=8, shuffle=True, seed=seed
+            ids,
+            batch_size=4,
+            context_length=8,
+            stride=8,
+            shuffle=True,
+            seed=seed,
+            drop_last=False,  # sinon les fenêtres écartées dépendent du mélange
         )
         return [int(v) for x, _ in dl for v in x[:, 0]]
 

@@ -1,0 +1,44 @@
+$ uv run python python/s1/s1_2_experiences.py --bench
+# date 2026-12-09 06:00 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+
+## 1. Une phrase, trois pas (L = 4)
+13 tokens : ['Le', ' chat', ' d', 'ort', ' sur', ' le', ' tap', 'is', ' rou', 'ge', ' du', ' salon', '.']
+  stride 1 : 9 fenêtres ; X.shape = (9, 4)
+    x = 'Le chat dort'               -> y = ' chat dort sur'
+    x = ' chat dort sur'             -> y = ' dort sur le'
+  stride 2 : 5 fenêtres ; X.shape = (5, 4)
+    x = 'Le chat dort'               -> y = ' chat dort sur'
+    x = ' dort sur le'               -> y = 'ort sur le tap'
+  stride 4 : 3 fenêtres ; X.shape = (3, 4)
+    x = 'Le chat dort'               -> y = ' chat dort sur'
+    x = ' sur le tapis'              -> y = ' le tapis rou'
+
+## 2. Le pas fixe la taille de l'époque (corpus : 94629 tokens, L = 256)
+  stride   1 :  94373 fenêtres ;  24159488 cibles par époque ; chaque token vu ~255.3 fois
+  stride  64 :   1475 fenêtres ;    377600 cibles par époque ; chaque token vu ~4.0 fois
+  stride 128 :    738 fenêtres ;    188928 cibles par époque ; chaque token vu ~2.0 fois
+  stride 256 :    369 fenêtres ;     94464 cibles par époque ; chaque token vu ~1.0 fois
+
+## 3. Mémoire : vue unfold contre copie (L = 256, stride 1)
+  ids            : (94629,) -> 0.7 Mio
+  X (vue)        : (94373, 256), même stockage que ids = True
+  X.contiguous() : (94373, 256) -> 184.3 Mio (copie)
+  calcul, L = 1024 : X et Y copiés = 2 x 93605 x 1024 x 8 octets = 1462.6 Mio
+  SlidingWindowDataset(L = 1024) : 93605 fenêtres, garde seulement 0.7 Mio
+
+## 4. Mélange reproductible (ids remplacés par leurs positions : x[0] = départ)
+  seed 0 : départs du premier batch = [55912, 52184, 59832, 8056]
+  seed 0 : départs du premier batch = [55912, 52184, 59832, 8056]
+  seed 1 : départs du premier batch = [23680, 56240, 51192, 16928]
+
+## 5. Fuite train/val : découper les FENÊTRES au hasard ou la SUITE par position ?
+  fenêtres au hasard (stride 1, L = 64) : 100.0% des positions de val aussi vues en train
+  découpe par position (90 %) : train 85166 tokens / 85102 fenêtres ; val 9463 tokens / 9399 fenêtres ; positions communes : 0
+
+## 6. Banc d'essai du DataLoader (époques répétées >= 1 s, CPU, num_workers = 0)
+  L= 256 stride= 256 B=8 : 554 époque(s),  25484 batches,  52191232 tokens en 1.000 s -> 52,186,961 tokens/s
+  L= 256 stride=   1 B=8 :   3 époque(s),  35388 batches,  72474624 tokens en 1.377 s -> 52,628,177 tokens/s
+  L=1024 stride=1024 B=4 : 1548 époque(s),  35604 batches, 145833984 tokens en 1.001 s -> 145,756,565 tokens/s
+  écrit : benchmarks/results/s1_2_dataloader.csv
+
+# code de retour : 0
