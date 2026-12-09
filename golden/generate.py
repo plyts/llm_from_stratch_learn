@@ -562,7 +562,49 @@ def gen_s2_5() -> dict[str, bytes]:
     return {"S2-5/ignore_index.safetensors": save(tensors)}
 
 
+def gen_s2_6() -> dict[str, bytes]:
+    """Trajectoire de référence d'un entraînement NON interrompu, par une boucle PyTorch simple
+    (pas par le code de référence) : Embedding(7, 4) puis Linear(4, 7), AdamW(lr=0,05,
+    weight_decay=0,01), 8 pas sur des lots (2, 3) fixés. Une reprise après coupure doit la redonner."""
+    g = torch.Generator().manual_seed(2606)
+    V, C, S, B, T = 7, 4, 8, 2, 3
+    lr, wd = 0.05, 0.01
+    wte = torch.randn(V, C, generator=g)
+    W = torch.randn(V, C, generator=g) * 0.5
+    b = torch.randn(V, generator=g) * 0.1
+    x = torch.randint(0, V, (S, B, T), generator=g)
+    targets = torch.randint(0, V, (S, B, T), generator=g)
+    model = torch.nn.Sequential(torch.nn.Embedding(V, C), torch.nn.Linear(C, V))
+    with torch.no_grad():
+        model[0].weight.copy_(wte)
+        model[1].weight.copy_(W)
+        model[1].bias.copy_(b)
+    opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=wd)
+    losses = []
+    for s in range(S):
+        loss = F.cross_entropy(model(x[s]).reshape(-1, V), targets[s].reshape(-1))
+        opt.zero_grad()
+        loss.backward()
+        opt.step()
+        losses.append(loss.item())
+    tensors = {
+        "wte": wte,
+        "W": W,
+        "b": b,
+        "x": x,
+        "targets": targets,
+        "hyper": torch.tensor([lr, wd]),
+        "cfg": torch.tensor([V, C, S, B, T]),
+        "losses": torch.tensor(losses),
+        "final_wte": model[0].weight.detach().clone(),
+        "final_W": model[1].weight.detach().clone(),
+        "final_b": model[1].bias.detach().clone(),
+    }
+    return {"S2-6/reprise.safetensors": save(tensors)}
+
+
 GENERATORS = {
+    "S2-6": gen_s2_6,
     "S2-5": gen_s2_5,
     "S2-4": gen_s2_4,
     "S2-3": gen_s2_3,
@@ -604,6 +646,8 @@ INPUT_KEYS = {
     "wpe",
     "idx",
     "lengths",
+    "hyper",
+    "cfg",
 }
 REGEN_TOL = 1e-6
 
