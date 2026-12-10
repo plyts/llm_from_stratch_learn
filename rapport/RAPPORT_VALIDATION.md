@@ -434,3 +434,23 @@ le pack NotebookLM. (5) « Aucune perte finale n'est promise » : le guide ne co
 que par le nombre de tokens. (6) L'écart de 68 189 octets du point de contrôle est décrit sans être
 détaillé. (7) Le scan trouve un chemin du conteneur de l'IA dans CAP-I-001 : anomalie déjà notée en
 Livraison 3, citée dans le guide comme exemple.
+
+## Livraison 17 — Examen S2 et fin du scénario S2 (2026-12-10)
+
+| Exigence | Statut de preuve | Preuve / écart |
+|---|---|---|
+| Porte d'examen S2, bloc scellé par la clé S2-6 | EXÉCUTÉ ET VÉRIFIÉ | ci-verify : S2-6 bloc_suivant=OK, S2-EXAM fragments=OK, aucun secret en clair ; CAP-LOCK-S2-EXAM (0/8 puis 8/8, fragments masqués) ; 30 tirages sur 30 : références déterministes, E1, E2 et E4 recalculés par les modules S2-1, S2-2 et S2-4, les 6 bugs de conversion, les 5 bugs de perte et les 6 bugs d'accumulation détectés, variantes correctes acceptées (`convert_hf` et `cross_entropy` des modules, accumulation par une seule rétropropagation sur la moyenne, perte de S2-5 divisée à la fin), rognage actif au premier pas, élève de référence complet ; pire génération 1,72 s |
+| Copie de secours du scénario S2 | EXÉCUTÉ ET VÉRIFIÉ | CAP-SECOURS-S2 : dossier temporaire, phrase factice ; mauvaise clé et phrases différentes refusées, clé absente du fichier chiffré, lecture masquée, journal sans secret |
+| Guide de l'examen | EXÉCUTÉ ET VÉRIFIÉ | 12 tests UI PASS (19 pages) ; contraste min 5,47:1 (clair) et 8,38:1 (sombre) sur S2-EXAM ; CAP-UI-S2-EXAM-* dans le bloc ; chiffres cités relus contre CAP-S2-003, 010, 015, 022 et 028 |
+| Épreuves de l'élève (pages blanches S2-1 à S2-6, Anki J+1/J+7/J+30, oral, récitation) | PROPOSÉ | à réaliser par l'élève (Phase B) ; la reproduction GPU de S2-6 reste facultative et n'entre pas dans l'examen |
+
+Compte rendu QA : 362 tests pytest PASS (7 désélectionnés : tests GPU), 12 tests UI PASS, ruff propre,
+ci-verify OK, tenseurs dorés vérifiés et régénérés à l'identique. Pour que le bug « rognage dans la boucle »
+soit visible, le seuil de rognage vaut la moitié de la norme du premier gradient moyen (vérifié à chaque
+tirage) ; pour que « pas de division par n » le soit aussi quand le rognage normalise le gradient, la porte
+rejoue l'entraînement sans rognage (clip = None).
+
+Compte rendu de l'auditeur : (1) les chiffres de l'indice 2 de l'oral (10,6683 et 0,9407) et ceux du
+guide viennent des captures citées, relus dans ce rapport. (2) La mémoire du tableau d'en-tête est une
+estimation, écrite comme telle. (3) Le guide rappelle qu'aucune mesure GPU n'est donnée par l'IA et que
+0,425 contre 0,344 (une seule graine) n'est pas un écart établi.

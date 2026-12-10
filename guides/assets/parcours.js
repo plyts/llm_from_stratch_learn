@@ -142,8 +142,8 @@ window.PARCOURS = [
     "id": "S2-EXAM",
     "titre": "Examen S2",
     "ouvert_par": "S2-6",
-    "produit": false,
-    "fichier": null
+    "produit": true,
+    "fichier": "S2-EXAM.html"
    }
   ]
  },

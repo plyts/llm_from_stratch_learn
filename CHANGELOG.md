@@ -1,5 +1,10 @@
 # Journal des modifications
 
+## [0.18.0] — 2026-12-10
+### Ajouté
+- Examen S2 (S2-EXAM) : porte de 8 exercices de synthèse (perte, perplexité et planning à la main ; température, top-k et top-p à la main ; `convert_hf` ; mesures d'un classifieur et position lue dans des lignes complétées ; `cross_entropy` avec `ignore_index` ; `train_step_accum` bogué : accumulation de micro-lots, rognage, un seul pas ; oral ; révision J+7 sur les six paquets S2) ; bloc scellé avec la clé de S2-6 ; sa clé ouvrira S3-1. Aucun exercice ne demande les vrais poids ni un GPU.
+- Copie de secours du scénario S2 (`porte.py secours-ecrire s2`), démontrée dans CAP-SECOURS-S2.
+
 ## [0.17.0] — 2026-12-10
 ### Ajouté
 - S2-6 Option Colab ou Kaggle : `python/s2/s2_6_distant.py`, en deux parties, chacune avec ses tests d'abord (31 tests ; 2 tests GPU marqués, exclus de la CI). Partie 1, ne rien perdre : rapport d'environnement, `pick_device` sans repli muet (RuntimeError), budget mémoire en Gio (gelés et entraînables), point de contrôle complet (poids, optimiseur, pas, générateurs, historique) écrit de façon atomique (temporaire puis `os.replace`) et relu avec `weights_only=True`, reprise bit à bit, arrêt avant la fin de session ; tenseur doré `golden/S2-6`. Partie 2, reproduction réduite de GPT-2 124M façon build-nanogpt : un fichier FineWeb-Edu figé (révision, taille, SHA-256), documents précédés de 50256, tokens uint16, lots calculés à partir de (pas, micro-lot), accumulation, échauffement puis cosinus, AdamW (0,9 ; 0,95), weight decay sur les matrices, rognage à 1,0, bf16 ou fp16, attention fusionnée ; préréglage `gpt2-reduit` (1 500 pas de 2¹⁷ tokens) ; ligne de commande `preparer`, `entrainer` (reprise automatique, journal sans doublon), `openai`, `echantillons`.

@@ -70,3 +70,7 @@ CAP-UI-S2-6-clair-bureau.png
 CAP-UI-S2-6-clair-mobile.png
 CAP-UI-S2-6-sombre-bureau.png
 CAP-UI-S2-6-sombre-mobile.png
+CAP-UI-S2-EXAM-clair-bureau.png
+CAP-UI-S2-EXAM-clair-mobile.png
+CAP-UI-S2-EXAM-sombre-bureau.png
+CAP-UI-S2-EXAM-sombre-mobile.png

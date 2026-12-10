@@ -1,0 +1,365 @@
+{
+ "format": 1,
+ "porte": "S2-EXAM",
+ "titre": "Examen S2 : entraîner, décoder, charger, affiner GPT-2",
+ "bloc_suivant": "S3-1",
+ "genere_le": "2026-12-10",
+ "exercices": [
+  {
+   "id": "E1",
+   "type": "calcul",
+   "etape": "Partie 1 : perte, perplexité, taux d'apprentissage",
+   "titre": "Perte, perplexité et planning à la main",
+   "enonce": "Trois positions, vocabulaire de 4 tokens : donne la perte moyenne (entropie croisée, log naturel) et la perplexité. Puis, pour le planning donné (échauffement linéaire lr = max_lr × (pas + 1) / warmup, puis cosinus de max_lr à min_lr jusqu'à total, min_lr ensuite ; max_lr et min_lr en unités de 1e-4), le taux aux trois pas demandés, en unités de 1e-4. Tout en floor(1000·x). `E1 = [perte, perplexite, lr1, lr2, lr3]`.",
+   "donnees": {
+    "logits": [
+     [
+      2,
+      -3,
+      -2,
+      1
+     ],
+     [
+      -3,
+      -1,
+      -1,
+      -2
+     ],
+     [
+      -3,
+      0,
+      -2,
+      2
+     ]
+    ],
+    "cibles": [
+     3,
+     0,
+     0
+    ],
+    "planning": {
+     "max_lr": 10,
+     "min_lr": 1.0298,
+     "warmup": 150,
+     "total": 2150,
+     "pas": [
+      19,
+      160,
+      2167
+     ]
+    }
+   },
+   "indices": [
+    "Par position : log Σ exp(z) − z_cible ; perplexité = exp(perte moyenne).",
+    "Pendant le cosinus : ratio = (pas − warmup) / (total − warmup).",
+    "lr = min + ½ (1 + cos(π · ratio)) (max − min) ; après total, lr = min_lr."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "FMr8ZnTK320gsFiJei1yjQ==",
+    "nonce": "ojPMg55y5KJPDCxx",
+    "aad": "S2-EXAM/E1",
+    "ct": "mtpahwCutL+ntuhnip7PKreOSeNlAyLFbQjG+iUAFd7bPwdf/kr4PwtrSRzAi+mRSOEnQAQRM5EfRSiRoyp5jgnAwaoR+Z1Yiq7SiDjOKKeBAyueIZu/4Q+SAZflurxkSu5xhk6Zrw=="
+   }
+  },
+  {
+   "id": "E2",
+   "type": "calcul",
+   "etape": "Partie 2 : décodage",
+   "titre": "Température, top-k et top-p à la main",
+   "enonce": "Six logits (ids 0 à 5). Divise-les par la température T. (a) Garde les k plus grands, softmax sur eux, 0 pour les autres : les 6 probabilités en floor(1000·x). (b) Sans top-k, sur la distribution après température : les ids gardés par top-p (par probabilité décroissante, un token est gardé si la masse cumulée AVANT lui est < p), en ordre croissant. `E2 = [[p0, p1, p2, p3, p4, p5], [ids…]]`.",
+   "donnees": {
+    "logits": [
+     1,
+     3,
+     0,
+     2,
+     -4,
+     -1
+    ],
+    "T": 2.0,
+    "k": 3,
+    "p": 0.8
+   },
+   "indices": [
+    "T < 1 rend la distribution plus pointue, T > 1 plus plate ; l'ordre des tokens ne change pas.",
+    "(a) Le softmax ne porte que sur les k logits gardés : leurs probabilités font 1.",
+    "(b) Le token le plus probable est toujours gardé ; celui qui franchit p aussi."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "Vt5fksJHU+C515ZmGohuOA==",
+    "nonce": "LCPC+Hoq41Twz7vw",
+    "aad": "S2-EXAM/E2",
+    "ct": "VjvB41HDcTvRgMEi72xv+DBBabaHilhzcknvJaLOxYK0FrhzRqdtsoeipjZ3C/pYZgkHB1dKxfZMgVH9/xlHHHMcI2AvVR/u"
+   }
+  },
+  {
+   "id": "E3",
+   "type": "code",
+   "etape": "Partie 3 : poids publiés",
+   "titre": "convert_hf",
+   "enonce": "Dans `exercises/S2-EXAM/porte_s2exam.py`, écris `convert_hf(sd)` : un dict au format du fichier publié -> un dict pour notre GPTModel. Retire un préfixe « transformer. », ignore les masques h.i.attn.bias (et h.i.attn.masked_bias) et un lm_head.weight éventuel, transpose les quatre poids Conv1D de chaque bloc, pose lm_head.weight = wte.weight. La porte charge ton dict (strict) dans un mini-GPT caché (V = 11, ctx = 6, C = 8, 2 blocs) et compare les logits de la dernière position.",
+   "donnees": {
+    "seed": 631564,
+    "prefix": "transformer.",
+    "lm_head": false,
+    "idx": [
+     [
+      5,
+      10,
+      0,
+      2,
+      4,
+      9
+     ],
+     [
+      5,
+      6,
+      10,
+      2,
+      7,
+      6
+     ]
+    ]
+   },
+   "indices": [
+    "h.0.attn.c_attn.bias est un paramètre : ne l'enlève pas avec les masques.",
+    "Les quatre poids à transposer finissent par attn.c_attn.weight, attn.c_proj.weight, mlp.c_fc.weight, mlp.c_proj.weight.",
+    "attn.c_proj.weight est carré : l'oublier ne lève aucune erreur."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "Sz1sKvFMeHfG+AJGXO9Eww==",
+    "nonce": "ncvyFPbNY4KaQn1o",
+    "aad": "S2-EXAM/E3",
+    "ct": "fnGdcUFC5tcOHvr2WZPE/1wKt9W1TIGyEjD4nq+51xJ7l39IQZeVumFIml14D5cn84UtbZYnceWqLlJTeHbOIs551eh3LmWzCUtKVIw="
+   }
+  },
+  {
+   "id": "E4",
+   "type": "calcul",
+   "etape": "Partie 4 : classification",
+   "titre": "Lire le bon token, mesurer au seuil",
+   "enonce": "(a) Pour des scores p_spam, des étiquettes y (1 = spam) et un seuil s (spam si p ≥ s) : VP, FP, FN, VN, puis précision, rappel et F1 du spam en floor(1000·x). (b) Trois lignes d'ids complétées à droite avec 50256 : pour chaque ligne, l'indice (à partir de 0) de la position que lit la tête de classification. `E4 = [VP, FP, FN, VN, precision, rappel, f1, i1, i2, i3]`.",
+   "donnees": {
+    "p_spam": [
+     0.48,
+     0.58,
+     0.65,
+     0.29,
+     0.24,
+     0.61,
+     0.37,
+     0.05,
+     0.57,
+     0.26,
+     0.05
+    ],
+    "y": [
+     1,
+     0,
+     0,
+     0,
+     1,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0
+    ],
+    "seuil": 0.3,
+    "ids": [
+     [
+      26430,
+      7142,
+      18245,
+      38408,
+      39027,
+      10547,
+      16988,
+      50256
+     ],
+     [
+      38628,
+      15602,
+      19639,
+      50256,
+      50256,
+      50256,
+      50256,
+      50256
+     ],
+     [
+      20089,
+      22733,
+      16261,
+      11848,
+      50256,
+      50256,
+      50256,
+      50256
+     ]
+    ]
+   },
+   "indices": [
+    "Précision = VP / (VP + FP) ; rappel = VP / (VP + FN) ; F1 = 2PR / (P + R).",
+    "Avec l'attention causale, seule la dernière position a vu tout le message.",
+    "La dernière position du tenseur est souvent un 50256 : lis le dernier token réel."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "/0BHWz6I6AKPz3nbcdQpXA==",
+    "nonce": "3eOsnIxhOqSftXhH",
+    "aad": "S2-EXAM/E4",
+    "ct": "bFz5IYS+L8XXhclWbYC7XG5/hYUKMpEyvUAy/E/OW4Bk4BguZ+qrBkZQtp0uwYE/m5u+TL8EkYq//yCPG4FgEkJcKRrBhgBiyA=="
+   }
+  },
+  {
+   "id": "E5",
+   "type": "code",
+   "etape": "Partie 5 : instructions",
+   "titre": "cross_entropy avec ignore_index",
+   "enonce": "Dans `exercises/S2-EXAM/porte_s2exam.py`, écris `cross_entropy(logits, targets, ignore_index=-100)` : logits (B, T, V), targets (B, T) -> moyenne de -log p(cible) sur les seules positions où targets != ignore_index (ValueError s'il n'y en a aucune). La porte l'appelle avec ignore_index = -1, rétropropage et compare la perte et la norme |gradient|₁ de chaque position ; puis elle l'appelle sans ignore_index sur des cibles marquées -100.",
+   "donnees": {
+    "seed": 223782,
+    "B": 2,
+    "T": 5,
+    "V": 9,
+    "cibles": [
+     [
+      -100,
+      3,
+      1,
+      6,
+      0
+     ],
+     [
+      8,
+      0,
+      3,
+      3,
+      -100
+     ]
+    ]
+   },
+   "indices": [
+    "Aplatis : (B·T, V) et (B·T,), puis un masque booléen keep = targets != ignore_index.",
+    "La moyenne divise par le nombre de positions gardées, pas par B·T.",
+    "Une position ignorée ne doit recevoir aucun gradient : retire-la avant le calcul."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "cnT8YMfZ7/Wm8kTcFTrGdg==",
+    "nonce": "CJJicGrkC6Yo+p0R",
+    "aad": "S2-EXAM/E5",
+    "ct": "AAcqdlje/Kt8rJHNJEGEnaKOyiyRd+kcwsMmdRQjq+r7pIY0+j4nHP8SbHRPUyqiPZCAmM3N8bzuFku073Ut4wjodSYJkQ=="
+   }
+  },
+  {
+   "id": "E6",
+   "type": "bug",
+   "etape": "Partie 6 : entraîner sur GPU distant",
+   "titre": "train_step_accum bogue",
+   "enonce": "Un pas d'optimiseur avec accumulation : n micro-lots, la perte de chacun divisée par n, gradients additionnés, rognage (si clip n'est pas None) une fois les n micro-lots passés, un seul opt.step(), et la perte moyenne du pas renvoyée. Cette fonction contient exactement un bug. Copie-la dans `exercises/S2-EXAM/porte_s2exam.py` (même nom) et corrige-la. La porte entraîne un mini-GPT caché 3 pas avec rognage puis 3 pas sans, et compare les pertes renvoyées et la perte finale.\n\n```python\ndef train_step_accum(model, opt, micro_batches, clip):\n    opt.zero_grad(set_to_none=True)\n    n = len(micro_batches)\n    total = 0.0\n    for x, y in micro_batches:\n        logits = model(x)\n        loss = torch.nn.functional.cross_entropy(logits.flatten(0, 1), y.flatten()) / n\n        loss.backward()\n        total += loss.item()\n        opt.step()\n    if clip is not None:\n        torch.nn.utils.clip_grad_norm_(model.parameters(), clip)\n    return total\n```",
+   "donnees": {
+    "code_bogue": "def train_step_accum(model, opt, micro_batches, clip):\n    opt.zero_grad(set_to_none=True)\n    n = len(micro_batches)\n    total = 0.0\n    for x, y in micro_batches:\n        logits = model(x)\n        loss = torch.nn.functional.cross_entropy(logits.flatten(0, 1), y.flatten()) / n\n        loss.backward()\n        total += loss.item()\n        opt.step()\n    if clip is not None:\n        torch.nn.utils.clip_grad_norm_(model.parameters(), clip)\n    return total\n",
+    "seed": 25469,
+    "lr": 0.05,
+    "n_steps": 3,
+    "n_micro": 3,
+    "V": 11,
+    "ctx": 6,
+    "C": 8,
+    "h": 2,
+    "L": 1,
+    "B": 2,
+    "T": 5,
+    "clip": 0.9472
+   },
+   "indices": [
+    "Un pas = n micro-lots : remise à zéro avant le premier, opt.step() après le dernier.",
+    "Les gradients s'additionnent d'un backward à l'autre : la division par n en fait une moyenne.",
+    "Le rognage porte sur le gradient complet du pas, et la valeur renvoyée sur tout le pas."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "YL7gwC/tX5OGQBv7D/2mcA==",
+    "nonce": "9gNC7b1IS5E4wdlj",
+    "aad": "S2-EXAM/E6",
+    "ct": "ajAB9RJoBcVM7J90vtjeFxcBDz9yv/32bfvWjOmIOYQSfpEaA9fVufHxbgbNGF0nj2QHFou7PvnBvNX3UqoWGcKDb8JE/AJHAolT0DBWjG3arv5xDnrDP3E="
+   }
+  },
+  {
+   "id": "E7",
+   "type": "expliquer",
+   "etape": "Partie 7 : oral de synthèse",
+   "titre": "Oral de synthèse",
+   "enonce": "Explique au tuteur (15 à 25 lignes), sans notes, comment on passe d'un GPT-2 aux poids aléatoires à un modèle qui classe des SMS et suit une consigne : perte et perplexité, planning et rognage, décodage, poids publiés (Conv1D, tête liée), fine-tuning de classification (dernier token réel), fine-tuning d'instructions (-100), entraînement sur GPU distant (accumulation, points de reprise), chiffres de tes captures et limites. Grille /20 : exactitude 8, liens entre modules 6, limites 4, clarté 2. Note ≥ 16 -> jeton `E7 = \"...\"`.",
+   "donnees": {
+    "sel_tuteur": "31c35e28cd1eb9df",
+    "note_min": 16
+   },
+   "indices": [
+    "Suis un seul modèle de bout en bout et relie chaque étape au module qui l'a construite (S2-1 à S2-6).",
+    "Chiffres mesurés : perte initiale 10,6683 < ln V (CAP-S2-003) ; F1 test 0,9407 (CAP-S2-015).",
+    "Limites : une seule graine en S2-5 (0,425 contre 0,344 n'est pas établi) ; étapes GPU à exécuter par toi."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "ZMXDvdpfwVPfa78MmEQrPA==",
+    "nonce": "GnpV/WTmYabX28Hl",
+    "aad": "S2-EXAM/E7",
+    "ct": "kSW5k645XGM5nloBwLYvdr8LPFPC3En2Ws2WCeq39KA7EKxHrqw7tsa+KyyHbAaqsqUUbqw8be06WjUL9ENcJxgqTtTW60yKABu1ntpePiM="
+   }
+  },
+  {
+   "id": "E8",
+   "type": "anki",
+   "etape": "Révision J+7",
+   "titre": "Cartes Anki J+7",
+   "enonce": "Au moins 7 jours après le début de S2-1, sans notes : `E8 = [r1, r2, r3, r4]`.",
+   "donnees": {
+    "cartes": [
+     "Probabilités 0,5 0,3 0,2 et top-p = 0,7 : combien de tokens gardés ?",
+     "Argument de torch.multinomial qui rend le tirage reproductible ?",
+     "Forme de h.0.attn.c_attn.weight dans le fichier ? (écris 768x2304)",
+     "Exactitude de « toujours ham » sur notre test, en % arrondi à l'unité ?"
+    ],
+    "idx": [
+     11,
+     14,
+     18,
+     31
+    ]
+   },
+   "indices": [
+    "Révise les paquets companions/anki/S2-1.csv à S2-6.csv.",
+    "La réponse attendue est le début du dos de la carte, avant le tiret long.",
+    "Les nombres sans guillemets ni espaces, les mots entre guillemets."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "qawSxftd7YskrWPu0Tpetw==",
+    "nonce": "gcXZXcS2uvEcqtHk",
+    "aad": "S2-EXAM/E8",
+    "ct": "dTkmv9i/3EfCaE/dax3JOrlXNxlqwCfRRuPD2OD12HZs+OdRLkG7v+C8GSH4bZNVdQB8Xn7oQehF2NgTm8r2BQ=="
+   }
+  }
+ ],
+ "cle": {
+  "kdf": "pbkdf2-sha256",
+  "iter": 200000,
+  "salt": "PtManKyFQCM8TfJ0xg1pnA==",
+  "hash": "phi3ddoPp19gJhDAZRuHUKUOXQmTG0hMhb0VM4uAXQI="
+ }
+}

@@ -1,0 +1,42 @@
+$ PORTE_MASQUER=1 uv run python scripts/demo_porte_reference.py S2-EXAM
+# date 2026-12-10 16:15 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.10GHz, 4 vCPU, 15.7 Gio RAM)
+### 1. Porte S2-EXAM fermée : élève sans réponse
+SKIP  E1 Perte, perplexité et planning à la main (pas de réponse ou exception)
+SKIP  E2 Température, top-k et top-p à la main (pas de réponse ou exception)
+SKIP  E3 convert_hf (pas de réponse ou exception)
+SKIP  E4 Lire le bon token, mesurer au seuil (pas de réponse ou exception)
+SKIP  E5 cross_entropy avec ignore_index (pas de réponse ou exception)
+SKIP  E6 train_step_accum bogue (pas de réponse ou exception)
+SKIP  E7 Oral de synthèse (pas de réponse ou exception)
+SKIP  E8 Cartes Anki J+7 (pas de réponse ou exception)
+
+Fragments gagnés : 0/8 (présentés dans le désordre)
+
+### 2. Porte S2-EXAM avec les solutions de référence (fragments masqués)
+PASS  E1 Perte, perplexité et planning à la main
+PASS  E2 Température, top-k et top-p à la main
+PASS  E3 convert_hf
+PASS  E4 Lire le bon token, mesurer au seuil
+PASS  E5 cross_entropy avec ignore_index
+PASS  E6 train_step_accum bogue
+PASS  E7 Oral de synthèse
+PASS  E8 Cartes Anki J+7
+
+Fragments gagnés : 8/8 (présentés dans le désordre)
+  [Révision J+7] ■■■
+  [Partie 7 : oral de synthèse] ■■■
+  [Partie 5 : instructions] ■■■
+  [Partie 1 : perte, perplexité, taux d'apprentissage] ■■■
+  [Partie 4 : classification] ■■■
+  [Partie 3 : poids publiés] ■■■
+  [Partie 6 : entraîner sur GPU distant] ■■■
+  [Partie 2 : décodage] ■■■
+
+Tous les exercices sont réussis. Remets les fragments dans l'ordre logique du module,
+joins-les par des tirets, puis : python porte.py open S3-1 <clé>
+
+### 3. Mauvaise clé pour le bloc suivant
+Le bloc S3-1 n'est pas encore scellé dans le dépôt (pas encore produit).
+Clé : INCORRECTE
+
+# code de retour : 0
