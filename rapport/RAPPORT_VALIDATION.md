@@ -443,6 +443,9 @@ Livraison 3, citée dans le guide comme exemple.
 | Copie de secours du scénario S2 | EXÉCUTÉ ET VÉRIFIÉ | CAP-SECOURS-S2 : dossier temporaire, phrase factice ; mauvaise clé et phrases différentes refusées, clé absente du fichier chiffré, lecture masquée, journal sans secret |
 | Guide de l'examen | EXÉCUTÉ ET VÉRIFIÉ | 13 tests UI PASS (19 pages) ; contraste min 5,47:1 (clair) et 8,38:1 (sombre) sur S2-EXAM ; CAP-UI-S2-EXAM-* dans le bloc ; chiffres cités relus contre CAP-S2-003, 010, 015, 022 et 028 |
 | Blocs chiffrés : un fichier par bloc (ERR-0024) | EXÉCUTÉ ET VÉRIFIÉ | avertissement GitHub au push d'ab1a5f5 (`locked-data.js` 56,76 Mo) ; 17 fichiers de 2,2 à 6,9 Mo dans `guides/assets/locked/` ; test UI « blocs chiffrés chargés à la demande » : rien chargé à l'ouverture de l'accueil, seul le bloc demandé ensuite (`file://`) ; `build_guides_data.py --check` OK |
+| Rejeu sur clone neuf | EXÉCUTÉ ET VÉRIFIÉ | CAP-TEST-S2 (commit 37a9d80) : 362 tests PASS (7 tests GPU désélectionnés), page blanche I-1 à S2-6 sur la référence, mutants 5/5, 9/9, 15/15, 38/38 tués, tenseurs dorés identiques, VERDICT OK, Rust OK, 13 tests UI PASS, REPRODUCTION OK ; poids GPT-2 et jeu SMS retéléchargés et vérifiés par SHA-256 |
+| Archive ZIP du scénario | EXÉCUTÉ ET VÉRIFIÉ | `scripts/archive_scenario.py s2` (commit f87d787) : 386 fichiers suivis par git + MANIFEST SHA-256, 74,3 Mio ; contrôlé : sommes du MANIFEST justes, aucun fichier de `build/`, `progress/`, `data/`, réponses ni copie de secours ; les 7 blocs S2 (dans `locked/` et `guides/assets/locked/`) et leurs 7 portes, aucun bloc d'un autre scénario |
+| Publications FR/EN | PROPOSÉ | `publications/*/03_s2_*` : chiffres tirés de CAP-S2-003, 004, 006, 010, 015, 022, 028 ; fils ≤ 280 caractères (check_publications OK) ; aucun chiffre GPU ; publication par l'élève seulement |
 | Épreuves de l'élève (pages blanches S2-1 à S2-6, Anki J+1/J+7/J+30, oral, récitation) | PROPOSÉ | à réaliser par l'élève (Phase B) ; la reproduction GPU de S2-6 reste facultative et n'entre pas dans l'examen |
 
 Compte rendu QA : 362 tests pytest PASS (7 désélectionnés : tests GPU), 13 tests UI PASS, ruff propre,
@@ -455,3 +458,11 @@ Compte rendu de l'auditeur : (1) les chiffres de l'indice 2 de l'oral (10,6683 e
 guide viennent des captures citées, relus dans ce rapport. (2) La mémoire du tableau d'en-tête est une
 estimation, écrite comme telle. (3) Le guide rappelle qu'aucune mesure GPU n'est donnée par l'IA et que
 0,425 contre 0,344 (une seule graine) n'est pas un écart établi.
+(4) Publications relues chiffre par chiffre contre les captures avant commit ; deux phrases corrigées :
+« le petit modèle l'a appris par cœur » était faux (4,596 est mesuré sur des tokens de validation,
+CAP-S2-010), remplacé par ce qui est mesuré ; « le dernier bloc entraîné » omettait ln_f et la tête
+(CAP-S2-015). L'écart train / val est décrit sans parler de surapprentissage établi (la validation
+baisse encore, CAP-S2-004). (5) Pour S3-1, les poids de Llama 3.2 sont soumis à l'accord de licence de
+Meta (accès refusé sans compte : HTTP 401) : l'IA n'utilise pas les copies non verrouillées republiées
+par des tiers ; les poids réels viendront d'un petit checkpoint d'architecture Llama sous Apache 2.0,
+et Llama 3.2 1B sera une étape facultative de l'élève, avec son propre compte.
