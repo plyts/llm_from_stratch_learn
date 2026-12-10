@@ -1,0 +1,114 @@
+$ rm -rf build/rejeu && git clone -q --branch claude/clever-einstein-yrhe35 https://github.com/plyts/llm_from_stratch_learn build/rejeu && cd build/rejeu && git log -1 --format='commit %h' && bash scripts/reproduce.sh 2>&1 | grep -E '^==|passed|failed|PASS,|ERROR|VERDICT|régénération|vérifié|All checks|already formatted|test result|Error|error:|mutants'
+# date 2026-12-10 16:43 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.10GHz, 4 vCPU, 15.7 Gio RAM)
+commit 37a9d80
+== 1. Environnement Python figé (uv.lock)
+== 2. Vérification de l'environnement
+=== check_env.py — rapport d'environnement ===
+== 3. Lint
+All checks passed!
+154 files already formatted
+== 3b. Poids publiés de GPT-2 124M (548 Mo) et jeu SMS (478 Ko), SHA-256 vérifiés ; rien si déjà présents
+== 4. Tests Python (CPU)
+362 passed, 7 deselected in 73.73s (0:01:13)
+== 4b. Page blanche sur la référence
+18 passed in 1.12s
+21 passed in 2.62s
+17 passed in 8.32s
+18 passed in 1.75s
+61 passed in 1.46s
+12 passed in 1.18s
+13 passed in 1.20s
+13 passed in 1.14s
+17 passed, 1 deselected in 3.06s
+15 passed, 1 deselected in 3.62s
+21 passed in 1.60s
+15 passed, 1 deselected in 11.10s
+17 passed, 1 deselected in 5.84s
+14 passed, 1 deselected in 8.57s
+31 passed, 2 deselected in 8.20s
+tué     transposition de attn.c_proj oubliée             5 failed, 10 passed, 1 deselected in 10.86s
+tué     masques filtrés trop large (c_attn.bias perdu)   6 failed, 7 passed, 1 deselected, 2 errors in 6.50s
+tué     alias au lieu de copie                           1 failed, 14 passed, 1 deselected in 10.62s
+tué     tête non liée (zéros)                            5 failed, 10 passed, 1 deselected in 11.40s
+tué     formes non vérifiées                             1 failed, 14 passed, 1 deselected in 11.37s
+5/5 mutants tués
+tué     lecture en position -1 (remplissage)             4 failed, 13 passed, 1 deselected in 5.85s
+tué     remplissage à gauche                             4 failed, 13 passed, 1 deselected in 7.32s
+tué     troncature qui garde la fin                      1 failed, 16 passed, 1 deselected in 5.84s
+tué     doublons à étiquettes contradictoires gardés     1 failed, 16 passed, 1 deselected in 6.07s
+tué     découpe non stratifiée (mélange global)          1 failed, 16 passed, 1 deselected in 6.15s
+tué     ln_f laissé gelé                                 2 failed, 15 passed, 1 deselected in 5.38s
+tué     perte moyennée par lot (moyenne des moyennes)    1 failed, 16 passed, 1 deselected in 5.67s
+tué     gradients jamais remis à zéro                    1 failed, 16 passed, 1 deselected in 6.24s
+tué     précision et rappel inversés                     1 failed, 16 passed, 1 deselected in 5.32s
+9/9 mutants tués
+tué     réponse encodée sans l'espace                    2 failed, 12 passed, 1 deselected in 5.75s
+tué     ligne Input gardée quand l'entrée est vide       1 failed, 13 passed, 1 deselected in 6.27s
+tué     une cible de prompt de trop masquée              3 failed, 11 passed, 1 deselected in 6.21s
+tué     fin de texte de la réponse masquée               3 failed, 11 passed, 1 deselected in 5.70s
+tué     remplissage de y par pad_id                      2 failed, 12 passed, 1 deselected in 5.83s
+tué     troncature qui garde la fin                      1 failed, 13 passed, 1 deselected in 6.04s
+tué     moyenne sur les B·T positions                    3 failed, 11 passed, 1 deselected in 5.17s
+tué     ignore_index codé en dur à -100                  1 failed, 13 passed, 1 deselected in 5.74s
+tué     cibles ignorées remplacées par le token 0        3 failed, 11 passed, 1 deselected in 5.36s
+tué     évaluation : moyenne des moyennes de lots        1 failed, 13 passed, 1 deselected in 6.66s
+tué     évaluation : mode d'origine perdu                1 failed, 13 passed, 1 deselected in 7.21s
+tué     gradients jamais remis à zéro                    1 failed, 13 passed, 1 deselected in 6.32s
+tué     fin de texte renvoyée avec la réponse            2 failed, 12 passed, 1 deselected in 6.96s
+tué     pas de recadrage au contexte                     1 failed, 13 passed, 1 deselected in 5.93s
+tué     correspondance insensible à la casse             1 failed, 13 passed, 1 deselected in 6.54s
+15/15 mutants tués
+tué     GPU absent : repli muet sur le CPU               1 failed, 30 passed, 2 deselected in 7.59s
+tué     moments d'AdamW comptés sur tous les paramètres  1 failed, 30 passed, 2 deselected in 7.57s
+tué     Go au lieu de Gio                                1 failed, 30 passed, 2 deselected in 7.68s
+tué     écriture directe, non atomique                   1 failed, 30 passed, 2 deselected in 8.38s
+tué     générateurs aléatoires non restaurés             2 failed, 29 passed, 2 deselected in 8.55s
+tué     optimiseur non restauré                          6 failed, 25 passed, 2 deselected in 7.92s
+tué     format du fichier non vérifié                    1 failed, 30 passed, 2 deselected in 9.49s
+tué     historique des pertes perdu à la reprise         4 failed, 27 passed, 2 deselected in 8.79s
+tué     aucun point de contrôle régulier                 3 failed, 28 passed, 2 deselected in 8.52s
+tué     budget de temps ignoré                           1 failed, 30 passed, 2 deselected in 7.79s
+tué     rien de sauvé à l'arrêt                          2 failed, 29 passed, 2 deselected in 8.49s
+tué     carnet qui lance uv sync                         2 failed, 29 passed, 2 deselected in 8.81s
+tué     scan : chemins Windows oubliés                   1 failed, 30 passed, 2 deselected in 9.14s
+tué     accumulation qui ne tombe pas juste acceptée     1 failed, 30 passed, 2 deselected in 7.11s
+tué     intégrité : SHA-256 ignoré                       1 failed, 30 passed, 2 deselected in 8.33s
+tué     documents sans <|endoftext|> en tête             1 failed, 30 passed, 2 deselected in 7.79s
+tué     encodage qui interprète « <|endoftext|> » écrit  1 failed, 30 passed, 2 deselected in 8.65s
+tué     train écrit avant val                            1 failed, 30 passed, 2 deselected in 8.78s
+tué     tokens relus en int16                            2 failed, 29 passed, 2 deselected in 7.66s
+tué     lot : micro-lot ignoré                           2 failed, 29 passed, 2 deselected in 8.76s
+tué     lot : accumulation oubliée                       1 failed, 30 passed, 2 deselected in 8.00s
+tué     lot : cibles non décalées                        1 failed, 30 passed, 2 deselected in 7.92s
+tué     lot : dernière fenêtre sans cible                1 failed, 30 passed, 2 deselected in 8.66s
+tué     attention fusionnée non causale                  1 failed, 30 passed, 2 deselected in 7.96s
+tué     attention jamais fusionnée                       1 failed, 30 passed, 2 deselected in 8.25s
+tué     weight decay sur les biais et LayerNorm          8 failed, 23 passed, 2 deselected in 5.66s
+tué     betas d'Adam par défaut                          1 failed, 30 passed, 2 deselected in 7.70s
+tué     graine oubliée                                   4 failed, 27 passed, 2 deselected in 7.92s
+tué     historique perdu à la reprise (reproduction)     2 failed, 29 passed, 2 deselected in 7.98s
+tué     budget de temps ignoré (reproduction)            1 failed, 30 passed, 2 deselected in 7.00s
+tué     lr calculée mais jamais appliquée                1 failed, 30 passed, 2 deselected in 7.51s
+tué     gradients remis à zéro à chaque micro-lot        1 failed, 30 passed, 2 deselected in 7.75s
+tué     perte non divisée par l'accumulation             1 failed, 30 passed, 2 deselected in 7.60s
+tué     rognage à 5 au lieu de 1                         1 failed, 30 passed, 2 deselected in 7.47s
+tué     pas d'évaluation au dernier pas                  1 failed, 30 passed, 2 deselected in 8.11s
+tué     aucun point de contrôle régulier (reproduction)  1 failed, 30 passed, 2 deselected in 7.34s
+tué     rien de sauvé à l'arrêt (reproduction)           1 failed, 30 passed, 2 deselected in 7.02s
+tué     journal : pas refaits comptés deux fois          1 failed, 30 passed, 2 deselected in 8.27s
+38/38 mutants tués
+== 4c. Tenseurs dorés : régénération identique
+régénération : OK (écart max 0.000e+00 ; entrées identiques bit à bit)
+== 5. Tenseurs dorés : sommes de contrôle
+14 fichier(s) vérifié(s), 0 problème(s)
+== 6. Portes : ouverture avec les solutions de référence
+VERDICT OK
+== 7. Rust
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+== 8. Interface (guides publics + scellés déchiffrés en mémoire)
+13 PASS, 0 ERROR
+== REPRODUCTION OK
+
+# code de retour : 0

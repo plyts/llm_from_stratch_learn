@@ -2,7 +2,8 @@
 
     uv run python scripts/archive_scenario.py install   ->  build/archives/scenario-install-<commit>.zip
 
-Contenu : guides publics, blocs scellés et portes du scénario, captures (toutes : instantané du dépôt
+Contenu : guides publics, blocs scellés et portes du scénario (dans `locked/` et
+`guides/assets/locked/`, les blocs du scénario seulement), captures (toutes : instantané du dépôt
 à la fin du scénario), compagnons publics et glossaire, publications rédigées (FR/EN), code,
 tests, journal, rapport, et un MANIFEST.txt (SHA-256 de chaque fichier). Aucune clé en clair : les
 blocs restent chiffrés, l'archive n'apporte rien de plus que le dépôt.
@@ -41,6 +42,7 @@ COMMUN = [
     "companions/glossaire/",
     ".github/",
 ]
+LOCKED_JS = "guides/assets/locked/"
 
 
 def main() -> int:
@@ -59,6 +61,8 @@ def main() -> int:
     ).stdout.strip()
 
     def wanted(p: str) -> bool:
+        if p.startswith(LOCKED_JS):  # un fichier par bloc chiffré : ceux du scénario seulement
+            return Path(p).stem in ids
         if any(p == c or (c.endswith("/") and p.startswith(c)) for c in COMMUN):
             return True
         if p.startswith("captures/"):  # instantané complet des captures à la fin du scénario
