@@ -170,6 +170,10 @@ PAGE_BLANCHE = {
     "S2-3": (["tests/test_s2_3_weights.py"], "exercises/S2-3/s2_3_weights.py"),
     "S2-4": (["tests/test_s2_4_classify.py"], "exercises/S2-4/s2_4_classify.py"),
     "S2-5": (["tests/test_s2_5_instructions.py"], "exercises/S2-5/s2_5_instructions.py"),
+    "S2-6": (
+        ["tests/test_s2_6_distant.py", "tests/test_s2_6_reproduction.py"],
+        "exercises/S2-6/s2_6_distant.py",
+    ),
 }
 
 

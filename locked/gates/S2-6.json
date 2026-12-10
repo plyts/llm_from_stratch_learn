@@ -1,0 +1,770 @@
+{
+ "format": 1,
+ "porte": "S2-6",
+ "titre": "S2-6 Option Colab ou Kaggle : entraîner sur un GPU distant sans rien perdre",
+ "bloc_suivant": "S2-EXAM",
+ "genere_le": "2026-12-10",
+ "exercices": [
+  {
+   "id": "E1",
+   "type": "calcul",
+   "etape": "Le matériel et le budget mémoire",
+   "titre": "Ça tient dans la carte ?",
+   "enonce": "Pour chaque cas, compte les octets d'un entraînement en float32 avec AdamW : poids 4 octets par paramètre, puis, pour chaque paramètre ENTRAÎNABLE, gradient 4 octets et deux moments d'AdamW 4 + 4 octets (`entrainables` vaut null quand tout le modèle est entraîné). Le cas tient si total ≤ vram_gio × 2³⁰ octets (Gio, pas Go). Les activations ne sont pas comptées. `E1 = [total_1, tient_1, total_2, tient_2, total_3, tient_3]` (tient : 1 ou 0).",
+   "donnees": {
+    "cas": [
+     {
+      "n_params": 182332502,
+      "entrainables": null,
+      "vram_gio": 12
+     },
+     {
+      "n_params": 754192351,
+      "entrainables": null,
+      "vram_gio": 12
+     },
+     {
+      "n_params": 652769525,
+      "entrainables": 15820408,
+      "vram_gio": 24
+     }
+    ]
+   },
+   "indices": [
+    "Les poids comptent pour TOUS les paramètres, gelés compris.",
+    "Gradients et moments n'existent que pour les paramètres entraînables : 12 octets.",
+    "1 Gio = 2³⁰ = 1 073 741 824 octets, pas 10⁹."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "MpCfOPxRDK3FgquzmUKoNQ==",
+    "nonce": "ZPaT7z4QpybhquZQ",
+    "aad": "S2-6/E1",
+    "ct": "fH7GnVXxkoXtikqiYDc3XcbwEdIEzv03iUDIZhqcLzhYf9F2jolEYul9YckqVcVcSRsOjXRdBaIchjE5+3tEAI6U2otDhpkdr6M33HWZvqcVN4Nn+NVXQrY="
+   }
+  },
+  {
+   "id": "E2",
+   "type": "code",
+   "etape": "Le point de contrôle complet et atomique",
+   "titre": "save_checkpoint et load_checkpoint",
+   "enonce": "Dans `exercises/S2-6/porte_s2_6.py`, écris `save_checkpoint(path, model, opt, step, extra=None)` et `load_checkpoint(path, model, opt=None)`. Le fichier garde les poids, l'état de l'optimiseur, le pas, l'état des générateurs aléatoires (random et torch) et `extra` ; load restaure tout et renvoie un dict avec au moins `\"step\"` et `\"extra\"`. Les dossiers absents sont créés. L'écriture est ATOMIQUE : appelle `torch.save` (sous ce nom) sur un fichier temporaire du même dossier, puis `os.replace` ; si torch.save échoue, l'ancien fichier reste intact et le temporaire est effacé. La porte vérifie : le pas relu et trois pertes après reprise (modèle caché sans dropout), la reprise bit à bit avec dropout, puis une sauvegarde qui échoue en cours d'écriture.",
+   "donnees": {
+    "seed": 789927,
+    "k": 3,
+    "lots": [
+     {
+      "x": [
+       [
+        9,
+        5,
+        9,
+        1
+       ],
+       [
+        4,
+        4,
+        9,
+        2
+       ]
+      ],
+      "y": [
+       [
+        7,
+        8,
+        5,
+        1
+       ],
+       [
+        2,
+        5,
+        2,
+        8
+       ]
+      ]
+     },
+     {
+      "x": [
+       [
+        0,
+        5,
+        1,
+        11
+       ],
+       [
+        10,
+        1,
+        10,
+        0
+       ]
+      ],
+      "y": [
+       [
+        0,
+        9,
+        9,
+        6
+       ],
+       [
+        4,
+        3,
+        4,
+        4
+       ]
+      ]
+     },
+     {
+      "x": [
+       [
+        7,
+        1,
+        5,
+        10
+       ],
+       [
+        12,
+        12,
+        1,
+        6
+       ]
+      ],
+      "y": [
+       [
+        7,
+        10,
+        1,
+        2
+       ],
+       [
+        10,
+        3,
+        11,
+        3
+       ]
+      ]
+     },
+     {
+      "x": [
+       [
+        9,
+        7,
+        5,
+        8
+       ],
+       [
+        4,
+        0,
+        3,
+        9
+       ]
+      ],
+      "y": [
+       [
+        11,
+        8,
+        10,
+        10
+       ],
+       [
+        9,
+        11,
+        10,
+        9
+       ]
+      ]
+     },
+     {
+      "x": [
+       [
+        12,
+        11,
+        5,
+        0
+       ],
+       [
+        5,
+        4,
+        3,
+        3
+       ]
+      ],
+      "y": [
+       [
+        2,
+        0,
+        12,
+        5
+       ],
+       [
+        4,
+        12,
+        8,
+        10
+       ]
+      ]
+     },
+     {
+      "x": [
+       [
+        12,
+        4,
+        5,
+        7
+       ],
+       [
+        7,
+        5,
+        7,
+        12
+       ]
+      ],
+      "y": [
+       [
+        4,
+        12,
+        11,
+        5
+       ],
+       [
+        1,
+        7,
+        6,
+        8
+       ]
+      ]
+     }
+    ]
+   },
+   "indices": [
+    "model.state_dict(), opt.state_dict(), random.getstate(), torch.get_rng_state().",
+    "Sans l'état des générateurs, les masques du dropout ne sont plus les mêmes.",
+    "try: torch.save(payload, tmp); os.replace(tmp, path) / except: tmp.unlink(); raise."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "Td3SssFrt9/d5bUJ71Kf1Q==",
+    "nonce": "b/ev2UWDIYl0Q8Cv",
+    "aad": "S2-6/E2",
+    "ct": "h52d8ynYa3h9EJC3yJ11IVZPV6ELdkTis64uqXK5y3Gh5Tin5e5EgPCuUDhKnHLb0tFqYMsD2JJO/Eoh5G93MPxz977f193eE3XMpEufcMPrBTFd9mlimtj7cKBGnElByg=="
+   }
+  },
+  {
+   "id": "E3",
+   "type": "code",
+   "etape": "La reprise identique",
+   "titre": "train_resumable",
+   "enonce": "Dans le même fichier, écris `train_resumable(model, opt, batch_fn, max_steps, ckpt_path, ckpt_every=10, deadline_s=None, clock=time.monotonic)`. Si ckpt_path existe, reprends-y (pas, poids, optimiseur, générateurs, historique des pertes gardé dans extra[\"losses\"]). Chaque pas : (x, y) = batch_fn(step), logits (B, T, V), entropie croisée, zero_grad, backward, step ; après le pas, sauve si step % ckpt_every == 0. Temps : si deadline_s n'est pas None, lis clock() une fois au départ, puis une fois avant chaque pas, et nulle part ailleurs ; si le temps écoulé ≥ deadline_s, arrête-toi. À la sortie normale (fin ou temps), sauve si ce n'est pas déjà fait. Une exception venue de batch_fn (la coupure simulée) remonte sans rien sauver : une machine qui s'éteint ne sauve rien. Renvoie {\"step\", \"losses\" (tout l'historique), \"stopped\" (\"fin\" ou \"temps\"), \"resumed_from\"}.",
+   "donnees": {
+    "seed": 672231,
+    "tous_les": 3,
+    "coupure": 5,
+    "budget_s": 2.5,
+    "lots": [
+     {
+      "x": [
+       [
+        7,
+        4,
+        1,
+        3
+       ],
+       [
+        10,
+        10,
+        11,
+        2
+       ]
+      ],
+      "y": [
+       [
+        9,
+        9,
+        2,
+        9
+       ],
+       [
+        3,
+        2,
+        3,
+        0
+       ]
+      ]
+     },
+     {
+      "x": [
+       [
+        12,
+        8,
+        0,
+        6
+       ],
+       [
+        8,
+        5,
+        7,
+        1
+       ]
+      ],
+      "y": [
+       [
+        1,
+        5,
+        12,
+        10
+       ],
+       [
+        3,
+        8,
+        7,
+        0
+       ]
+      ]
+     },
+     {
+      "x": [
+       [
+        4,
+        7,
+        6,
+        11
+       ],
+       [
+        11,
+        2,
+        1,
+        0
+       ]
+      ],
+      "y": [
+       [
+        6,
+        5,
+        10,
+        3
+       ],
+       [
+        8,
+        10,
+        7,
+        9
+       ]
+      ]
+     },
+     {
+      "x": [
+       [
+        3,
+        10,
+        0,
+        5
+       ],
+       [
+        2,
+        7,
+        5,
+        12
+       ]
+      ],
+      "y": [
+       [
+        4,
+        4,
+        7,
+        4
+       ],
+       [
+        8,
+        4,
+        3,
+        4
+       ]
+      ]
+     },
+     {
+      "x": [
+       [
+        9,
+        8,
+        3,
+        8
+       ],
+       [
+        12,
+        4,
+        1,
+        10
+       ]
+      ],
+      "y": [
+       [
+        11,
+        6,
+        4,
+        8
+       ],
+       [
+        11,
+        10,
+        5,
+        0
+       ]
+      ]
+     },
+     {
+      "x": [
+       [
+        0,
+        10,
+        8,
+        2
+       ],
+       [
+        10,
+        10,
+        5,
+        2
+       ]
+      ],
+      "y": [
+       [
+        6,
+        5,
+        11,
+        4
+       ],
+       [
+        4,
+        7,
+        4,
+        5
+       ]
+      ]
+     }
+    ]
+   },
+   "indices": [
+    "La porte coupe au pas `coupure`, puis relance avec un modèle neuf : il doit repartir du dernier multiple de tous_les.",
+    "Horloge factice 0, 1, 2, … : avec deadline 3,5, trois pas puis arrêt.",
+    "L'historique des pertes voyage dans extra ; sans lui, la courbe repart de zéro."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "65oYgYK8701mrnHAo+sJaw==",
+    "nonce": "qhAAbWHvh5crYowD",
+    "aad": "S2-6/E3",
+    "ct": "SKb+8SL9FHfj4EoJ3tuV2NPypqJRO80QHVp4XE7XOsAFlm7QnNPepoDUnj/39sXw9/4Q0OruwD3Jhf/Xj+NMn5pqKQ=="
+   }
+  },
+  {
+   "id": "E4",
+   "type": "bug",
+   "etape": "Les lots par (pas, micro-lot)",
+   "titre": "batch_at bogue",
+   "enonce": "Cette fonction rend le lot (x, y) du micro-lot `micro` du pas `step` : B séquences de T tokens prises dans une fenêtre de B·T + 1 tokens consécutifs, y étant x décalé d'un token. Les fenêtres se lisent dans l'ordre (pas 0 micro 0, pas 0 micro 1, …, pas 1 micro 0, …) et l'on revient au début quand le fichier est épuisé. Le numéro de fenêtre ne dépend que de (pas, micro-lot) : c'est ce qui permet de reprendre au pas 20 avec les mêmes données, sans aucun état caché. Elle contient exactement un bug. Copie-la dans `exercises/S2-6/porte_s2_6.py` (même nom) et corrige-la. La porte l'appelle sur `tokens` (une liste) pour chaque couple (pas, micro-lot) de `appels`, dans l'ordre.\n\n```python\ndef batch_at(tokens, step, micro, B, T, accum):\n    span = B * T\n    n_windows = (len(tokens) - 1) // span\n    w = (step * accum) % n_windows\n    buf = tokens[w * span : w * span + span + 1]\n    x = [buf[i * T : (i + 1) * T] for i in range(B)]\n    y = [buf[i * T + 1 : (i + 1) * T + 1] for i in range(B)]\n    return x, y\n```",
+   "donnees": {
+    "code_bogue": "def batch_at(tokens, step, micro, B, T, accum):\n    span = B * T\n    n_windows = (len(tokens) - 1) // span\n    w = (step * accum) % n_windows\n    buf = tokens[w * span : w * span + span + 1]\n    x = [buf[i * T : (i + 1) * T] for i in range(B)]\n    y = [buf[i * T + 1 : (i + 1) * T + 1] for i in range(B)]\n    return x, y\n",
+    "tokens": [
+     286,
+     18,
+     671,
+     959,
+     892,
+     245,
+     928,
+     838,
+     699,
+     299,
+     48,
+     861,
+     198,
+     493,
+     817,
+     443,
+     661,
+     796,
+     372,
+     276,
+     3,
+     982,
+     62,
+     859,
+     209,
+     289,
+     485,
+     995,
+     48,
+     5,
+     422,
+     328,
+     712,
+     439,
+     441,
+     826,
+     545,
+     95,
+     471,
+     844,
+     464,
+     822,
+     912,
+     720,
+     513,
+     376,
+     780,
+     797
+    ],
+    "B": 2,
+    "T": 3,
+    "accum": 2,
+    "appels": [
+     [
+      0,
+      0
+     ],
+     [
+      7,
+      0
+     ],
+     [
+      22,
+      1
+     ],
+     [
+      0,
+      0
+     ]
+    ]
+   },
+   "indices": [
+    "Avec accum = 2, liste les fenêtres lues par les pas 0, 1 et 2 : aucune ne doit revenir avant la fin du fichier, aucune ne doit être sautée.",
+    "La dernière fenêtre utile a besoin de B·T + 1 tokens : un de plus pour la dernière cible.",
+    "Vérifie x[0][1:] == y[0][:-1] sur un appel."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "twVjL2OhDs9/26K0H95OEw==",
+    "nonce": "SClAaQrdlBPTmtgU",
+    "aad": "S2-6/E4",
+    "ct": "EEeoi8GzLIZimBtcP21uWDFihKOsApA+WaS92pQ6GFfo5j76A7MxIKEb4IYhrVx91aGpSyAK/d/T/8bfTfYuYbNo13yFpvr+2YxlpKg="
+   }
+  },
+  {
+   "id": "E5",
+   "type": "calcul",
+   "etape": "Le plan de la reproduction et la session",
+   "titre": "Plan de la reproduction",
+   "enonce": "Hypothèses de l'exercice (pas_ms et sauvegarde_ms ne sont pas des mesures). Micro-lots de B séquences de T tokens, tokens_par_pas tokens par pas d'optimiseur, tokens_total tokens à voir. (a) Donne l'accumulation (micro-lots par pas) et le nombre de pas au total. (b) Une session part du pas 0 avec budget_ms : avant chaque pas, si le temps écoulé ≥ budget_ms, on s'arrête ; un pas dure pas_ms ; après chaque pas multiple de tous_les, une sauvegarde de sauvegarde_ms ; à l'arrêt, une dernière sauvegarde si le dernier pas n'est pas déjà sauvé (elle compte dans le temps). Donne les pas faits, les sauvegardes, la durée totale en ms, puis le nombre de sessions identiques pour finir (arrondi au-dessus). (c) Une autre session part du pas 0, sans budget, et est coupée net à coupure_ms : un pas ou une sauvegarde en cours à cet instant est perdu. Donne le pas de reprise et les pas perdus avec une écriture atomique, puis les pas perdus avec une écriture directe (une sauvegarde interrompue laisse alors un fichier illisible : on repart de zéro). `E5 = [accumulation, pas_total, pas_par_session, sauvegardes, duree_ms, sessions, reprise, perdus_atomique, perdus_direct]`.",
+   "donnees": {
+    "B": 2,
+    "T": 256,
+    "tokens_par_pas": 65536,
+    "tokens_total": 83427328,
+    "pas_ms": 11900,
+    "sauvegarde_ms": 17000,
+    "tous_les": 75,
+    "budget_ms": 10260000,
+    "coupure_ms": 3631019
+   },
+   "indices": [
+    "accumulation = tokens_par_pas / (B·T) ; pas au total = tokens_total / tokens_par_pas.",
+    "Simule la session en dix lignes de Python : t += pas_ms, puis, si pas % tous_les == 0, t += sauvegarde_ms.",
+    "Écriture atomique : la sauvegarde interrompue n'existe pas, on reprend à la précédente. Écriture directe : plus aucun point de contrôle lisible."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "UEnU/Zj+Y24vuy3Dm98uDA==",
+    "nonce": "89prRxl6Z/pHumoU",
+    "aad": "S2-6/E5",
+    "ct": "515jG8FAgd3fJp1yvmhjN/SrDywielb+Ag5+aqfOZxnZR3aqHc3YSS6fTNVpfOy2QtO8wiKteRpov4nRHW6PrXmODAMnPF5NFJDZLeEZbwdAAJgEakxHEQ=="
+   }
+  },
+  {
+   "id": "E6",
+   "type": "code",
+   "etape": "Rapatrier sans fuite",
+   "titre": "scan_secrets",
+   "enonce": "Dans le même fichier, écris `scan_secrets(text)` : pour chaque ligne (numérotée à partir de 1) et chaque type dont l'expression régulière trouve au moins une occurrence (re.search), un couple (ligne, type) ; liste sans doublon, triée par ligne puis par type ; jamais la valeur trouvée. Types et expressions : `github` : `\\b(?:gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{22,})` ; `huggingface` : `\\bhf_[A-Za-z0-9]{30,}` ; `cle_api` : `\\bsk-[A-Za-z0-9_-]{20,}` ; `aws` : `\\bAKIA[0-9A-Z]{16}\\b` ; `chemin_prive` : `/home/[^/\\s]+/|/Users/[^/\\s]+/|[A-Za-z]:\\\\Users\\\\[^\\\\\\s]+`. La porte assemble un texte de journal et compare ta liste.",
+   "donnees": {
+    "lignes": [
+     [
+      {
+       "t": "export GH_TOKEN="
+      },
+      {
+       "p": "ghp_",
+       "c": "N7h7V0C7vHNUp295M1S3AxUoEeENZjR3gDi3iLzv"
+      }
+     ],
+     [
+      {
+       "t": "epoch 3 | perte 2.41 | val 2.57"
+      }
+     ],
+     [
+      {
+       "t": "faux amis : hf_court sk-court akiaxxxxxxxxxxxxxxxx /home/partage"
+      }
+     ],
+     [
+      {
+       "t": "OPENAI="
+      },
+      {
+       "p": "sk-",
+       "c": "6hl3KuEdOlhRs9RMPgZe63wrr"
+      }
+     ],
+     [
+      {
+       "t": "id"
+      },
+      {
+       "p": "ghp_",
+       "c": "8WPNsSQtRzP19eWjli7JN3FrftlluZnAR7Oj"
+      }
+     ],
+     [
+      {
+       "t": "File \""
+      },
+      {
+       "p": "C:\\Users\\",
+       "c": "camille\\llm\\python\\s2\\s2_6_distant.py"
+      },
+      {
+       "t": "\", line 42"
+      }
+     ],
+     [
+      {
+       "t": "fin : aucune alerte attendue ici"
+      }
+     ],
+     [
+      {
+       "t": "cwd="
+      },
+      {
+       "p": "/home/",
+       "c": "camille/llm"
+      }
+     ],
+     [
+      {
+       "t": "AWS="
+      },
+      {
+       "p": "AKIA",
+       "c": "TQS00CMEJ6SZZSGV"
+      },
+      {
+       "t": " HF="
+      },
+      {
+       "p": "hf_",
+       "c": "jqGLxD8uzmvbieCbYQzZdQEy6SfIk2"
+      }
+     ],
+     [
+      {
+       "t": "a="
+      },
+      {
+       "p": "gho_",
+       "c": "QY0Qlk6l0uI5qYSKtt2vMcHuJmTcR9inKKvT"
+      },
+      {
+       "t": " b="
+      },
+      {
+       "p": "ghs_",
+       "c": "0UIjyDTaFXNmP7LZv2f4uXmj7tkAbd3goh9ff8"
+      }
+     ]
+    ]
+   },
+   "indices": [
+    "enumerate(text.splitlines(), start=1).",
+    "sorted(set(...)) trie par ligne, puis par nom de type.",
+    "\\b exige une frontière de mot : « idghp_… » n'est pas un jeton GitHub ici."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "KIPng1Neoa1Q/PoOSHg0Gw==",
+    "nonce": "PAoJyNdZWdFFucll",
+    "aad": "S2-6/E6",
+    "ct": "0bcJKu4o6pGIFkyyhR8R+RiObnwlfYN4DMC8gSPZXIrnp9EtRic70+nCBykSeKrNDAmr+UldNzeyUI2AYEV12Dx1AQw="
+   }
+  },
+  {
+   "id": "E7",
+   "type": "expliquer",
+   "etape": "Résultats et limites",
+   "titre": "Explication notée",
+   "enonce": "Explique au tuteur (10 à 20 lignes), chiffres de CAP-S2-028 à l'appui : ce que le budget mémoire compte et ce qu'il oublie ; pourquoi le point de contrôle fait 12 octets par paramètre et pourquoi l'écriture doit être atomique ; ce que montrent les deux variantes ratées de la reprise ; comment la reproduction réduite se compare à build-nanogpt (tokens par pas, pas, tokens au total, vocabulaire 50 257 contre 50 304) et pourquoi aucune perte finale n'est promise ; pourquoi les lots ne dépendent que de (pas, micro-lot) ; ce que la miniature vérifie et ce qu'elle ne prouve pas ; pourquoi le carnet n'exécute pas `uv sync` et n'a besoin d'aucun jeton ; ce que tu vérifies avant de publier une capture. Grille /20 : exactitude 8, pourquoi 6, limites 4, clarté 2. Note ≥ 16 -> jeton `E7 = \"...\"`.",
+   "donnees": {
+    "sel_tuteur": "5f310b4b15330d2c",
+    "note_min": 16
+   },
+   "indices": [
+    "CAP-S2-028, sections 2 à 5 : le budget, le vrai fichier, la coupure et ses variantes.",
+    "Section 9 : le plan de gpt2-reduit face à build-nanogpt, puis la miniature coupée et reprise.",
+    "Sections 6, 8, 10 et 11 : le budget de temps, le carnet, l'attention fusionnée, et ce qui n'est mesuré que sur un GPU."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "7OicrQ5qU+xisTzUXp5Csw==",
+    "nonce": "f0X0aEg/ndrRjjRY",
+    "aad": "S2-6/E7",
+    "ct": "dsEYEhooPtIUSXS7e7AQHLESDVVx9o3F+ljLIbnHtBnWf8KQqS7qlFp4kqWvwEEGPS6Jjp0QfGvumJS5Jt8XxivoTH1RTsoenw=="
+   }
+  },
+  {
+   "id": "E8",
+   "type": "anki",
+   "etape": "Révision J+1",
+   "titre": "Cartes Anki J+1",
+   "enonce": "Au moins un jour après le début de S2-6, sans notes : `E8 = [r1, r2, r3, r4]`.",
+   "donnees": {
+    "cartes": [
+     "Argument de torch.load qui refuse d'exécuter du code venu du fichier ?",
+     "Commande absente du carnet, parce qu'elle installerait PyTorch pour CPU ?",
+     "Premier pas qui diffère quand on reprend sans l'état de l'optimiseur (CAP-S2-028) ?",
+     "Octets par paramètre entraînable pour poids, gradients et AdamW, en float32 ?"
+    ],
+    "idx": [
+     3,
+     6,
+     5,
+     0
+    ]
+   },
+   "indices": [
+    "Révise companions/anki/S2-6.csv.",
+    "La réponse attendue est le début du dos de la carte, avant le tiret long.",
+    "Les nombres sans guillemets ni espaces, les mots entre guillemets."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "wWr7YLHhQklL6XRteRitCA==",
+    "nonce": "ytk2N5oiNTUsBNJF",
+    "aad": "S2-6/E8",
+    "ct": "TAKEeBHaV02lK4gnQHZr1zZO/CATjBTwHh3A4t0/TraO9T/3I1wufe/LIY7Rk1o20VAwT8NrJXnY5oF2BR2nqw=="
+   }
+  }
+ ],
+ "cle": {
+  "kdf": "pbkdf2-sha256",
+  "iter": 200000,
+  "salt": "8dQYK2gTQUdizwWGuejFKg==",
+  "hash": "NT11VfuSf1dZo1/WUtB/4Nl51QXdTbqDe6dxDQyND7U="
+ }
+}

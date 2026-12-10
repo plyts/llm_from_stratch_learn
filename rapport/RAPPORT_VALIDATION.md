@@ -404,3 +404,33 @@ PyTorch installé (CAP-S2-025). (2) « Le cache viendra plus tard » retiré : n
 hypothèse non vérifiée. (5) parity à 0,60 sur 20 exemples est présenté comme à peine au-dessus du hasard.
 (6) ERR-0020 : capture des expériences refaite pour remettre les sections dans l'ordre ; seuls les temps
 changent, le guide cite la seconde exécution.
+
+## Livraison 16 — S2-6 Option Colab ou Kaggle : reproduction GPT-2 sur GPU distant (2026-12-10)
+
+| Exigence | Statut de preuve | Preuve / écart |
+|---|---|---|
+| Tests d'abord, état rouge capturé | EXÉCUTÉ ET VÉRIFIÉ | partie 1 : commit 75f702d, CAP-S2-026 (module absent) ; partie 2 : commit a837e52, CAP-S2-030 (15 tests rouges) |
+| Budget mémoire, point de contrôle atomique, reprise, fin de session, carnet, scan | EXÉCUTÉ ET VÉRIFIÉ | CAP-S2-032 : 31 tests PASS, 2 tests GPU désélectionnés ; tenseur doré `golden/S2-6` (1e-5) ; écriture atomique vérifiée par un `torch.save` qui échoue ; reprise bit à bit avec dropout |
+| Reproduction réduite façon build-nanogpt | EXÉCUTÉ ET VÉRIFIÉ (CPU) | accumulation égale à un grand lot (perte et norme à 1e-5) ; espion sur l'attention fusionnée ; lr du planning appliqué ; rognage ; lots par (pas, micro-lot) ; boucle coupée puis reprise identique ; ligne de commande et journal sans doublon ; recette relue dans `train_gpt2.py` et `fineweb.py` (dépôt build-nanogpt) |
+| Tests de mutation | EXÉCUTÉ ET VÉRIFIÉ | CAP-S2-029 : 38 mutants sur 38 tués, avec les tests qui tuent chacun. Exécution faite avant l'ajout de docstrings à 8 fonctions (aucun changement de comportement ; aucun motif de mutant ne touche ces lignes) |
+| Données FineWeb-Edu | EXÉCUTÉ ET VÉRIFIÉ (constantes) / EXÉCUTÉ PAR L'UTILISATEUR (téléchargement) | CAP-S2-031 : révision, taille (2 152 819 114 octets), SHA-256 et licence (odc-by) relus auprès de Hugging Face ; les 2,15 Go ne sont téléchargés que dans le carnet de l'élève ; `data/fineweb_edu/` ignoré par git (ERR-0023) |
+| Expériences et banc en CSV | EXÉCUTÉ ET VÉRIFIÉ | CAP-S2-028, 11 sections ; miniature : perte 10,833 → val 8,481 en 120 pas (102 ms par pas), coupure avant le pas 76 et reprise au pas 60 identiques bit à bit ; attention fusionnée : écart 6,56e-07, 329,9 ms contre 337,5 ms sur CPU (pas de différence nette) |
+| Reproduction sur GPU (Colab, Kaggle, RTX 3050) | EXÉCUTÉ PAR L'UTILISATEUR (à venir) / NON TESTÉ par l'IA | pas de GPU chez l'IA ; carnet prêt à lancer, avec points de contrôle sur Drive ou /kaggle/working et reprise automatique ; aucune vitesse, durée, pic mémoire ni perte finale n'est annoncé ; sections 3 et 11 des expériences et 2 tests marqués `gpu` à lancer par l'élève |
+| Budget cloud | EXÉCUTÉ ET VÉRIFIÉ | 0 € : Colab et Kaggle gratuits ; aucun service payant proposé |
+| Porte S2-6, bloc scellé par la clé S2-5 | EXÉCUTÉ ET VÉRIFIÉ | ci-verify : S2-5 bloc_suivant=OK, S2-6 fragments=OK, aucun secret en clair ; CAP-LOCK-S2-6 (0/8 puis 8/8, fragments masqués) ; 30 tirages sur 30 : réponses recalculées par le module, tous les bugs connus détectés (5 + 5 + 6 + 4 + 7 + 5), variantes correctes acceptées (module, `mkstemp`, indices explicites, plan réécrit indépendamment), élève de référence complet ; pire génération 13,9 s |
+| Guide HTML | EXÉCUTÉ ET VÉRIFIÉ | 12 tests UI PASS (18 pages) ; contraste min 6,41:1 (sombre) sur S2-6 ; CAP-UI-S2-6-* dans le bloc |
+| Page blanche, explication, Anki, récitation | PROPOSÉ | à réaliser par l'élève (Phase B) ; squelette généré depuis la référence (28 fonctions vidées, carnet et ligne de commande donnés) : 30 échecs sans erreur de collection, le test du carnet passe ; référence via la commande de la page blanche : 31 PASS ; 23 cartes Anki, dont les 11 de la porte |
+
+Compte rendu QA : 360 tests pytest PASS (7 désélectionnés : tests GPU), 12 tests UI PASS, ruff propre, ci-verify OK, tenseurs dorés vérifiés et
+régénérés à l'identique, carnet à jour. Les premières mesures de temps des expériences ont été prises
+pendant deux autres calculs (mutation et robustesse) : jetées, CAP-S2-028 refaite sur une machine libre.
+
+Compte rendu de l'auditeur : (1) aucune donnée GPU n'est présentée : statut « EXÉCUTÉ PAR L'UTILISATEUR »
+dans le guide, sans chiffre. (2) La licence de build-nanogpt vient de la section « License » de son README :
+le dépôt n'a pas de fichier LICENSE, c'est écrit tel quel dans CREDITS. (3) FineWeb-Edu : licence et
+citation lues dans la fiche du jeu à la révision figée ; les conditions de CommonCrawl sont mentionnées.
+(4) Les liens vers Colab et Kaggle n'ont pas été ouverts depuis l'environnement de l'IA : non donnés dans
+le pack NotebookLM. (5) « Aucune perte finale n'est promise » : le guide ne compare au modèle de Karpathy
+que par le nombre de tokens. (6) L'écart de 68 189 octets du point de contrôle est décrit sans être
+détaillé. (7) Le scan trouve un chemin du conteneur de l'IA dans CAP-I-001 : anomalie déjà notée en
+Livraison 3, citée dans le guide comme exemple.

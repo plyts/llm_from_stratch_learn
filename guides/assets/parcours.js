@@ -135,8 +135,8 @@ window.PARCOURS = [
     "id": "S2-6",
     "titre": "Option : reproduction GPT-2 (Colab/Kaggle)",
     "ouvert_par": "S2-5",
-    "produit": false,
-    "fichier": null
+    "produit": true,
+    "fichier": "S2-6.html"
    },
    {
     "id": "S2-EXAM",

@@ -1,5 +1,17 @@
 # Journal des modifications
 
+## [0.17.0] — 2026-12-10
+### Ajouté
+- S2-6 Option Colab ou Kaggle : `python/s2/s2_6_distant.py`, en deux parties, chacune avec ses tests d'abord (31 tests ; 2 tests GPU marqués, exclus de la CI). Partie 1, ne rien perdre : rapport d'environnement, `pick_device` sans repli muet (RuntimeError), budget mémoire en Gio (gelés et entraînables), point de contrôle complet (poids, optimiseur, pas, générateurs, historique) écrit de façon atomique (temporaire puis `os.replace`) et relu avec `weights_only=True`, reprise bit à bit, arrêt avant la fin de session ; tenseur doré `golden/S2-6`. Partie 2, reproduction réduite de GPT-2 124M façon build-nanogpt : un fichier FineWeb-Edu figé (révision, taille, SHA-256), documents précédés de 50256, tokens uint16, lots calculés à partir de (pas, micro-lot), accumulation, échauffement puis cosinus, AdamW (0,9 ; 0,95), weight decay sur les matrices, rognage à 1,0, bf16 ou fp16, attention fusionnée ; préréglage `gpt2-reduit` (1 500 pas de 2¹⁷ tokens) ; ligne de commande `preparer`, `entrainer` (reprise automatique, journal sans doublon), `openai`, `echantillons`.
+- Carnet `notebooks/S2_gpu_distant.ipynb` (18 cellules, vérifié à jour en CI) : partie A (tests GPU et expériences de S2-4 à S2-6), partie B (reproduction sur Drive ou /kaggle/working, sessions de 150 minutes au plus), scan des secrets avant le zip. Exécuté par l'élève : aucun chiffre GPU n'est donné.
+- Expériences sur CPU (CAP-S2-028) : budget mémoire pour 6 Gio, vrai point de contrôle (137 513 309 octets pour 11 453 760 paramètres), coupure au pas 28 et variantes (21 sans les générateurs, 22 sans l'optimiseur), budget de temps, surcoût des sauvegardes, carnet et scan, plan comparé à build-nanogpt (50,9 fois moins de tokens), reproduction en miniature coupée et reprise bit à bit, attention fusionnée (écart 6,56e-07) ; banc `benchmarks/results/s2_6_distant_cpu.csv`. `scripts/mutants_s2_6.py` : 38 mutants, tous tués (CAP-S2-029). Constantes FineWeb-Edu relues auprès de Hugging Face (CAP-S2-031).
+- Porte S2-6 (8 exercices, dont un `batch_at` bogué et le plan d'une reproduction) ; bloc S2-6 scellé avec la clé de S2-5 ; sa clé ouvrira S2-EXAM.
+- CREDITS : build-nanogpt (Karpathy, MIT d'après son README) et FineWeb-Edu (ODC-By v1.0, conditions de CommonCrawl). Dépendance de développement : pyarrow.
+### Corrigé
+- ERR-0021 : un mutant « Go au lieu de Gio » survivait ; cas limite ajouté au test du budget.
+- ERR-0022 : trois faiblesses des tests de la reproduction (tokens sans rien à apprendre, comparaison de poids aveugle à l'échelle du gradient, trois mutants survivants) ; oracles ajoutés, aucun test affaibli.
+- ERR-0023 : `data/fineweb_edu/` ajouté à `.gitignore`.
+
 ## [0.16.0] — 2026-12-09
 ### Ajouté
 - S2-5 Fine-tuning d'instructions : `python/s2/s2_5_instructions.py` (tests d'abord : 14 tests dont 1 sur GPT-2 124M ; 1 test GPU marqué, exclu de la CI) : format « Instruction / Input / Response » (ligne Input absente sans entrée), encodage avec frontière `n_prompt` et fin de texte 50256, lots décalés d'un token avec prompt et remplissage masqués à -100 (première fin de texte gardée), entropie croisée avec `ignore_index` (moyenne sur les cibles gardées, gradient nul ailleurs, erreur si tout est ignoré), perte d'évaluation pondérée par token, entraînement AdamW, génération gloutonne arrêtée à la fin de texte et bornée au contexte, correspondance exacte ; tenseur doré `golden/S2-5` (perte et gradient calculés avec `math`).

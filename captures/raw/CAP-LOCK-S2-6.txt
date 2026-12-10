@@ -1,0 +1,42 @@
+$ PORTE_MASQUER=1 uv run python scripts/demo_porte_reference.py S2-6
+# date 2026-12-10 15:58 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.10GHz, 4 vCPU, 15.7 Gio RAM)
+### 1. Porte S2-6 fermée : élève sans réponse
+SKIP  E1 Ça tient dans la carte ? (pas de réponse ou exception)
+SKIP  E2 save_checkpoint et load_checkpoint (pas de réponse ou exception)
+SKIP  E3 train_resumable (pas de réponse ou exception)
+SKIP  E4 batch_at bogue (pas de réponse ou exception)
+SKIP  E5 Plan de la reproduction (pas de réponse ou exception)
+SKIP  E6 scan_secrets (pas de réponse ou exception)
+SKIP  E7 Explication notée (pas de réponse ou exception)
+SKIP  E8 Cartes Anki J+1 (pas de réponse ou exception)
+
+Fragments gagnés : 0/8 (présentés dans le désordre)
+
+### 2. Porte S2-6 avec les solutions de référence (fragments masqués)
+PASS  E1 Ça tient dans la carte ?
+PASS  E2 save_checkpoint et load_checkpoint
+PASS  E3 train_resumable
+PASS  E4 batch_at bogue
+PASS  E5 Plan de la reproduction
+PASS  E6 scan_secrets
+PASS  E7 Explication notée
+PASS  E8 Cartes Anki J+1
+
+Fragments gagnés : 8/8 (présentés dans le désordre)
+  [Le point de contrôle complet et atomique] ■■■
+  [La reprise identique] ■■■
+  [Rapatrier sans fuite] ■■■
+  [Le matériel et le budget mémoire] ■■■
+  [Les lots par (pas, micro-lot)] ■■■
+  [Résultats et limites] ■■■
+  [Le plan de la reproduction et la session] ■■■
+  [Révision J+1] ■■■
+
+Tous les exercices sont réussis. Remets les fragments dans l'ordre logique du module,
+joins-les par des tirets, puis : python porte.py open S2-EXAM <clé>
+
+### 3. Mauvaise clé pour le bloc suivant
+Le bloc S2-EXAM n'est pas encore scellé dans le dépôt (pas encore produit).
+Clé : INCORRECTE
+
+# code de retour : 0

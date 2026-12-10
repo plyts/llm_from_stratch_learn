@@ -288,6 +288,18 @@
   "origine": "IA"
  },
  {
+  "id": "CAP-LOCK-S2-6",
+  "fichiers": [
+   "raw/CAP-LOCK-S2-6.txt",
+   "CAP-LOCK-S2-6.png"
+  ],
+  "date": "2026-12-10 15:58",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.10GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "PORTE_MASQUER=1 uv run python scripts/demo_porte_reference.py S2-6",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
   "id": "CAP-S1-001",
   "fichiers": [
    "raw/CAP-S1-001.txt",
@@ -833,8 +845,8 @@
    "raw/CAP-S2-028.txt",
    "CAP-S2-028.png"
   ],
-  "date": "2026-12-09 22:09",
-  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "date": "2026-12-10 15:57",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.10GHz, 4 vCPU, 15.7 Gio RAM)",
   "commande": "uv run python python/s2/s2_6_experiences.py",
   "statut": "EXÉCUTÉ ET VÉRIFIÉ",
   "origine": "IA"
@@ -845,8 +857,8 @@
    "raw/CAP-S2-029.txt",
    "CAP-S2-029.png"
   ],
-  "date": "2026-12-09 22:10",
-  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "date": "2026-12-10 15:55",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.10GHz, 4 vCPU, 15.7 Gio RAM)",
   "commande": "uv run python scripts/mutants_s2_6.py",
   "statut": "EXÉCUTÉ ET VÉRIFIÉ",
   "origine": "IA"
@@ -860,6 +872,30 @@
   "date": "2026-12-09 22:23",
   "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
   "commande": "uv run pytest tests/test_s2_6_reproduction.py -q 2>&1 | tail -18",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
+  "id": "CAP-S2-031",
+  "fichiers": [
+   "raw/CAP-S2-031.txt",
+   "CAP-S2-031.png"
+  ],
+  "date": "2026-12-10 15:27",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.10GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "uv run python -c \"from huggingface_hub import HfApi; import sys; sys.path.insert(0, 'python'); from s2.s2_6_distant import FINEWEB as F; a = HfApi(); i = a.dataset_info(F['repo'], revision=F['revision']); print('dépôt', F['repo'], '| révision', i.sha, '| licence', i.card_data.get('license')); f = [x for x in a.list_repo_tree(F['repo'], repo_type='dataset', path_in_repo='sample/10BT', revision=F['revision']) if x.path == F['file']][0]; print('fichier', f.path, '| taille', f.size, '| sha256', f.lfs.sha256); print('constantes du module identiques :', (i.sha, f.size, f.lfs.sha256) == (F['revision'], F['size'], F['sha256']))\"",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
+  "id": "CAP-S2-032",
+  "fichiers": [
+   "raw/CAP-S2-032.txt",
+   "CAP-S2-032.png"
+  ],
+  "date": "2026-12-10 15:57",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.10GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "uv run pytest tests/test_s2_6_distant.py tests/test_s2_6_reproduction.py -q 2>&1 | tail -3",
   "statut": "EXÉCUTÉ ET VÉRIFIÉ",
   "origine": "IA"
  },

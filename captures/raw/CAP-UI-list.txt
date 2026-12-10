@@ -66,3 +66,7 @@ CAP-UI-S2-5-clair-bureau.png
 CAP-UI-S2-5-clair-mobile.png
 CAP-UI-S2-5-sombre-bureau.png
 CAP-UI-S2-5-sombre-mobile.png
+CAP-UI-S2-6-clair-bureau.png
+CAP-UI-S2-6-clair-mobile.png
+CAP-UI-S2-6-sombre-bureau.png
+CAP-UI-S2-6-sombre-mobile.png

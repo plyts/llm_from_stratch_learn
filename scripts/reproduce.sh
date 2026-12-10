@@ -31,6 +31,7 @@ uv run python porte.py test S2-2 --fichier python/s2/s2_2_decoding.py
 uv run python porte.py test S2-3 --fichier python/s2/s2_3_weights.py
 uv run python porte.py test S2-4 --fichier python/s2/s2_4_classify.py
 uv run python porte.py test S2-5 --fichier python/s2/s2_5_instructions.py
+uv run python porte.py test S2-6 --fichier python/s2/s2_6_distant.py
 uv run python python/s2/s2_2_vocab_corpus.py
 uv run python python/s2/s2_3_memoire.py
 uv run python scripts/mutants_s2_3.py
