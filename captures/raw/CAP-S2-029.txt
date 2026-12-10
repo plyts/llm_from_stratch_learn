@@ -1,31 +1,81 @@
 $ uv run python scripts/mutants_s2_6.py
-# date 2026-12-09 22:10 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
-tué     GPU absent : repli muet sur le CPU               1 failed, 13 passed, 1 deselected in 2.23s
+# date 2026-12-10 15:55 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.10GHz, 4 vCPU, 15.7 Gio RAM)
+tué     GPU absent : repli muet sur le CPU               1 failed, 30 passed, 2 deselected in 9.78s
         tué par : test_choix_du_device
-tué     moments d'AdamW comptés sur tous les paramètres  1 failed, 13 passed, 1 deselected in 2.22s
+tué     moments d'AdamW comptés sur tous les paramètres  1 failed, 30 passed, 2 deselected in 10.07s
         tué par : test_budget_memoire
-tué     Go au lieu de Gio                                1 failed, 13 passed, 1 deselected in 2.31s
+tué     Go au lieu de Gio                                1 failed, 30 passed, 2 deselected in 9.95s
         tué par : test_budget_memoire
-tué     écriture directe, non atomique                   1 failed, 13 passed, 1 deselected in 2.40s
+tué     écriture directe, non atomique                   1 failed, 30 passed, 2 deselected in 8.70s
         tué par : test_point_de_controle_ecriture_atomique
-tué     générateurs aléatoires non restaurés             2 failed, 12 passed, 1 deselected in 2.47s
+tué     générateurs aléatoires non restaurés             2 failed, 29 passed, 2 deselected in 10.02s
         tué par : test_point_de_controle_aller_retour, test_reprise_identique_bit_a_bit_avec_dropout
-tué     optimiseur non restauré                          4 failed, 10 passed, 1 deselected in 2.10s
-        tué par : test_point_de_controle_aller_retour, test_tenseur_dore_coupure_puis_reprise, test_reprise_identique_bit_a_bit_avec_dropout, test_arret_avant_la_fin_de_session
-tué     format du fichier non vérifié                    1 failed, 13 passed, 1 deselected in 1.98s
+tué     optimiseur non restauré                          6 failed, 25 passed, 2 deselected in 9.42s
+        tué par : test_point_de_controle_aller_retour, test_tenseur_dore_coupure_puis_reprise, test_reprise_identique_bit_a_bit_avec_dropout, test_arret_avant_la_fin_de_session, test_coupure_puis_reprise_identique, test_budget_de_temps_puis_reprise
+tué     format du fichier non vérifié                    1 failed, 30 passed, 2 deselected in 9.77s
         tué par : test_point_de_controle_format_inconnu
-tué     historique des pertes perdu à la reprise         4 failed, 10 passed, 1 deselected in 1.95s
+tué     historique des pertes perdu à la reprise         4 failed, 27 passed, 2 deselected in 9.57s
         tué par : test_tenseur_dore_coupure_puis_reprise, test_reprise_identique_bit_a_bit_avec_dropout, test_reprise_quand_tout_est_deja_fait, test_arret_avant_la_fin_de_session
-tué     aucun point de contrôle régulier                 3 failed, 11 passed, 1 deselected in 2.07s
+tué     aucun point de contrôle régulier                 3 failed, 28 passed, 2 deselected in 9.94s
         tué par : test_tenseur_dore_coupure_puis_reprise, test_reprise_identique_bit_a_bit_avec_dropout, test_points_de_controle_reguliers
-tué     budget de temps ignoré                           1 failed, 13 passed, 1 deselected in 1.93s
+tué     budget de temps ignoré                           1 failed, 30 passed, 2 deselected in 8.92s
         tué par : test_arret_avant_la_fin_de_session
-tué     rien de sauvé à l'arrêt                          2 failed, 12 passed, 1 deselected in 2.04s
+tué     rien de sauvé à l'arrêt                          2 failed, 29 passed, 2 deselected in 8.54s
         tué par : test_reprise_quand_tout_est_deja_fait, test_arret_avant_la_fin_de_session
-tué     carnet qui lance uv sync                         1 failed, 13 passed, 1 deselected in 2.14s
-        tué par : test_carnet_structure_et_contenu
-tué     scan : chemins Windows oubliés                   1 failed, 13 passed, 1 deselected in 2.54s
+tué     carnet qui lance uv sync                         2 failed, 29 passed, 2 deselected in 9.65s
+        tué par : test_carnet_structure_et_contenu, test_carnet_contient_la_reproduction
+tué     scan : chemins Windows oubliés                   1 failed, 30 passed, 2 deselected in 8.76s
         tué par : test_scan_des_secrets
-13/13 mutants tués
+tué     accumulation qui ne tombe pas juste acceptée     1 failed, 30 passed, 2 deselected in 8.13s
+        tué par : test_prereglages_et_accumulation
+tué     intégrité : SHA-256 ignoré                       1 failed, 30 passed, 2 deselected in 9.19s
+        tué par : test_source_fineweb_et_integrite
+tué     documents sans <|endoftext|> en tête             1 failed, 30 passed, 2 deselected in 8.41s
+        tué par : test_encodage_des_documents
+tué     encodage qui interprète « <|endoftext|> » écrit  1 failed, 30 passed, 2 deselected in 8.84s
+        tué par : test_encodage_des_documents
+tué     train écrit avant val                            1 failed, 30 passed, 2 deselected in 8.44s
+        tué par : test_fichiers_de_tokens
+tué     tokens relus en int16                            2 failed, 29 passed, 2 deselected in 9.67s
+        tué par : test_fichiers_de_tokens, test_ligne_de_commande_entrainer
+tué     lot : micro-lot ignoré                           2 failed, 29 passed, 2 deselected in 10.07s
+        tué par : test_lot_par_numero_de_pas_et_de_micro_lot, test_accumulation_egale_un_grand_lot
+tué     lot : accumulation oubliée                       1 failed, 30 passed, 2 deselected in 8.94s
+        tué par : test_lot_par_numero_de_pas_et_de_micro_lot
+tué     lot : cibles non décalées                        1 failed, 30 passed, 2 deselected in 9.21s
+        tué par : test_lot_par_numero_de_pas_et_de_micro_lot
+tué     lot : dernière fenêtre sans cible                1 failed, 30 passed, 2 deselected in 8.85s
+        tué par : test_lot_par_numero_de_pas_et_de_micro_lot
+tué     attention fusionnée non causale                  1 failed, 30 passed, 2 deselected in 9.05s
+        tué par : test_attention_fusionnee_identique
+tué     attention jamais fusionnée                       1 failed, 30 passed, 2 deselected in 8.69s
+        tué par : test_attention_fusionnee_identique
+tué     weight decay sur les biais et LayerNorm          8 failed, 23 passed, 2 deselected in 6.44s
+        tué par : test_groupes_de_parametres, test_boucle_historique_lr_et_evaluation, test_accumulation_egale_un_grand_lot, test_le_lr_du_planning_est_applique, test_rognage_de_la_norme, test_coupure_puis_reprise_identique, test_budget_de_temps_puis_reprise, test_ligne_de_commande_entrainer
+tué     betas d'Adam par défaut                          1 failed, 30 passed, 2 deselected in 9.61s
+        tué par : test_groupes_de_parametres
+tué     graine oubliée                                   4 failed, 27 passed, 2 deselected in 9.02s
+        tué par : test_accumulation_egale_un_grand_lot, test_le_lr_du_planning_est_applique, test_coupure_puis_reprise_identique, test_budget_de_temps_puis_reprise
+tué     historique perdu à la reprise (reproduction)     2 failed, 29 passed, 2 deselected in 9.62s
+        tué par : test_coupure_puis_reprise_identique, test_budget_de_temps_puis_reprise
+tué     budget de temps ignoré (reproduction)            1 failed, 30 passed, 2 deselected in 42.81s
+        tué par : test_budget_de_temps_puis_reprise
+tué     lr calculée mais jamais appliquée                1 failed, 30 passed, 2 deselected in 61.15s (0:01:01)
+        tué par : test_le_lr_du_planning_est_applique
+tué     gradients remis à zéro à chaque micro-lot        1 failed, 30 passed, 2 deselected in 112.62s (0:01:52)
+        tué par : test_accumulation_egale_un_grand_lot
+tué     perte non divisée par l'accumulation             1 failed, 30 passed, 2 deselected in 99.43s (0:01:39)
+        tué par : test_accumulation_egale_un_grand_lot
+tué     rognage à 5 au lieu de 1                         1 failed, 30 passed, 2 deselected in 104.61s (0:01:44)
+        tué par : test_rognage_de_la_norme
+tué     pas d'évaluation au dernier pas                  1 failed, 30 passed, 2 deselected in 97.33s (0:01:37)
+        tué par : test_boucle_historique_lr_et_evaluation
+tué     aucun point de contrôle régulier (reproduction)  1 failed, 30 passed, 2 deselected in 119.19s (0:01:59)
+        tué par : test_coupure_puis_reprise_identique
+tué     rien de sauvé à l'arrêt (reproduction)           1 failed, 30 passed, 2 deselected in 89.09s (0:01:29)
+        tué par : test_budget_de_temps_puis_reprise
+tué     journal : pas refaits comptés deux fois          1 failed, 30 passed, 2 deselected in 92.35s (0:01:32)
+        tué par : test_journal_sans_doublon_apres_reprise
+38/38 mutants tués
 
 # code de retour : 0

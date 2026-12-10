@@ -1,5 +1,5 @@
 $ uv run python python/s2/s2_6_experiences.py
-# date 2026-12-09 22:09 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+# date 2026-12-10 15:57 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.10GHz, 4 vCPU, 15.7 Gio RAM)
 
 === 1. Matériel ===
 {
@@ -35,10 +35,10 @@ carnet distant) : le tableau donne le pic réel, activations comprises.
 paramètres : 11,453,760 | clés du state_dict : 53
 lm_head.weight dans le state_dict, même mémoire que wte.weight : True
 estimation poids + 2 moments (12 o/param) : 137,445,120 octets
-fichier réel : 137,513,373 octets (131.1 Mio)
+fichier réel : 137,513,309 octets (131.1 Mio)
 les gradients ne sont pas sauvés : zero_grad(set_to_none=True) les recalcule
-sauvegarde : 203.9 ms | chargement : 82.2 ms (médianes sur 5)
-un pas d'entraînement de ce modèle : 544.2 ms (médiane sur 5)
+sauvegarde : 190.1 ms | chargement : 93.9 ms (médianes sur 5)
+un pas d'entraînement de ce modèle : 552.5 ms (médiane sur 5)
 GPT-2 124M : 124,439,808 × 12 o = 1,493,277,696 octets (1.39 Gio), CALCULÉ, non écrit sur disque
 
 === 5. Coupure au pas 28, reprise : identique bit à bit ? ===
@@ -56,24 +56,51 @@ sans l'optimiseur             20      9.078777      7.950291        22     2.57e
 pas refaits après la coupure : 7 (du pas 21 au pas 27)
 
 === 6. Fin de session : budget de temps réel, puis reprise ===
-session 1 : 31 pas en 1.5 s, arrêt = 'temps'
-session 2 : reprise au pas 31, 21 pas de plus, arrêt = 'temps'
+session 1 : 19 pas en 1.5 s, arrêt = 'temps'
+session 2 : reprise au pas 19, 32 pas de plus, arrêt = 'temps'
 même nombre de pas d'une traite : identique bit à bit ? oui
 
 === 7. Coût des points de contrôle (petit GPT) ===
-un pas : 48.36 ms | une sauvegarde : 69.16 ms (médianes)
+un pas : 48.25 ms | une sauvegarde : 56.58 ms (médianes)
 fichier : 38.0 Mio
 surcoût = sauvegarde / (k × pas), calculé à partir des deux médianes :
-  petit GPT k=  1 : 143.0 % | k= 10 :  14.3 % | k= 50 :   2.9 % | k=100 :   1.4 %
-  S2-1 cpu  k=  1 :  37.5 % | k= 10 :   3.7 % | k= 50 :   0.7 % | k=100 :   0.4 %
+  petit GPT k=  1 : 117.3 % | k= 10 :  11.7 % | k= 50 :   2.3 % | k=100 :   1.2 %
+  S2-1 cpu  k=  1 :  34.4 % | k= 10 :   3.4 % | k= 50 :   0.7 % | k=100 :   0.3 %
 
 === 8. Carnet distant et scan des secrets ===
-cellules : 13 (9 de code, 4 texte)
+cellules : 18 (13 de code, 5 texte)
 notebooks/S2_gpu_distant.ipynb à jour : oui
 alertes dans le carnet : 0
 faux jeton de démonstration -> [(2, 'github')] (la valeur n'est jamais rendue)
-captures/raw : 79 fichiers, 1 alerte(s)
+captures/raw : 81 fichiers, 1 alerte(s)
   CAP-I-001.txt:4: chemin_prive
+
+=== 9. La reproduction GPT-2 en miniature : le code du carnet, sur le corpus de S2-1 ===
+gpt2-reduit : 124,439,808 paramètres, T = 1024, 131,072 tokens par pas × 1500 pas = 196,608,000 tokens
+build-nanogpt (Karpathy) : 524,288 tokens par pas × 19,073 pas = 9,999,745,024 tokens, soit 50.9 fois plus
+micro-lots accumulés par pas selon --micro-batch : 1 -> 128 | 2 -> 64 | 4 -> 32 | 8 -> 16 | 16 -> 8
+durée d'un pas sur le GPU distant : NON MESURÉE ici (le carnet la journalise)
+corpus S2-1 découpé en 583 documents (paragraphes), 71,808 tokens, chacun précédé de <|endoftext|> (50256)
+val.bin 4,096 tokens (8,192 octets), train.bin 67,712 tokens ; meta.json : {"n_val": 4096, "n_train": 67712, "dtype": "uint16", "source": "data/corpus"}
+préréglage MINI (local) : d=64, 2 blocs, T=32, micro-lot 4, accumulation 2, 120 pas, lr max 0.003
+ pas perte train perte val
+   1      10.833          
+  30       7.451     8.905
+  60       6.087     9.151
+  90       7.463     8.717
+ 120       6.683     8.481
+durée : 12.3 s sur cpu (102 ms par pas)
+coupure avant le pas 76 : point de contrôle au pas 60
+reprise au pas 60, fin au pas 120 : historique et poids identiques bit à bit à la course d'une traite ? oui
+
+=== 10. Attention fusionnée (scaled_dot_product_attention) contre attention de S1-4 ===
+attentions remplacées : 2 (mêmes paramètres)
+écart max des logits (float32) : 6.56e-07
+avant + arrière, lot 4 × 256 : manuelle 337.5 ms | fusionnée 329.9 ms (médianes de 10, cpu)
+
+=== 11. Pic mémoire de la reproduction selon le micro-lot (gpt2-reduit, T = 1024) ===
+NON MESURÉ ici : pas de GPU. Sur le carnet ou la RTX 3050, ce tableau dit quel
+--micro-batch tient : poids + gradients + AdamW + activations, précision mixte.
 
 écrit : benchmarks/results/s2_6_distant_cpu.csv
 

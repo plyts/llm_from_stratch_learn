@@ -1,4 +1,5 @@
-"""S2-6 Expériences : budget mémoire, point de contrôle, coupure, reprise, carnet distant.
+"""S2-6 Expériences : budget mémoire, point de contrôle, coupure, reprise, carnet distant, et la
+reproduction GPT-2 en miniature.
 
     uv run python python/s2/s2_6_experiences.py                 # CPU, quelques minutes
     uv run python python/s2/s2_6_experiences.py --device cuda   # RTX 3050 ou carnet Colab/Kaggle
@@ -11,7 +12,9 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import copy
 import csv
+import dataclasses
 import datetime as dt
 import json
 import platform
@@ -38,6 +41,10 @@ VRAM_GIB = 6.0  # la RTX 3050 Laptop de l'élève
 SMALL = GPTConfig(vocab_size=50257, context_length=32, d_model=64, n_heads=2, n_layers=2)
 B_SMALL, LR, WD = 4, 1e-3, 0.1
 STEPS, EVERY, CRASH_AT = 40, 10, 27
+# Préréglage local de ce script (pas un préréglage du carnet) : la boucle de la reproduction,
+# assez petite pour le CPU et le corpus de S2-1 (environ 45 000 tokens).
+MINI = c.ReproPreset(64, 2, 2, 32, 4, 256, 120, 10, 3e-3, 3e-4, 0.1, 30, 8, 30)
+MINI_CRASH = 77  # lecture d'horloge qui coupe : avant le pas 76, dernier point de contrôle au 60
 
 
 def title(s: str) -> None:
@@ -369,6 +376,155 @@ def main() -> int:
     print(f"captures/raw : {n_files} fichiers, {len(alerts)} alerte(s)")
     for name, n, kind in alerts:
         print(f"  {name}:{n}: {kind}")
+
+    title("9. La reproduction GPT-2 en miniature : le code du carnet, sur le corpus de S2-1")
+    big = c.REPRO_PRESETS["gpt2-reduit"]
+    n124 = count_gpt_params(
+        GPTConfig(
+            vocab_size=50257,
+            context_length=big.context_length,
+            d_model=big.d_model,
+            n_heads=big.n_heads,
+            n_layers=big.n_layers,
+        )
+    )
+    ours, karpathy = big.tokens_per_step * big.max_steps, 2**19 * 19073
+    print(
+        f"gpt2-reduit : {n124:,d} paramètres, T = {big.context_length}, "
+        f"{big.tokens_per_step:,d} tokens par pas × {big.max_steps} pas = {ours:,d} tokens"
+    )
+    print(
+        f"build-nanogpt (Karpathy) : 524,288 tokens par pas × 19,073 pas = {karpathy:,d} tokens, "
+        f"soit {karpathy / ours:.1f} fois plus"
+    )
+    print(
+        "micro-lots accumulés par pas selon --micro-batch : "
+        + " | ".join(f"{mb} -> {c.grad_accum_steps(big, mb)}" for mb in (1, 2, 4, 8, 16))
+    )
+    print("durée d'un pas sur le GPU distant : NON MESURÉE ici (le carnet la journalise)")
+
+    docs: list[str] = []
+    for name in ("texte.txt", "code.txt"):
+        text = (ROOT / "data" / "corpus" / name).read_text(encoding="utf-8")
+        docs += [d for d in text.split("\n\n") if d.strip()]
+    encoded = list(c.encode_documents(docs))
+    n_tok = sum(len(d) for d in encoded)
+    n_val = 4096
+    print(
+        f"corpus S2-1 découpé en {len(docs)} documents (paragraphes), {n_tok:,d} tokens, "
+        f"chacun précédé de <|endoftext|> ({c.EOT})"
+    )
+    with tempfile.TemporaryDirectory() as tmp9:
+        tmp9 = Path(tmp9)
+        meta = c.write_token_files(encoded, tmp9, n_val, n_tok - n_val, source="data/corpus")
+        val_t, train_t = c.read_tokens(tmp9 / "val.bin"), c.read_tokens(tmp9 / "train.bin")
+        print(
+            f"val.bin {len(val_t):,d} tokens ({(tmp9 / 'val.bin').stat().st_size:,d} octets), "
+            f"train.bin {len(train_t):,d} tokens ; meta.json : {json.dumps(meta)}"
+        )
+        print(
+            f"préréglage MINI (local) : d={MINI.d_model}, {MINI.n_layers} blocs, "
+            f"T={MINI.context_length}, micro-lot {MINI.micro_batch}, accumulation "
+            f"{c.grad_accum_steps(MINI)}, {MINI.max_steps} pas, lr max {MINI.max_lr:g}"
+        )
+
+        t0 = time.perf_counter()
+        ref = c.pretrain(MINI, train_t, val_t, tmp9 / "a.pt", device=dev)
+        dur = time.perf_counter() - t0
+        tr = {s: loss for s, loss, _lr, _n in ref["history"]["train"]}
+        va = dict(ref["history"]["val"])
+        print(f"{'pas':>4s} {'perte train':>11s} {'perte val':>9s}")
+        for s in (1, *sorted(va)):
+            v = f"{va[s]:9.3f}" if s in va else f"{'':9s}"
+            print(f"{s:4d} {tr[s]:11.3f} {v}")
+        print(f"durée : {dur:.1f} s sur {dev} ({dur / MINI.max_steps * 1000:.0f} ms par pas)")
+
+        class Clock:
+            n = 0
+
+            def __call__(self) -> float:
+                self.n += 1
+                if self.n == MINI_CRASH:
+                    raise Crash("coupure simulée")
+                return 0.0
+
+        try:
+            c.pretrain(
+                MINI, train_t, val_t, tmp9 / "b.pt", device=dev, deadline_s=1e9, clock=Clock()
+            )
+        except Crash:
+            info = torch.load(tmp9 / "b.pt", weights_only=True)
+            print(
+                f"coupure avant le pas {MINI_CRASH - 1} : point de contrôle au pas {info['step']}"
+            )
+        res = c.pretrain(MINI, train_t, val_t, tmp9 / "b.pt", device=dev)
+        same = res["history"] == ref["history"] and same_weights(res["model"], ref["model"])
+        print(
+            f"reprise au pas {res['resumed_from']}, fin au pas {res['step']} : historique et "
+            f"poids identiques bit à bit à la course d'une traite ? {'oui' if same else 'NON'}"
+        )
+        rows += [
+            ("miniature", "perte_val_finale", va[MINI.max_steps]),
+            ("miniature", "pas_ms", dur / MINI.max_steps * 1000),
+        ]
+
+    title("10. Attention fusionnée (scaled_dot_product_attention) contre attention de S1-4")
+    att = dataclasses.replace(MINI, d_model=128, n_heads=4, context_length=256)
+    torch.manual_seed(0)
+    manual = c.make_model(att).to(dev)
+    fused = copy.deepcopy(manual)
+    print(f"attentions remplacées : {c.fuse_attention_(fused)} (mêmes paramètres)")
+    x = torch.randint(0, 50257, (4, att.context_length), device=dev)
+    with torch.no_grad():
+        diff = (manual(x) - fused(x)).abs().max().item()
+    print(f"écart max des logits (float32) : {diff:.2e}")
+    timings = {}
+    for name, m in (("manuelle", manual), ("fusionnée", fused)):
+
+        def fwd_bwd(m=m) -> None:
+            m.zero_grad(set_to_none=True)
+            m(x).float().logsumexp(-1).mean().backward()
+            sync(dev)
+
+        fwd_bwd()
+        timings[name] = median_ms(fwd_bwd, 10)
+    print(
+        f"avant + arrière, lot 4 × {att.context_length} : manuelle {timings['manuelle']:.1f} ms | "
+        f"fusionnée {timings['fusionnée']:.1f} ms (médianes de 10, {dev})"
+    )
+    rows += [("attention", "manuelle_ms", timings["manuelle"])]
+    rows += [("attention", "fusionnee_ms", timings["fusionnée"])]
+    del manual, fused
+
+    title("11. Pic mémoire de la reproduction selon le micro-lot (gpt2-reduit, T = 1024)")
+    if dev != "cuda":
+        print("NON MESURÉ ici : pas de GPU. Sur le carnet ou la RTX 3050, ce tableau dit quel")
+        print("--micro-batch tient : poids + gradients + AdamW + activations, précision mixte.")
+    else:
+        amp = c.amp_dtype_for(dev)
+        toks = torch.randint(0, 50257, (2**20,), dtype=torch.int64)
+        for mb in (1, 2, 4, 8, 16):
+            torch.manual_seed(0)
+            model = c.make_model(big, fused=True).to(dev)
+            opt = c.make_optimizer(model, big, dev)
+            torch.cuda.empty_cache()
+            torch.cuda.reset_peak_memory_stats()
+            try:
+                xb, yb = c.batch_at(toks, 0, 0, mb, big.context_length, 1)
+                with c._autocast(dev, amp):
+                    loss = c._loss(model, xb.to(dev), yb.to(dev))
+                loss.backward()
+                opt.step()
+                sync(dev)
+                peak = torch.cuda.max_memory_allocated() / 2**30
+                print(f"micro-lot {mb:2d} : pic {peak:.2f} Gio ({amp})")
+                rows.append(("gpt2-reduit", f"pic_gio_micro_{mb}", peak))
+            except torch.OutOfMemoryError:
+                print(f"micro-lot {mb:2d} : mémoire insuffisante")
+            finally:
+                del model, opt
+                loss = xb = yb = None
+                torch.cuda.empty_cache()
 
     when = dt.datetime.now(dt.UTC).strftime("%Y-%m-%d %H:%M")
     machine = f"{platform.system()} {platform.machine()} {dev}"

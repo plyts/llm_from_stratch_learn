@@ -1,0 +1,7 @@
+$ uv run python -c "from huggingface_hub import HfApi; import sys; sys.path.insert(0, 'python'); from s2.s2_6_distant import FINEWEB as F; a = HfApi(); i = a.dataset_info(F['repo'], revision=F['revision']); print('dépôt', F['repo'], '| révision', i.sha, '| licence', i.card_data.get('license')); f = [x for x in a.list_repo_tree(F['repo'], repo_type='dataset', path_in_repo='sample/10BT', revision=F['revision']) if x.path == F['file']][0]; print('fichier', f.path, '| taille', f.size, '| sha256', f.lfs.sha256); print('constantes du module identiques :', (i.sha, f.size, f.lfs.sha256) == (F['revision'], F['size'], F['sha256']))"
+# date 2026-12-10 15:27 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.10GHz, 4 vCPU, 15.7 Gio RAM)
+dépôt HuggingFaceFW/fineweb-edu | révision 87f09149ef4734204d70ed1d046ddc9ca3f2b8f9 | licence odc-by
+fichier sample/10BT/000_00000.parquet | taille 2152819114 | sha256 b1ba7b2ce4cb5ea6ef42dca40263eabb85f37700d01693a68e9b30a31d78e871
+constantes du module identiques : True
+
+# code de retour : 0

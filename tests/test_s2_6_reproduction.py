@@ -50,7 +50,8 @@ class FakeClock:
 
 
 def tokens(n: int, seed: int = 0) -> np.ndarray:
-    return np.random.default_rng(seed).integers(0, 50257, size=n, dtype=np.uint16)
+    # 64 tokens seulement : la fréquence s'apprend (sur 50 257 tirés au hasard, rien à apprendre)
+    return np.random.default_rng(seed).integers(0, 64, size=n, dtype=np.uint16)
 
 
 FUMEE = getattr(c, "REPRO_PRESETS", {}).get("fumee")  # None tant que le code manque
@@ -151,8 +152,20 @@ def test_attention_fusionnee_identique():
     with torch.no_grad():
         ref = m(idx)
     assert c.fuse_attention_(m) == FUMEE.n_layers
-    with torch.no_grad():
-        out = m(idx)
+    calls = []
+    real = torch.nn.functional.scaled_dot_product_attention
+
+    def spy(*a, **k):
+        calls.append(k.get("is_causal"))
+        return real(*a, **k)
+
+    torch.nn.functional.scaled_dot_product_attention = spy
+    try:
+        with torch.no_grad():
+            out = m(idx)
+    finally:
+        torch.nn.functional.scaled_dot_product_attention = real
+    assert calls == [True] * FUMEE.n_layers  # chaque bloc passe bien par le noyau fusionné, causal
     assert list(m.state_dict()) == keys  # mêmes poids, mêmes noms
     torch.testing.assert_close(out, ref, atol=1e-5, rtol=1e-5)
     m.train()
@@ -203,9 +216,44 @@ def test_accumulation_egale_un_grand_lot(tmp_path):
     assert c.grad_accum_steps(one, FUMEE.micro_batch) == 2 * c.grad_accum_steps(
         one, 2 * FUMEE.micro_batch
     )
-    assert a["history"]["train"][0][1] == pytest.approx(b["history"]["train"][0][1], abs=1e-5)
+    (_, loss_a, _, norm_a), (_, loss_b, _, norm_b) = (
+        a["history"]["train"][0],
+        b["history"]["train"][0],
+    )
+    assert loss_a == pytest.approx(loss_b, abs=1e-5)
+    # l'oracle fort : la norme du gradient accumulé (avant rognage) est celle du grand lot ; un
+    # oubli de « / accumulation » la doublerait, une remise à zéro entre micro-lots la changerait
+    assert norm_a == pytest.approx(norm_b, rel=1e-5)
+    # après UN pas d'Adam (≈ lr × g/|g|), un gradient presque nul (token absent des données, relié
+    # par lm_head) amplifie le bruit d'arrondi : tolérance à l'échelle de lr (3e-3), pas 1e-6
     for p, q in zip(a["model"].parameters(), b["model"].parameters(), strict=True):
-        torch.testing.assert_close(p, q, atol=1e-6, rtol=1e-5)
+        torch.testing.assert_close(p, q, atol=1e-4, rtol=1e-5)
+
+
+def test_le_lr_du_planning_est_applique(tmp_path):
+    # Échauffement très long : au pas 0, lr = max_lr / 1000. Le premier pas d'Adam déplace chaque
+    # poids d'au plus lr × (1 + weight_decay × |poids|) : un lr resté à max_lr se verrait 1 000 fois.
+    p = dataclasses.replace(FUMEE, max_steps=1, warmup=1000)
+    lr0 = lr_at(0, p.max_lr, p.min_lr, p.warmup, p.max_steps)
+    torch.manual_seed(p.seed)
+    init = c.make_model(p)
+    res = run(tmp_path, "lr.pt", p)
+    moved = max(
+        (a - b).abs().max().item()
+        for a, b in zip(res["model"].parameters(), init.parameters(), strict=True)
+    )
+    assert 0 < moved <= 1.5 * lr0
+
+
+def test_journal_sans_doublon_apres_reprise(tmp_path):
+    path = tmp_path / "journal.csv"
+    c.trim_journal(path, 1)  # absent : en-tête seul
+    assert list(csv.reader(path.open(encoding="utf-8"))) == [c.JOURNAL_HEADER]
+    with path.open("a", newline="", encoding="utf-8") as f:
+        csv.writer(f).writerows([[s, 1.0, 0.1, 1.0, "", 100] for s in range(1, 9)])
+    c.trim_journal(path, 7)  # reprise au pas 6 : le premier pas journalisé sera le 7
+    rows = list(csv.reader(path.open(encoding="utf-8")))
+    assert rows[0] == c.JOURNAL_HEADER and [int(r[0]) for r in rows[1:]] == list(range(1, 7))
 
 
 def test_rognage_de_la_norme(tmp_path, monkeypatch):
