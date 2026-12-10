@@ -610,6 +610,20 @@ faire pip install torch ? »), la formatrice répond avec des exemples chiffrés
     return files;
   }
 
+  // Un fichier par bloc chiffré (assets/locked/<bloc>.js), chargé à la demande par une balise
+  // <script> : marche aussi en file://, où fetch est refusé. Déjà présent (tests) : réutilisé.
+  function loadSealed(blockId) {
+    const have = window.LOCKED_BLOCKS && window.LOCKED_BLOCKS[blockId];
+    if (have) return Promise.resolve(have);
+    return new Promise((resolve) => {
+      const s = document.createElement("script");
+      s.src = "assets/locked/" + encodeURIComponent(blockId) + ".js";
+      s.onload = () => resolve((window.LOCKED_BLOCKS || {})[blockId] || null);
+      s.onerror = () => { s.remove(); resolve(null); };
+      document.head.appendChild(s);
+    });
+  }
+
   async function tryKey(blockId, keyText, out) {
     const gates = window.GATES || {};
     const gateId = Object.keys(gates).find((g) => gates[g].bloc_suivant === blockId);
@@ -622,14 +636,16 @@ faire pip install torch ? »), la formatrice répond avec des exemples chiffrés
     const ok = await keyMatches(key, gates[gateId].cle);
     if (!ok) { out.innerHTML = '<span class="status error">ERROR<\/span> Clé incorrecte (essai ' + rec.essais + ")."; return false; }
     rec.ouvert_le = today(); saveProgress(p);
-    if (!window.LOCKED_BLOCKS) {
-      out.innerHTML = '<span class="status warn">WARN<\/span> Clé correcte, mais les blocs chiffrés sont introuvables : ouvre <code>index.html<\/code> depuis le dossier <code>guides/<\/code> du dépôt (fichier <code>assets/locked-data.js<\/code>), ou lance <code>python porte.py open ' + blockId + " &lt;clé&gt;<\/code>.";
+    const known = (window.LOCKED_BLOCKS && window.LOCKED_BLOCKS[blockId]) || (window.SEALED_BLOCKS || []).includes(blockId);
+    if (!known) {
+      out.innerHTML = '<span class="status pass">PASS<\/span> Clé correcte. Ce bloc n\'est pas encore produit : il apparaîtra déverrouillé dès sa publication.';
       renderDashboard();
       return true;
     }
-    const sealed = window.LOCKED_BLOCKS[blockId];
+    out.textContent = "Chargement du bloc chiffré…";
+    const sealed = await loadSealed(blockId);
     if (!sealed) {
-      out.innerHTML = '<span class="status pass">PASS<\/span> Clé correcte. Ce bloc n\'est pas encore produit : il apparaîtra déverrouillé dès sa publication.';
+      out.innerHTML = '<span class="status warn">WARN<\/span> Clé correcte, mais le bloc chiffré est introuvable : ouvre la page depuis le dossier <code>guides/<\/code> du dépôt (fichier <code>assets/locked/' + blockId + '.js<\/code>), ou lance <code>python porte.py open ' + blockId + " &lt;clé&gt;<\/code>.";
       renderDashboard();
       return true;
     }
@@ -651,7 +667,7 @@ faire pip install torch ? »), la formatrice répond avec des exemples chiffrés
     renderDashboard();
     return true;
   }
-  window.__porte = { tryKey, normalizeKey }; // exposé pour les tests de l'interface
+  window.__porte = { tryKey, normalizeKey, loadSealed }; // exposé pour les tests de l'interface
 
   /* ------------------------------------------------------- tableau de bord */
   function moduleState(mod, p) {

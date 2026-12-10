@@ -149,6 +149,26 @@ await test("mauvaise clé refusée, essais comptés", async () => {
   await ctx.close();
 });
 
+await test("blocs chiffrés chargés à la demande, un fichier par bloc (assets/locked/)", async () => {
+  const { ctx, page } = await newPage();
+  const asked = [];
+  page.on("request", (r) => { if (r.url().includes("/assets/locked")) asked.push(r.url()); });
+  await page.goto(url("index.html"));
+  const before = await page.evaluate(() => ({ loaded: window.LOCKED_BLOCKS, sealed: window.SEALED_BLOCKS }));
+  assert(before.loaded === undefined && asked.length === 0, "aucun bloc chiffré chargé à l'ouverture : " + asked.join(", "));
+  assert(Array.isArray(before.sealed) && before.sealed.includes("I-2"), "liste des blocs scellés absente");
+  const res = await page.evaluate(async () => {
+    const b = await window.__porte.loadSealed("I-2");
+    const none = await window.__porte.loadSealed("bloc-inexistant");
+    return { bloc: b && b.bloc, archive: !!(b && b.archive), others: Object.keys(window.LOCKED_BLOCKS), none };
+  });
+  assert(res.bloc === "I-2" && res.archive === true, "I-2 chargé depuis assets/locked/I-2.js : " + JSON.stringify(res));
+  assert(res.others.length === 1, "seul le bloc demandé est chargé : " + res.others.join(", "));
+  assert(res.none === null, "un bloc absent donne null, sans exception");
+  assert(asked.length === 2 && asked[0].endsWith("/assets/locked/I-2.js"), "requêtes : " + asked.join(", "));
+  await ctx.close();
+});
+
 await test("WebCrypto ouvre un bloc scellé par Python (porte factice, clé connue)", async () => {
   const { ctx, page } = await newPage();
   await page.goto(url("index.html"));

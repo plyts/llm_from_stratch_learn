@@ -1,7 +1,11 @@
-"""Génère guides/assets/{parcours,gates-data,locked-data}.js depuis python/portelib et locked/.
+"""Génère guides/assets/{parcours,gates-data}.js et guides/assets/locked/<bloc>.js depuis
+python/portelib et locked/.
 
-Ces fichiers ne contiennent que des données publiques : plan, hachages salés des clés,
-blocs chiffrés. `--check` échoue si les fichiers commités ne sont pas à jour.
+Ces fichiers ne contiennent que des données publiques : plan, hachages salés des clés, liste des
+blocs scellés, blocs chiffrés. Un fichier par bloc chiffré, chargé à la demande par app.js : un
+nouveau bloc ajoute un fichier sans réécrire les autres (l'historique git ne grossit que de ce
+bloc, et la page d'accueil ne charge plus tous les blocs). `--check` échoue si les fichiers
+commités ne sont pas à jour, ou si un fichier de bloc est en trop.
 """
 
 from __future__ import annotations
@@ -19,6 +23,8 @@ from portelib import core, parcours  # noqa: E402
 from portelib.pagebuild import inline_assets  # noqa: E402
 
 ASSETS = ROOT / "guides" / "assets"
+LOCKED_JS = ASSETS / "locked"
+OBSOLETE = [ASSETS / "locked-data.js"]  # ancien fichier unique (tous les blocs), remplacé
 
 
 def render() -> dict[Path, str]:
@@ -32,14 +38,28 @@ def render() -> dict[Path, str]:
         rec = json.loads(p.read_text(encoding="utf-8"))
         blocks[rec["bloc"]] = rec
     head = "/* Fichier généré par scripts/build_guides_data.py — ne pas éditer. */\n"
-    return {
+    out = {
         ASSETS / "parcours.js": head
         + "window.PARCOURS = "
         + json.dumps(parcours.as_js_data(), ensure_ascii=False, indent=1)
         + ";\n",
-        ASSETS / "gates-data.js": head + "window.GATES = " + json.dumps(gates, indent=1) + ";\n",
-        ASSETS / "locked-data.js": head + "window.LOCKED_BLOCKS = " + json.dumps(blocks) + ";\n",
+        ASSETS / "gates-data.js": head
+        + "window.GATES = "
+        + json.dumps(gates, indent=1)
+        + ";\nwindow.SEALED_BLOCKS = "
+        + json.dumps(sorted(blocks))
+        + ";\n",
     }
+    for bid, rec in blocks.items():
+        out[LOCKED_JS / f"{bid}.js"] = (
+            head
+            + "(window.LOCKED_BLOCKS = window.LOCKED_BLOCKS || {})["
+            + json.dumps(bid)
+            + "] = "
+            + json.dumps(rec)
+            + ";\n"
+        )
+    return out
 
 
 EMBED_RE = re.compile(r'(<textarea [^>]*data-embed="([^"]+)"[^>]*>)(.*?)(</textarea>)', re.S)
@@ -67,13 +87,22 @@ def main() -> int:
     check = "--check" in sys.argv
     stale = []
     assets = render()
+    extra = [p for p in OBSOLETE if p.exists()]
+    extra += [p for p in sorted(LOCKED_JS.glob("*.js")) if p not in assets]
     for path, content in {**assets, **render_embeds(assets)}.items():
         if check:
             if not path.exists() or path.read_text(encoding="utf-8") != content:
                 stale.append(path.name)
-        else:
+        elif not path.exists() or path.read_text(encoding="utf-8") != content:
+            path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(content, encoding="utf-8")
             print("écrit", path.relative_to(ROOT))
+    for path in extra:
+        if check:
+            stale.append(f"{path.name} (en trop)")
+        else:
+            path.unlink()
+            print("retiré", path.relative_to(ROOT))
     if stale:
         print("fichiers non à jour :", ", ".join(stale))
         return 1

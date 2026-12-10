@@ -4,6 +4,8 @@
 ### Ajouté
 - Examen S2 (S2-EXAM) : porte de 8 exercices de synthèse (perte, perplexité et planning à la main ; température, top-k et top-p à la main ; `convert_hf` ; mesures d'un classifieur et position lue dans des lignes complétées ; `cross_entropy` avec `ignore_index` ; `train_step_accum` bogué : accumulation de micro-lots, rognage, un seul pas ; oral ; révision J+7 sur les six paquets S2) ; bloc scellé avec la clé de S2-6 ; sa clé ouvrira S3-1. Aucun exercice ne demande les vrais poids ni un GPU.
 - Copie de secours du scénario S2 (`porte.py secours-ecrire s2`), démontrée dans CAP-SECOURS-S2.
+### Modifié
+- ERR-0024 : les blocs chiffrés ne sont plus réunis dans `guides/assets/locked-data.js` (56,76 Mo, réécrit à chaque scellement) mais rangés un fichier par bloc dans `guides/assets/locked/` ; `app.js` charge le bloc demandé après une clé correcte ; nouveau test UI (13 tests).
 
 ## [0.17.0] — 2026-12-10
 ### Ajouté

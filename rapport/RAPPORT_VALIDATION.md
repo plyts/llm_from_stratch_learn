@@ -441,10 +441,11 @@ Livraison 3, citée dans le guide comme exemple.
 |---|---|---|
 | Porte d'examen S2, bloc scellé par la clé S2-6 | EXÉCUTÉ ET VÉRIFIÉ | ci-verify : S2-6 bloc_suivant=OK, S2-EXAM fragments=OK, aucun secret en clair ; CAP-LOCK-S2-EXAM (0/8 puis 8/8, fragments masqués) ; 30 tirages sur 30 : références déterministes, E1, E2 et E4 recalculés par les modules S2-1, S2-2 et S2-4, les 6 bugs de conversion, les 5 bugs de perte et les 6 bugs d'accumulation détectés, variantes correctes acceptées (`convert_hf` et `cross_entropy` des modules, accumulation par une seule rétropropagation sur la moyenne, perte de S2-5 divisée à la fin), rognage actif au premier pas, élève de référence complet ; pire génération 1,72 s |
 | Copie de secours du scénario S2 | EXÉCUTÉ ET VÉRIFIÉ | CAP-SECOURS-S2 : dossier temporaire, phrase factice ; mauvaise clé et phrases différentes refusées, clé absente du fichier chiffré, lecture masquée, journal sans secret |
-| Guide de l'examen | EXÉCUTÉ ET VÉRIFIÉ | 12 tests UI PASS (19 pages) ; contraste min 5,47:1 (clair) et 8,38:1 (sombre) sur S2-EXAM ; CAP-UI-S2-EXAM-* dans le bloc ; chiffres cités relus contre CAP-S2-003, 010, 015, 022 et 028 |
+| Guide de l'examen | EXÉCUTÉ ET VÉRIFIÉ | 13 tests UI PASS (19 pages) ; contraste min 5,47:1 (clair) et 8,38:1 (sombre) sur S2-EXAM ; CAP-UI-S2-EXAM-* dans le bloc ; chiffres cités relus contre CAP-S2-003, 010, 015, 022 et 028 |
+| Blocs chiffrés : un fichier par bloc (ERR-0024) | EXÉCUTÉ ET VÉRIFIÉ | avertissement GitHub au push d'ab1a5f5 (`locked-data.js` 56,76 Mo) ; 17 fichiers de 2,2 à 6,9 Mo dans `guides/assets/locked/` ; test UI « blocs chiffrés chargés à la demande » : rien chargé à l'ouverture de l'accueil, seul le bloc demandé ensuite (`file://`) ; `build_guides_data.py --check` OK |
 | Épreuves de l'élève (pages blanches S2-1 à S2-6, Anki J+1/J+7/J+30, oral, récitation) | PROPOSÉ | à réaliser par l'élève (Phase B) ; la reproduction GPU de S2-6 reste facultative et n'entre pas dans l'examen |
 
-Compte rendu QA : 362 tests pytest PASS (7 désélectionnés : tests GPU), 12 tests UI PASS, ruff propre,
+Compte rendu QA : 362 tests pytest PASS (7 désélectionnés : tests GPU), 13 tests UI PASS, ruff propre,
 ci-verify OK, tenseurs dorés vérifiés et régénérés à l'identique. Pour que le bug « rognage dans la boucle »
 soit visible, le seuil de rognage vaut la moitié de la norme du premier gradient moyen (vérifié à chaque
 tirage) ; pour que « pas de division par n » le soit aussi quand le rognage normalise le gradient, la porte

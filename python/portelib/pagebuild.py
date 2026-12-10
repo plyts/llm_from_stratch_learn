@@ -2,8 +2,8 @@
 
 Une page ouverte seule (téléchargée, visualiseur de fichiers, aperçu `blob:` d'un bloc déchiffré)
 ne peut pas charger `assets/style.css` par un chemin relatif : sans intégration, elle s'affiche
-sans style. Les données des blocs chiffrés (`assets/locked-data.js`, plusieurs Mo) restent
-externes : seul le tableau de bord (index.html) en a besoin, depuis le dossier guides/.
+sans style. Les blocs chiffrés (`assets/locked/<bloc>.js`, plusieurs Mo chacun) restent
+externes : app.js charge celui dont la clé vient d'être vérifiée, depuis le dossier guides/.
 
 L'opération est idempotente : un bloc déjà intégré est remplacé par la version courante.
 """
