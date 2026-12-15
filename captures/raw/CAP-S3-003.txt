@@ -1,0 +1,57 @@
+$ uv run python python/s3/s3_1_experiences.py --bench
+# date 2026-12-10 17:00 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.10GHz, 4 vCPU, 15.7 Gio RAM)
+
+## 1. Ce qui change entre GPT-2 124M et SmolLM2-135M (architecture Llama)
+  SmolLM2-135M : 30 blocs, d = 576, 9 têtes q de 64, 3 têtes kv, SwiGLU 1536, vocabulaire 49152
+  paramètres : 134 515 008
+    embeddings (liés à la tête)      28 311 552 (21.0%)
+    attention (q, k, v, o)           26 542 080 (19.7%)
+    SwiGLU (gate, up, down)          79 626 240 (59.2%)
+    RMSNorm (gains seuls)                35 136 ( 0.0%)
+  GPT-2 124M pour mémoire : 124 439 808 paramètres
+  disparus : wpe (positions apprises), tous les biais, la moyenne des normes
+  k_proj + v_proj par bloc : 221 184 paramètres au lieu de 663 552 en MHA (GQA : 3 têtes kv au lieu de 9)
+
+## 2. Mêmes logits que transformers (vrais poids, float32)
+  'The capital of France is'     T =  5  écart max 0.00e+00  argmax identiques True
+  'def fibonacci(n):'            T =  6  écart max 0.00e+00  argmax identiques True
+  'Gravity is the force that'    T =  6  écart max 0.00e+00  argmax identiques True
+  pire écart relatif (écart / max |logit|) : 0.00e+00
+  tenseur doré S3-1 (mini-Llama calculé à la main en float64) : écart max 4.29e-06
+
+## 3. Génération gloutonne avec cache KV (30 jetons)
+  'The capital of France is the capital of the country.\n\nThe capital of France is the capital of the country.\n\nThe capital of France is the capital of the'
+  'def fibonacci(n):\n    if n == 0:\n        return 0\n    elif n == 1:\n        return 1\n    else:\n        return fibonacci('
+  'Gravity is the force that holds the Earth and the Moon together.\n\nThe Moon is a satellite of the Earth. It is a rocky body that orbits the Earth. The'
+
+## 4. Cache KV : même sortie, beaucoup moins de calcul
+  préfixe   8 jetons, 64 nouveaux : avec cache   28.4 jetons/s, sans cache   11.9 jetons/s (× 2.4) ; sorties identiques True
+  préfixe 200 jetons, 64 nouveaux : avec cache   26.6 jetons/s, sans cache    3.6 jetons/s (× 7.3) ; sorties identiques True
+
+## 5. Mémoire du cache KV : ce que GQA économise
+  mesuré après 200 jetons : k du bloc 0 de forme (1, 3, 200, 64) (B, kv, T, hd)
+  cache.nbytes() = 9 216 000 octets ; formule kv_cache_bytes (float32) = 9 216 000
+  calculé pour T = 8192 jetons en bfloat16 (2 octets) :
+    MHA            9 tête(s) kv :   540.0 Mio
+    GQA (SmolLM2)  3 tête(s) kv :   180.0 Mio
+    MQA            1 tête(s) kv :    60.0 Mio
+
+## 6. RoPE : le score ne dépend que de la distance (vrais poids, bloc 0, tête 0)
+  score(q en 10, k en 3) = 2.4893
+  mêmes vecteurs décalés de 1, 100, 1000, 5000 : écart max 1.9e-05
+  autre distance, q en 20 et k en 3 : 1.9786
+
+## 7. RoPE de Llama 3.1 : quelles fréquences la mise à l'échelle touche
+  constantes de Llama 3.1 (facteur 8, contexte d'origine 8192) appliquées aux 32 fréquences de SmolLM2 (θ = 100000, d = 64) :
+    inchangées 17, divisées par 8 : 12, mélangées : 3 ; rapport min/max après/avant : 0.125 / 1.000
+    longueur d'onde la plus courte 6.3 jetons ; la plus longue 438 460 jetons
+
+## 8. Banc d'essai SmolLM2-135M (cpu, float32)
+  forward B = 1, T =  128 :    136.4 ms
+  forward B = 1, T = 1024 :   2113.7 ms
+  forward B = 8, T =  128 :    862.6 ms
+  generation_cache_tokens_par_s (préfixe 200) :   28.0
+  generation_sans_cache_tokens_par_s (préfixe 200) :    3.6
+  écrit : benchmarks/results/s3_1_llama_cpu.csv
+
+# code de retour : 0

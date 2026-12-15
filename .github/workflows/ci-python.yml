@@ -33,6 +33,13 @@ jobs:
           key: gpt2-124M-248dfc3911869ec4
       - name: Poids GPT-2 téléchargés si absents du cache, SHA-256 vérifié (tests « poids »)
         run: uv run python scripts/telecharger_gpt2.py
+      - name: Poids SmolLM2-135M (cache)
+        uses: actions/cache@v4
+        with:
+          path: data/weights/smollm2-135M
+          key: smollm2-135M-80521b40281d6ce7
+      - name: SmolLM2-135M téléchargé si absent du cache, SHA-256 vérifiés (tests « poids » de S3-1)
+        run: uv run python scripts/telecharger_smollm2.py
       - name: Jeu SMS Spam Collection (cache)
         uses: actions/cache@v4
         with:

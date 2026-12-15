@@ -1,0 +1,53 @@
+$ uv run python scripts/mutants_s3_1.py
+# date 2026-12-15 21:41 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+tué     RMSNorm qui retire la moyenne (LayerNorm)        11 failed, 21 passed, 1 deselected in 14.07s
+        tué par : test_rmsnorm_formule, test_rmsnorm_ne_centre_pas, test_rmsnorm_egale_transformers, test_logits_egaux_a_transformers[gqa], test_logits_egaux_a_transformers[liee], test_logits_egaux_a_transformers[mqa], test_logits_egaux_a_transformers[mha], test_logits_egaux_a_transformers[llama3], test_tenseur_dore, test_smollm2_logits_egaux_a_transformers, test_smollm2_generation_avec_cache_egale_a_transformers
+tué     RMSNorm : somme au lieu de moyenne               10 failed, 22 passed, 1 deselected in 9.73s
+        tué par : test_rmsnorm_formule, test_rmsnorm_egale_transformers, test_logits_egaux_a_transformers[gqa], test_logits_egaux_a_transformers[liee], test_logits_egaux_a_transformers[mqa], test_logits_egaux_a_transformers[mha], test_logits_egaux_a_transformers[llama3], test_tenseur_dore, test_smollm2_logits_egaux_a_transformers, test_smollm2_generation_avec_cache_egale_a_transformers
+tué     RMSNorm calculée en bfloat16                     1 failed, 31 passed, 1 deselected in 9.05s
+        tué par : test_rmsnorm_egale_transformers
+tué     RoPE : exposant i/d au lieu de 2i/d              10 failed, 22 passed, 1 deselected in 8.62s
+        tué par : test_rope_frequences, test_rope_llama3_egale_transformers, test_logits_egaux_a_transformers[gqa], test_logits_egaux_a_transformers[liee], test_logits_egaux_a_transformers[mqa], test_logits_egaux_a_transformers[mha], test_logits_egaux_a_transformers[llama3], test_tenseur_dore, test_smollm2_logits_egaux_a_transformers, test_smollm2_generation_avec_cache_egale_a_transformers
+tué     RoPE : paires entrelacées (0,1), (2,3)…          11 failed, 21 passed, 1 deselected in 11.19s
+        tué par : test_rope_position_zero_identite_et_norme_conservee, test_rope_ne_depend_que_de_la_distance, test_rope_egale_transformers, test_logits_egaux_a_transformers[gqa], test_logits_egaux_a_transformers[liee], test_logits_egaux_a_transformers[mqa], test_logits_egaux_a_transformers[mha], test_logits_egaux_a_transformers[llama3], test_tenseur_dore, test_smollm2_logits_egaux_a_transformers, test_smollm2_generation_avec_cache_egale_a_transformers
+tué     RoPE : rotation dans le mauvais sens             10 failed, 22 passed, 1 deselected in 8.21s
+        tué par : test_rope_position_zero_identite_et_norme_conservee, test_rope_egale_transformers, test_logits_egaux_a_transformers[gqa], test_logits_egaux_a_transformers[liee], test_logits_egaux_a_transformers[mqa], test_logits_egaux_a_transformers[mha], test_logits_egaux_a_transformers[llama3], test_tenseur_dore, test_smollm2_logits_egaux_a_transformers, test_smollm2_generation_avec_cache_egale_a_transformers
+tué     RoPE appliquée aussi à v                         8 failed, 24 passed, 1 deselected in 10.15s
+        tué par : test_logits_egaux_a_transformers[gqa], test_logits_egaux_a_transformers[liee], test_logits_egaux_a_transformers[mqa], test_logits_egaux_a_transformers[mha], test_logits_egaux_a_transformers[llama3], test_tenseur_dore, test_smollm2_logits_egaux_a_transformers, test_smollm2_generation_avec_cache_egale_a_transformers
+tué     positions qui repartent de 0 avec le cache       3 failed, 29 passed, 1 deselected in 10.77s
+        tué par : test_cache_kv_prefill_puis_un_jeton_egal_au_calcul_complet, test_generation_avec_et_sans_cache_identiques, test_smollm2_generation_avec_cache_egale_a_transformers
+tué     llama3 : basses fréquences non divisées          4 failed, 28 passed, 1 deselected in 8.14s
+        tué par : test_rope_llama3_egale_transformers, test_rope_llama3_trois_zones, test_logits_egaux_a_transformers[llama3], test_tenseur_dore
+tué     llama3 : mélange inversé                         3 failed, 29 passed, 1 deselected in 9.13s
+        tué par : test_rope_llama3_egale_transformers, test_logits_egaux_a_transformers[llama3], test_tenseur_dore
+tué     SwiGLU : silu sur up au lieu de gate             10 failed, 22 passed, 1 deselected in 8.36s
+        tué par : test_swiglu_formule_et_parametres, test_swiglu_egale_transformers, test_logits_egaux_a_transformers[gqa], test_logits_egaux_a_transformers[liee], test_logits_egaux_a_transformers[mqa], test_logits_egaux_a_transformers[mha], test_logits_egaux_a_transformers[llama3], test_tenseur_dore, test_smollm2_logits_egaux_a_transformers, test_smollm2_generation_avec_cache_egale_a_transformers
+tué     SwiGLU avec GELU                                 10 failed, 22 passed, 1 deselected in 9.14s
+        tué par : test_swiglu_formule_et_parametres, test_swiglu_egale_transformers, test_logits_egaux_a_transformers[gqa], test_logits_egaux_a_transformers[liee], test_logits_egaux_a_transformers[mqa], test_logits_egaux_a_transformers[mha], test_logits_egaux_a_transformers[llama3], test_tenseur_dore, test_smollm2_logits_egaux_a_transformers, test_smollm2_generation_avec_cache_egale_a_transformers
+tué     repeat_kv qui répète en bloc (tile)              8 failed, 24 passed, 1 deselected in 9.02s
+        tué par : test_repeat_kv, test_gqa_egale_mha_aux_cles_dupliquees, test_logits_egaux_a_transformers[gqa], test_logits_egaux_a_transformers[liee], test_logits_egaux_a_transformers[llama3], test_tenseur_dore, test_smollm2_logits_egaux_a_transformers, test_smollm2_generation_avec_cache_egale_a_transformers
+tué     échelle 1/sqrt(d_model) au lieu de 1/sqrt(head_dim) 8 failed, 24 passed, 1 deselected in 9.10s
+        tué par : test_logits_egaux_a_transformers[gqa], test_logits_egaux_a_transformers[liee], test_logits_egaux_a_transformers[mqa], test_logits_egaux_a_transformers[mha], test_logits_egaux_a_transformers[llama3], test_tenseur_dore, test_smollm2_logits_egaux_a_transformers, test_smollm2_generation_avec_cache_egale_a_transformers
+tué     masque causal sans décalage du cache             3 failed, 29 passed, 1 deselected in 9.81s
+        tué par : test_cache_kv_prefill_puis_un_jeton_egal_au_calcul_complet, test_generation_avec_et_sans_cache_identiques, test_smollm2_generation_avec_cache_egale_a_transformers
+tué     softmax sur le mauvais axe                       11 failed, 21 passed, 1 deselected in 10.06s
+        tué par : test_gqa_causale, test_cache_kv_prefill_puis_un_jeton_egal_au_calcul_complet, test_generation_avec_et_sans_cache_identiques, test_logits_egaux_a_transformers[gqa], test_logits_egaux_a_transformers[liee], test_logits_egaux_a_transformers[mqa], test_logits_egaux_a_transformers[mha], test_logits_egaux_a_transformers[llama3], test_tenseur_dore, test_smollm2_logits_egaux_a_transformers, test_smollm2_generation_avec_cache_egale_a_transformers
+tué     cache qui écrase au lieu d'ajouter               3 failed, 29 passed, 1 deselected in 10.64s
+        tué par : test_cache_kv_prefill_puis_un_jeton_egal_au_calcul_complet, test_generation_avec_et_sans_cache_identiques, test_smollm2_generation_avec_cache_egale_a_transformers
+tué     génération avec cache qui renvoie toute la suite 2 failed, 30 passed, 1 deselected in 9.62s
+        tué par : test_generation_avec_et_sans_cache_identiques, test_smollm2_generation_avec_cache_egale_a_transformers
+tué     RMSNorm finale oubliée                           8 failed, 24 passed, 1 deselected in 9.11s
+        tué par : test_logits_egaux_a_transformers[gqa], test_logits_egaux_a_transformers[liee], test_logits_egaux_a_transformers[mqa], test_logits_egaux_a_transformers[mha], test_logits_egaux_a_transformers[llama3], test_tenseur_dore, test_smollm2_logits_egaux_a_transformers, test_smollm2_generation_avec_cache_egale_a_transformers
+tué     count_params compte la tête liée deux fois       2 failed, 30 passed, 1 deselected in 7.74s
+        tué par : test_nombre_de_parametres, test_fichier_smollm2_intact
+tué     taille du cache avec n_heads                     1 failed, 31 passed, 1 deselected in 9.49s
+        tué par : test_cache_kv_taille
+tué     num_key_value_heads absent -> 1 (MQA)            1 failed, 31 passed, 1 deselected in 7.75s
+        tué par : test_config_depuis_config_json
+tué     tête liée non reconstruite                       3 failed, 27 passed, 1 deselected, 2 errors in 5.47s
+        tué par : test_logits_egaux_a_transformers[liee], test_tenseur_dore, test_conversion_tete_liee_absente_du_fichier
+tué     formes non vérifiées avant la copie              1 failed, 31 passed, 1 deselected in 9.19s
+        tué par : test_cle_manquante_en_trop_forme_fausse_tout_ou_rien
+24/24 mutants tués
+
+# code de retour : 0

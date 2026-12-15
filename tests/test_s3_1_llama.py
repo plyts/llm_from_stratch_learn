@@ -32,7 +32,7 @@ LLAMA3 = {
     "factor": 8.0,
     "low_freq_factor": 1.0,
     "high_freq_factor": 4.0,
-    "original_max_position_embeddings": 16,
+    "original_max_position_embeddings": 64,
 }
 
 
@@ -119,7 +119,7 @@ def test_rmsnorm_egale_transformers():
     x = torch.randn(2, 7, 12) * 4
     assert torch.allclose(n(x), ref(x), atol=1e-6)
     xb = x.bfloat16()  # calcul en float32 même pour une entrée bfloat16, comme transformers
-    assert n(xb).dtype == torch.bfloat16 or n(xb).dtype == ref(xb).dtype
+    assert n(xb).dtype == ref(xb).dtype
     assert torch.equal(n.bfloat16()(xb), ref.bfloat16()(xb))
 
 
@@ -195,8 +195,8 @@ def test_rope_llama3_trois_zones():
     base = L3.rope_inv_freq(32, theta=10000.0)
     got = L3.rope_inv_freq(32, theta=10000.0, scaling=LLAMA3)
     wavelen = 2 * math.pi / base
-    haut = wavelen < 16 / 4.0  # longueurs d'onde courtes (hautes fréquences) : inchangées
-    bas = wavelen > 16 / 1.0  # longueurs d'onde longues : divisées par factor
+    haut = wavelen < 64 / 4.0  # longueurs d'onde courtes (hautes fréquences) : inchangées
+    bas = wavelen > 64 / 1.0  # longueurs d'onde longues : divisées par factor
     milieu = ~haut & ~bas
     assert haut.any() and bas.any() and milieu.any()
     assert torch.equal(got[haut], base[haut])
@@ -229,7 +229,9 @@ def test_swiglu_egale_transformers():
     from transformers.models.llama.modeling_llama import LlamaMLP
 
     torch.manual_seed(7)
-    ref = LlamaMLP(transformers.LlamaConfig(hidden_size=8, intermediate_size=12))
+    ref = LlamaMLP(
+        transformers.LlamaConfig(hidden_size=8, intermediate_size=12, num_attention_heads=2)
+    )
     m = L3.SwiGLU(8, 12)
     m.load_state_dict(ref.state_dict())
     x = torch.randn(3, 5, 8)
@@ -321,12 +323,13 @@ def test_cache_kv_taille():
 
 
 def test_generation_avec_et_sans_cache_identiques():
-    torch.manual_seed(11)
-    m = L3.LlamaModel(mini_cfg()).eval()
-    idx = torch.randint(0, 23, (2, 4))
+    cfg = mini_cfg()
+    m = L3.load_hf_weights(L3.LlamaModel(cfg).eval(), hf_twin(cfg, seed=11).state_dict())
+    idx = torch.randint(0, 23, (2, 4), generator=torch.Generator().manual_seed(11))
     a = L3.generate(m, idx, max_new_tokens=10, use_cache=True)
     b = L3.generate(m, idx, max_new_tokens=10, use_cache=False)
     assert a.shape == (2, 14) and torch.equal(a[:, :4], idx)
+    assert len(set(a[:, 4:].flatten().tolist())) > 2  # suite variée : un mot répété ne prouve rien
     assert torch.equal(a, b)
 
 
@@ -510,7 +513,7 @@ def test_smollm2_logits_egaux_a_transformers(deux_smol):
     ids = torch.tensor([tok.encode("The capital of France is Paris, and the capital of").ids])
     with torch.no_grad():
         a, b = ours(ids), ref(ids).logits
-    assert (a - b).abs().max() <= 1e-5 * b.abs().max()
+    assert (a - b).abs().max() <= 1e-5 * b.abs().max()  # mesuré : 0 exactement (CAP-S3-003)
     assert torch.equal(a.argmax(-1), b.argmax(-1))
 
 

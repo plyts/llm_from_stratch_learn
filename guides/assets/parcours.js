@@ -156,8 +156,8 @@ window.PARCOURS = [
     "id": "S3-1",
     "titre": "GPT-2 → Llama 3",
     "ouvert_par": "S2-EXAM",
-    "produit": false,
-    "fichier": null
+    "produit": true,
+    "fichier": "S3-1.html"
    },
    {
     "id": "S3-2",

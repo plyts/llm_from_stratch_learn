@@ -466,3 +466,34 @@ baisse encore, CAP-S2-004). (5) Pour S3-1, les poids de Llama 3.2 sont soumis à
 Meta (accès refusé sans compte : HTTP 401) : l'IA n'utilise pas les copies non verrouillées republiées
 par des tiers ; les poids réels viendront d'un petit checkpoint d'architecture Llama sous Apache 2.0,
 et Llama 3.2 1B sera une étape facultative de l'élève, avec son propre compte.
+
+## Livraison 18 — S3-1 De GPT-2 à Llama 3 (2026-12-15)
+
+| Exigence | Statut de preuve | Preuve / écart |
+|---|---|---|
+| Tests d'abord (RMSNorm, RoPE et llama3, SwiGLU, GQA, cache KV, modèle, chargement) | EXÉCUTÉ ET VÉRIFIÉ | CAP-S3-001 : rouge (module absent) ; CAP-S3-002 : 32 tests PASS, 1 test GPU désélectionné |
+| Logits comparés à Hugging Face, configuration miniature | EXÉCUTÉ ET VÉRIFIÉ | `LlamaForCausalLM` de transformers instanciée avec la même config, poids perturbés : 5 variantes (GQA, tête liée, MQA, MHA, rope llama3), atol 1e-5 en float32 |
+| Poids réels d'un petit checkpoint | EXÉCUTÉ ET VÉRIFIÉ | SmolLM2-135M (Apache-2.0), révision épinglée 93efa2f, 3 fichiers vérifiés par SHA-256 ; écart de logits avec transformers : 0 sur 3 invites (CAP-S3-003) ; génération gloutonne avec cache identique à `generate` de transformers sur 12 jetons |
+| Tenseur doré S3-1 | EXÉCUTÉ ET VÉRIFIÉ | `golden/S3-1/llama_mini.safetensors` calculé en float64 par boucles écrites à la main ; écart 4,29e-06 ; `verify.py` 15 fichiers OK, régénération identique |
+| Cache KV : vitesse et mémoire | EXÉCUTÉ ET VÉRIFIÉ (CPU) | CAP-S3-003 : préfixe 8 → 28,4 contre 11,9 jetons/s, préfixe 200 → 26,6 contre 3,6 ; sorties identiques ; 9 216 000 octets mesurés = formule ; `benchmarks/results/s3_1_llama_cpu.csv` (les temps varient d'une machine à l'autre) |
+| Mutants | EXÉCUTÉ ET VÉRIFIÉ | CAP-S3-004 : 24/24 tués (après correction d'ERR-0025) |
+| Porte S3-1, bloc scellé par la clé S2-EXAM | EXÉCUTÉ ET VÉRIFIÉ | ci-verify : S2-EXAM bloc_suivant=OK, S3-1 fragments=OK, aucun secret en clair ; CAP-LOCK-S3-1 (0/8 puis 8/8, fragments masqués) ; 30 tirages sur 30 : E1, E2, E3, E6 recalculés par le module, E4 accepté en SDPA (`enable_gqa`) et en boucle, 5 bugs GQA et 5 bugs de cache détectés, élève de référence complet ; pire génération 0,29 s |
+| Guide, compagnons, page blanche | EXÉCUTÉ ET VÉRIFIÉ | 13 tests UI PASS ; contraste S3-1 4,86:1 (clair) et 6,41:1 (sombre) ; CAP-UI-S3-1-* dans le bloc ; Anki 16 cartes ; NotebookLM 6 sources ; squelette de page blanche : 30 échecs et 2 erreurs avant implémentation |
+| Exécution GPU de S3-1 | EXÉCUTÉ PAR L'UTILISATEUR (à venir) / NON TESTÉ par l'IA | test marqué `gpu`, jamais supprimé ; l'IA n'a pas de GPU NVIDIA |
+| Llama 3.2 1B (poids de Meta) | PROPOSÉ | étape facultative de l'élève avec son propre compte Hugging Face ; aucun miroir tiers |
+| Épreuves de l'élève (page blanche, Anki J+1/J+7/J+30, oral, récitation) | PROPOSÉ | à réaliser par l'élève (Phase B) |
+
+Compte rendu QA : 396 tests pytest PASS (8 désélectionnés : tests GPU), 13 tests UI PASS, ruff propre,
+ci-verify OK, tenseurs dorés vérifiés. Deux tests renforcés pendant la livraison : la zone haute
+fréquence de llama3 n'existait pas avec un contexte d'origine de 16 (passé à 64, le test n'est pas
+affaibli) ; le test « génération avec et sans cache identiques » ne tuait pas le mutant « renvoie toute
+la suite » sans les vrais poids (poids perturbés et contrôle de variété ajoutés).
+
+Compte rendu de l'auditeur : (1) le premier passage des mutants lançait les tests de S2-5 (ERR-0025) :
+ce faux « 24/24 » n'a jamais été commité, la capture a été refaite. (2) Les constantes llama3
+(8, 1, 4, 8192) sont citées depuis le code de transformers ; appliquées aux fréquences de SmolLM2, elles
+servent d'illustration, ce modèle ne les utilise pas. (3) La licence de SmolLM2 a été relue sur la fiche
+à la révision épinglée ; CREDITS cite l'article arXiv 2502.02737 tel que la fiche le cite, sans liste
+d'auteurs non vérifiée. (4) La mémoire du tableau d'en-tête est une estimation, écrite comme telle.
+(5) Les vitesses du cache sont des mesures CPU de cette machine, un seul passage : le guide précise
+qu'elles « varient d'une exécution à l'autre et ne disent rien de ta machine ».

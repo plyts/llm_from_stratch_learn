@@ -1,0 +1,308 @@
+{
+ "format": 1,
+ "porte": "S3-1",
+ "titre": "S3-1 De GPT-2 à Llama 3 : RMSNorm, RoPE, SwiGLU, GQA, cache KV",
+ "bloc_suivant": "S3-2",
+ "genere_le": "2026-12-15",
+ "exercices": [
+  {
+   "id": "E1",
+   "type": "calcul",
+   "etape": "RMSNorm",
+   "titre": "Normaliser sans retirer la moyenne",
+   "enonce": "RMSNorm d'un vecteur x de dimension 5, gains w, eps = 0 : rms = racine de la moyenne des carrés, y_i = x_i / rms × w_i. Donne rms puis les 5 sorties, en floor(1000·x). `E1 = [rms, y0, y1, y2, y3, y4]`.",
+   "donnees": {
+    "x": [
+     0,
+     -2,
+     1,
+     3,
+     1
+    ],
+    "w": [
+     1.7,
+     1.9,
+     2.0,
+     1.6,
+     2.0
+    ]
+   },
+   "indices": [
+    "Moyenne des carrés : (x0² + … + x4²) / 5, sans retirer la moyenne de x.",
+    "Une composante nulle de x donne une sortie nulle, quel que soit le gain.",
+    "floor(1000 × −0,4567) = −457 : on arrondit vers le bas, même en négatif."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "IWB4j43CmaZyMnBnjEdrbQ==",
+    "nonce": "uV07GL1H8aAJuyTY",
+    "aad": "S3-1/E1",
+    "ct": "rpT5aYtRzr/tiN5Agr6NDTd1vveWm3sj+zuS4M/Kthi1ELNZoH9iHvKdgeskzliz7xGMRxj3"
+   }
+  },
+  {
+   "id": "E2",
+   "type": "calcul",
+   "etape": "RoPE",
+   "titre": "Tourner une requête, puis classer les fréquences de llama3",
+   "enonce": "(a) q de dimension 4 à la position m, fréquences θ^(−2i/4) pour i = 0, 1, convention rotate_half de transformers : la coordonnée i tourne avec i + 2. Donne q tourné en floor(1000·x). (b) Mise à l'échelle llama3 (données « llama3 ») : longueur d'onde λ_i = 2π · θ^(2i/d) pour i = 0 .. d/2 − 1 ; compte les fréquences inchangées (λ < N/high), divisées par factor (λ > N/low) et mélangées (les autres). `E2 = [q0, q1, q2, q3, inchangees, divisees, melangees]`.",
+   "donnees": {
+    "q": [
+     3,
+     3,
+     1,
+     0
+    ],
+    "m": 8,
+    "theta": 2500.0,
+    "llama3": {
+     "d": 64,
+     "theta": 10000.0,
+     "factor": 16.0,
+     "low": 1.0,
+     "high": 4.0,
+     "n_orig": 2048
+    }
+   },
+   "indices": [
+    "Paire (q0, q2) d'angle m·1, paire (q1, q3) d'angle m·θ^(−1/2).",
+    "(a, b) -> (a·cos − b·sin, a·sin + b·cos) : radians, pas degrés.",
+    "Hautes fréquences = petites longueurs d'onde : elles restent telles quelles."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "1MQct4bZFePOChkP9koPkQ==",
+    "nonce": "3SI5C50Vvx0GJAdN",
+    "aad": "S3-1/E2",
+    "ct": "HPWIhf/RlHvjEUyUSKjz0jul7byRlpLXd29tnK06/RruXqDJiYzu0W1LfAJKpaHBvHPW"
+   }
+  },
+  {
+   "id": "E3",
+   "type": "calcul",
+   "etape": "SwiGLU",
+   "titre": "Une porte apprise dans le MLP",
+   "enonce": "SwiGLU sur x (dimension 2), cachée de taille 3 : g = Wg·x, u = Wu·x, h = silu(g) ⊙ u avec silu(z) = z / (1 + e^(−z)), y = Wd·h. Donne y en floor(1000·x), puis le nombre de paramètres d'un SwiGLU sans biais de dimension C et de largeur cachée H (données C, H). `E3 = [y0, y1, parametres]`.",
+   "donnees": {
+    "x": [
+     0,
+     -1
+    ],
+    "Wg": [
+     [
+      1,
+      -1
+     ],
+     [
+      -2,
+      2
+     ],
+     [
+      -2,
+      0
+     ]
+    ],
+    "Wu": [
+     [
+      0,
+      1
+     ],
+     [
+      -1,
+      2
+     ],
+     [
+      1,
+      -2
+     ]
+    ],
+    "Wd": [
+     [
+      2,
+      -2,
+      2
+     ],
+     [
+      2,
+      -2,
+      -1
+     ]
+    ],
+    "C": 4096,
+    "H": 14336
+   },
+   "indices": [
+    "silu s'applique à g (la porte), pas à u.",
+    "Wg et Wu ont 3 lignes et 2 colonnes ; Wd a 2 lignes et 3 colonnes.",
+    "Trois matrices C × H, aucun biais."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "D2xqZ8Svb3ZtEmroo9zqcA==",
+    "nonce": "bp+P73FqvB7vtgp6",
+    "aad": "S3-1/E3",
+    "ct": "Y16BvclSA18cNpNU/DUj7Zyd9gMvXTkt5VNPPvE/E/XcKETeVgti2imEMh5/imq6CQDOrgf8"
+   }
+  },
+  {
+   "id": "E4",
+   "type": "code",
+   "etape": "Attention à requêtes groupées",
+   "titre": "gqa_attention",
+   "enonce": "Dans `exercises/S3-1/porte_s3_1.py`, écris `gqa_attention(q, k, v)` : q de forme (B, h, T, d), k et v de forme (B, kv, S, d) avec kv qui divise h et S ≥ T. Les T requêtes sont les T DERNIÈRES positions des S jetons (les S − T premiers viennent du cache). La tête q numéro i lit la tête kv i // (h / kv). Attention causale, échelle 1/√d, sortie (B, h, T, d). La porte compare ta sortie à la sienne sur des tenseurs cachés.",
+   "donnees": {
+    "seed": 574232,
+    "h": 4,
+    "kv": 2,
+    "T": 2,
+    "S": 7,
+    "hd": 4
+   },
+   "indices": [
+    "repeat_interleave sur l'axe des têtes, pas repeat : têtes q 0 et 1 -> tête kv 0.",
+    "La requête t est en position S − T + t : elle voit les clés 0 .. S − T + t.",
+    "torch.ones(T, S).tril(diagonal=S − T) donne ce masque."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "HeG/rv+S800wMFr5yTS8iQ==",
+    "nonce": "+Dy/xJpgy8MFs/NZ",
+    "aad": "S3-1/E4",
+    "ct": "NXWWgNzKH5GARA0zIRpYKvQtVhpKtt7zBVTB5l69vmsDRltE9QcjoDDR8E7sxB69wsmZnFupnubfNRzH+22lKhMMfOSFimnflszl7BoRivnYZyg2S8QKRmyqtQ=="
+   }
+  },
+  {
+   "id": "E5",
+   "type": "bug",
+   "etape": "Cache KV",
+   "titre": "KVCache bogue",
+   "enonce": "Ce cache contient exactement un bug. Copie-le dans `exercises/S3-1/porte_s3_1.py` (même nom ; `import torch`) et corrige-le. La porte le branche dans un mini-Llama caché (le modèle de S3-1 : il appelle `cache.length` et `cache.update(bloc, k, v)`, k et v de forme (B, kv, T, d)) : un préfixe, puis 2 jetons d'un coup, puis des jetons un par un, et compare tous les logits.\n\n```python\nclass KVCache:\n    def __init__(self):\n        self.layers = []\n\n    @property\n    def length(self):\n        return 0 if not self.layers else self.layers[0][0].shape[2]\n\n    def update(self, layer, k, v):\n        if layer == len(self.layers):\n            self.layers.append((k, v))\n        else:\n            pk, pv = self.layers[layer]\n            self.layers[layer] = (k, v)\n        return self.layers[layer]\n```",
+   "donnees": {
+    "code_bogue": "class KVCache:\n    def __init__(self):\n        self.layers = []\n\n    @property\n    def length(self):\n        return 0 if not self.layers else self.layers[0][0].shape[2]\n\n    def update(self, layer, k, v):\n        if layer == len(self.layers):\n            self.layers.append((k, v))\n        else:\n            pk, pv = self.layers[layer]\n            self.layers[layer] = (k, v)\n        return self.layers[layer]\n",
+    "seed": 601671,
+    "p": 4,
+    "idx": [
+     0,
+     4,
+     6,
+     3,
+     4,
+     10,
+     14,
+     8
+    ]
+   },
+   "indices": [
+    "Le cache garde, pour chaque bloc, k et v de TOUS les jetons déjà vus, dans l'ordre.",
+    "length = nombre de jetons en cache : c'est lui qui donne la position du jeton suivant.",
+    "Axe 2 = les jetons ; axe 1 = les têtes kv."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "vvthRMWCH4TvKk23w3xB1A==",
+    "nonce": "1aVlhzY1k4XV81Yi",
+    "aad": "S3-1/E5",
+    "ct": "io7LyEZGnTYuku5bdZbHHL58Rdatc4lrcdG3QBZyvr7Jyi7ehkBbfgDNuBphH+0tLF+vQlVXdw=="
+   }
+  },
+  {
+   "id": "E6",
+   "type": "calcul",
+   "etape": "Le modèle complet et ses poids",
+   "titre": "Budget d'un Llama : paramètres et cache",
+   "enonce": "Un Llama : V jetons, dimension C, L blocs, h têtes q de C/h, kv têtes kv, SwiGLU de largeur H, aucun biais, deux RMSNorm par bloc et une finale, tête liée si tie. Donne le nombre de paramètres, les paramètres de k_proj + v_proj d'un bloc, la taille du cache KV pour T jetons en bfloat16 (2 octets, batch 1), et la même taille si le modèle avait autant de têtes kv que de têtes q. `E6 = [parametres, kv_par_bloc, octets_cache, octets_cache_mha]`.",
+   "donnees": {
+    "V": 32000,
+    "C": 1024,
+    "L": 26,
+    "h": 16,
+    "kv": 1,
+    "H": 2752,
+    "tie": true,
+    "T": 4096
+   },
+   "indices": [
+    "Par bloc : q et o font C × C chacun ; k et v font C × (kv · C/h) chacun.",
+    "Cache : 2 (k et v) × L × kv × T × (C/h) × 2 octets.",
+    "Tête liée : la matrice V × C ne compte qu'une fois."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "Ou9nQA2jIL67i2y85DbXTA==",
+    "nonce": "CnLTcwXjShR9tZoq",
+    "aad": "S3-1/E6",
+    "ct": "R/hD3AS7ag9JIRZBJ3xVAeR6lJyrghPUQTuVTBn9iD4oxQMNBoIjndqc18ZMIf8JVCatsbWDnHNNOk2OG1ZROxbdboOJcuCfR04N/XQFGkTo2+I="
+   }
+  },
+  {
+   "id": "E7",
+   "type": "expliquer",
+   "etape": "De GPT-2 à Llama, sur ta machine",
+   "titre": "Explication notée",
+   "enonce": "Explique au tuteur (10 à 20 lignes) les cinq changements de GPT-2 à Llama et ce que chacun apporte : RMSNorm, RoPE (et la mise à l'échelle llama3), SwiGLU, GQA, cache KV. Appuie-toi sur les mesures de CAP-S3-003 : logits identiques à transformers, vitesse avec et sans cache, mémoire du cache en MHA, GQA et MQA. Dis ce que GQA coûte et pourquoi le cache ne change pas la sortie. Grille /20 : exactitude 8, pourquoi 6, limites 4, clarté 2. Note ≥ 16 -> jeton `E7 = \"...\"`.",
+   "donnees": {
+    "sel_tuteur": "02a3f4e7b5480abc",
+    "note_min": 16
+   },
+   "indices": [
+    "CAP-S3-003 : écart 0 sur trois textes ; × 7,3 avec un préfixe de 200 jetons.",
+    "À 8192 jetons en bfloat16 : 540 Mio en MHA, 180 en GQA, 60 en MQA (calculé).",
+    "GQA partage k et v entre plusieurs têtes q : moins de mémoire, un peu moins d'expressivité."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "OPUQJGmj9eYce9yPoJHVLg==",
+    "nonce": "Ea3mhd7Nd/f4tz5N",
+    "aad": "S3-1/E7",
+    "ct": "pMFZxzQDPSslfFoCCbeNajMtZKLjSIJJzQmQ9YHOyNMlK7+IJtK5uJWuragnsWqCFNYeN7N0usHNcVMyny1O0KqYCN2HtM5vNQ2P4ziELmXqca24"
+   }
+  },
+  {
+   "id": "E8",
+   "type": "anki",
+   "etape": "Révision J+1",
+   "titre": "Cartes Anki J+1",
+   "enonce": "Au moins un jour après le début de S3-1, sans notes : `E8 = [r1, r2, r3, r4]`.",
+   "donnees": {
+    "cartes": [
+     "Combien de matrices dans un SwiGLU ?",
+     "RoPE fait-il tourner v ? (oui/non)",
+     "Paramètres de SmolLM2-135M (tête liée) ?",
+     "Écart max des logits entre notre Llama et transformers sur SmolLM2 (CAP-S3-003) ?"
+    ],
+    "idx": [
+     5,
+     6,
+     4,
+     9
+    ]
+   },
+   "indices": [
+    "Révise companions/anki/S3-1.csv.",
+    "La réponse attendue est le début du dos de la carte, avant le tiret long.",
+    "Les nombres sans guillemets ni espaces, les mots entre guillemets."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "E1a5GhyWXVkMPqDszoldtQ==",
+    "nonce": "CqSI3pHJIO8wkCXe",
+    "aad": "S3-1/E8",
+    "ct": "al7urL5S1CNnysChmAjRgBTvmA5cZTef5TNEckk6K4H56NZW+sX4zbzVVvqcE8duL81c2Ls/IQFGFoULCr8DPg=="
+   }
+  }
+ ],
+ "cle": {
+  "kdf": "pbkdf2-sha256",
+  "iter": 200000,
+  "salt": "C0e9As43Ik0coWwKVG98lw==",
+  "hash": "HcE+dn3+zApiXAUuWqFBxU3x6UEcHmCMVp41SNwyQhg="
+ }
+}

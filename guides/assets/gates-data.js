@@ -161,6 +161,15 @@ window.GATES = {
    "salt": "PtManKyFQCM8TfJ0xg1pnA==",
    "hash": "phi3ddoPp19gJhDAZRuHUKUOXQmTG0hMhb0VM4uAXQI="
   }
+ },
+ "S3-1": {
+  "bloc_suivant": "S3-2",
+  "cle": {
+   "kdf": "pbkdf2-sha256",
+   "iter": 200000,
+   "salt": "C0e9As43Ik0coWwKVG98lw==",
+   "hash": "HcE+dn3+zApiXAUuWqFBxU3x6UEcHmCMVp41SNwyQhg="
+  }
  }
 };
-window.SEALED_BLOCKS = ["I-2", "I-3", "I-EXAM", "S1-1", "S1-2", "S1-3", "S1-4", "S1-5", "S1-6", "S1-EXAM", "S2-1", "S2-2", "S2-3", "S2-4", "S2-5", "S2-6", "S2-EXAM"];
+window.SEALED_BLOCKS = ["I-2", "I-3", "I-EXAM", "S1-1", "S1-2", "S1-3", "S1-4", "S1-5", "S1-6", "S1-EXAM", "S2-1", "S2-2", "S2-3", "S2-4", "S2-5", "S2-6", "S2-EXAM", "S3-1"];

@@ -1,5 +1,15 @@
 # Journal des modifications
 
+## [0.19.0] — 2026-12-15
+### Ajouté
+- S3-1 De GPT-2 à Llama 3 (premier module du scénario S3, vert) : `python/s3/s3_1_llama.py` (tests d'abord : 32 tests ; 1 test GPU marqué, exclu de la CI) : RMSNorm (calcul en float32), RoPE en convention rotate_half avec la mise à l'échelle llama3 de Llama 3.1, SwiGLU, attention à requêtes groupées (`repeat_kv`, MHA et MQA comme cas limites), cache KV (positions et masque décalés), modèle aux noms de paramètres de transformers, chargement tout ou rien avec tête liée reconstruite, `from_pretrained`, génération gloutonne avec ou sans cache ; tenseur doré `golden/S3-1` (mini-Llama GQA, RoPE llama3, tête liée, logits calculés à la main en float64).
+- `scripts/telecharger_smollm2.py` : SmolLM2-135M (Apache-2.0, architecture Llama), révision figée, trois SHA-256 vérifiés, dans `data/weights/` (ignoré par git) ; cache en CI. Les poids de Meta (Llama 3.2 1B) restent une étape optionnelle de l'élève, sans miroir tiers.
+- Expériences sur CPU (CAP-S3-003) : logits égaux à transformers sur les vrais poids (écart 0 sur trois textes), tenseur doré à 4,29e-06, génération avec cache, cache KV × 7,3 avec 200 jetons de préfixe (sorties identiques), mémoire du cache mesurée et calculée (MHA, GQA, MQA), RoPE et distance sur les vrais poids, zones de la mise à l'échelle llama3 ; banc `benchmarks/results/s3_1_llama_cpu.csv`. `scripts/mutants_s3_1.py` : 24 mutants, tous tués, avec le nom des tests qui les tuent (CAP-S3-004).
+- Porte S3-1 (8 exercices : RMSNorm, RoPE et llama3, SwiGLU à la main ; `gqa_attention` ; `KVCache` bogué branché dans un mini-Llama caché ; budget d'un Llama ; oral ; Anki J+1) ; bloc S3-1 scellé avec la clé de S2-EXAM ; sa clé ouvrira S3-2.
+- CREDITS : SmolLM2-135M (Apache-2.0) ; usage de transformers étendu à S3-1.
+### Corrigé
+- ERR-0025 : deux tests de S3-1 faux (zones llama3 impossibles, configuration de transformers invalide), un script de mutation qui lançait la suite de S2-5, un mutant tué seulement par les vrais poids ; corrigés sans relâcher de tolérance.
+
 ## [0.18.0] — 2026-12-10
 ### Ajouté
 - Examen S2 (S2-EXAM) : porte de 8 exercices de synthèse (perte, perplexité et planning à la main ; température, top-k et top-p à la main ; `convert_hf` ; mesures d'un classifieur et position lue dans des lignes complétées ; `cross_entropy` avec `ignore_index` ; `train_step_accum` bogué : accumulation de micro-lots, rognage, un seul pas ; oral ; révision J+7 sur les six paquets S2) ; bloc scellé avec la clé de S2-6 ; sa clé ouvrira S3-1. Aucun exercice ne demande les vrais poids ni un GPU.

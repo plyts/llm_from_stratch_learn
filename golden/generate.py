@@ -603,7 +603,105 @@ def gen_s2_6() -> dict[str, bytes]:
     return {"S2-6/reprise.safetensors": save(tensors)}
 
 
+def gen_s3_1() -> dict[str, bytes]:
+    """Mini-Llama au format transformers (GQA 4 têtes q / 2 têtes kv, RoPE llama3, tête liée) ;
+    logits calculés à la main en float64, jeton par jeton (ni transformers ni notre modèle)."""
+    import math
+
+    g = torch.Generator().manual_seed(3101)
+    V, C, L, h, kv, H, ctx = 13, 32, 2, 4, 2, 40, 64
+    theta, eps, factor, low, high, orig = 10000.0, 1e-5, 8.0, 1.0, 4.0, 64.0
+    B, T = 2, 12
+    hd = C // h
+
+    def r(*shape, s=0.3):
+        return torch.randn(*shape, generator=g) * s
+
+    p = {"model.embed_tokens.weight": r(V, C, s=0.5), "model.norm.weight": 1 + r(C, s=0.1)}
+    for i in range(L):
+        q = f"model.layers.{i}."
+        p.update(
+            {
+                q + "input_layernorm.weight": 1 + r(C, s=0.1),
+                q + "self_attn.q_proj.weight": r(h * hd, C),
+                q + "self_attn.k_proj.weight": r(kv * hd, C),
+                q + "self_attn.v_proj.weight": r(kv * hd, C),
+                q + "self_attn.o_proj.weight": r(C, h * hd),
+                q + "post_attention_layernorm.weight": 1 + r(C, s=0.1),
+                q + "mlp.gate_proj.weight": r(H, C),
+                q + "mlp.up_proj.weight": r(H, C),
+                q + "mlp.down_proj.weight": r(C, H),
+            }
+        )
+    idx = torch.randint(0, V, (B, T), generator=g)
+    P = {k: v.double() for k, v in p.items()}
+
+    freqs = []  # fréquences RoPE de Llama 3.1, une par paire (i, i + hd/2)
+    for i in range(hd // 2):
+        f = theta ** (-2 * i / hd)
+        lam = 2 * math.pi / f
+        if lam < orig / high:
+            freqs.append(f)
+        elif lam > orig / low:
+            freqs.append(f / factor)
+        else:
+            s = (orig / lam - low) / (high - low)
+            freqs.append((1 - s) * f / factor + s * f)
+
+    def rms(z, name):
+        return z / torch.sqrt((z * z).mean(-1, keepdim=True) + eps) * P[name]
+
+    def rope(vec, pos):
+        out = vec.clone()
+        for i, f in enumerate(freqs):
+            a, b = vec[i], vec[i + hd // 2]
+            c, s = math.cos(pos * f), math.sin(pos * f)
+            out[i], out[i + hd // 2] = a * c - b * s, a * s + b * c
+        return out
+
+    def attn(z, q):
+        Q = z @ P[q + "self_attn.q_proj.weight"].T
+        K = z @ P[q + "self_attn.k_proj.weight"].T
+        Vv = z @ P[q + "self_attn.v_proj.weight"].T
+        cat = torch.empty(T, h * hd, dtype=torch.float64)
+        for head in range(h):
+            g_kv = head // (h // kv)  # tête kv partagée par le groupe
+            sq, sk = slice(head * hd, (head + 1) * hd), slice(g_kv * hd, (g_kv + 1) * hd)
+            for t in range(T):
+                qt = rope(Q[t, sq], t)
+                sc = [float(qt @ rope(K[j, sk], j)) / math.sqrt(hd) for j in range(t + 1)]
+                m = max(sc)
+                e = [math.exp(x - m) for x in sc]
+                cat[t, sq] = sum((e[j] / sum(e)) * Vv[j, sk] for j in range(t + 1))
+        return cat @ P[q + "self_attn.o_proj.weight"].T
+
+    def swiglu(z, q):
+        a = z @ P[q + "mlp.gate_proj.weight"].T
+        u = z @ P[q + "mlp.up_proj.weight"].T
+        return (a / (1 + torch.exp(-a)) * u) @ P[q + "mlp.down_proj.weight"].T
+
+    out = torch.empty(B, T, V, dtype=torch.float64)
+    for b in range(B):
+        z = torch.stack([P["model.embed_tokens.weight"][int(idx[b, t])] for t in range(T)])
+        for i in range(L):
+            q = f"model.layers.{i}."
+            z = z + attn(rms(z, q + "input_layernorm.weight"), q)
+            z = z + swiglu(rms(z, q + "post_attention_layernorm.weight"), q)
+        out[b] = rms(z, "model.norm.weight") @ P["model.embed_tokens.weight"].T  # tête liée
+    tensors = {f"hf.{k}": v for k, v in p.items()}
+    tensors.update(
+        {
+            "idx": idx,
+            "cfg": torch.tensor([V, C, L, h, kv, H, ctx]),
+            "hyper": torch.tensor([theta, eps, factor, low, high, orig], dtype=torch.float64),
+            "out": out.float(),
+        }
+    )
+    return {"S3-1/llama_mini.safetensors": save(tensors)}
+
+
 GENERATORS = {
+    "S3-1": gen_s3_1,
     "S2-6": gen_s2_6,
     "S2-5": gen_s2_5,
     "S2-4": gen_s2_4,
