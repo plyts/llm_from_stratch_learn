@@ -163,8 +163,8 @@ window.PARCOURS = [
     "id": "S3-2",
     "titre": "Qwen3",
     "ouvert_par": "S3-1",
-    "produit": false,
-    "fichier": null
+    "produit": true,
+    "fichier": "S3-2.html"
    },
    {
     "id": "S3-3",

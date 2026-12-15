@@ -11,9 +11,10 @@ uv run python scripts/check_env.py
 echo "== 3. Lint"
 uv run ruff check .
 uv run ruff format --check .
-echo "== 3b. Poids publiés de GPT-2 124M (548 Mo), SmolLM2-135M (271 Mo) et jeu SMS (478 Ko), SHA-256 vérifiés ; rien si déjà présents"
+echo "== 3b. Poids publiés de GPT-2 124M (548 Mo), SmolLM2-135M (271 Mo), Qwen3-0.6B (1,5 Go) et jeu SMS (478 Ko), SHA-256 vérifiés ; rien si déjà présents"
 uv run python scripts/telecharger_gpt2.py
 uv run python scripts/telecharger_smollm2.py
+uv run python scripts/telecharger_qwen3.py
 uv run python scripts/telecharger_sms.py
 echo "== 4. Tests Python (CPU)"
 uv run pytest -q
@@ -34,6 +35,7 @@ uv run python porte.py test S2-4 --fichier python/s2/s2_4_classify.py
 uv run python porte.py test S2-5 --fichier python/s2/s2_5_instructions.py
 uv run python porte.py test S2-6 --fichier python/s2/s2_6_distant.py
 uv run python porte.py test S3-1 --fichier python/s3/s3_1_llama.py
+uv run python porte.py test S3-2 --fichier python/s3/s3_2_qwen3.py
 uv run python python/s2/s2_2_vocab_corpus.py
 uv run python python/s2/s2_3_memoire.py
 uv run python scripts/mutants_s2_3.py
@@ -41,6 +43,7 @@ uv run python scripts/mutants_s2_4.py
 uv run python scripts/mutants_s2_5.py
 uv run python scripts/mutants_s2_6.py
 uv run python scripts/mutants_s3_1.py
+uv run python scripts/mutants_s3_2.py
 uv run python python/s2/s2_6_distant.py carnet --check
 uv run python scripts/build_guides_data.py --check
 echo "== 4c. Tenseurs dorés : régénération identique"

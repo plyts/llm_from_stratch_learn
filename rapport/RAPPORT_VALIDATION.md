@@ -497,3 +497,33 @@ servent d'illustration, ce modèle ne les utilise pas. (3) La licence de SmolLM2
 d'auteurs non vérifiée. (4) La mémoire du tableau d'en-tête est une estimation, écrite comme telle.
 (5) Les vitesses du cache sont des mesures CPU de cette machine, un seul passage : le guide précise
 qu'elles « varient d'une exécution à l'autre et ne disent rien de ta machine ».
+
+## Livraison 19 — S3-2 Qwen3 : QK-norm (2026-12-15)
+
+| Exigence | Statut de preuve | Preuve / écart |
+|---|---|---|
+| Tests d'abord (QK-norm, scores bornés, head_dim, config, cache KV, modèle, chargement, gabarit) | EXÉCUTÉ ET VÉRIFIÉ | CAP-S3-005 : rouge (module absent) ; CAP-S3-006 : 30 tests PASS, 1 test GPU désélectionné ; deux tests ajoutés après l'implémentation (ERR-0026), aucun affaibli |
+| Logits comparés à Hugging Face, configuration miniature | EXÉCUTÉ ET VÉRIFIÉ | `Qwen3ForCausalLM` de transformers instanciée avec la même config, poids perturbés : 5 variantes (GQA, tête liée, MQA, MHA, head_dim 8), atol 1e-5 en float32 |
+| Poids réels d'un petit checkpoint | EXÉCUTÉ ET VÉRIFIÉ | Qwen3-0.6B (Apache-2.0), révision épinglée c1899de, 4 fichiers vérifiés par SHA-256 ; écart de logits avec transformers 1,43e-05, 1,29e-05 et 4,91e-05 pour des logits de 19 à 22 (tolérance relative 1e-5) ; cause vérifiée : division par √128 contre multiplication par 128^-0,5, écart 0 avec la multiplication (CAP-S3-007) ; conversation gloutonne et arrêt à `<\|im_end\|>` identiques à transformers |
+| Gabarit de conversation | EXÉCUTÉ ET VÉRIFIÉ | égal au gabarit publié (`apply_chat_template`) sur 12 cas : 3 conversations × réflexion coupée ou permise × invite de génération ; cas hors périmètre refusés |
+| Tenseur doré S3-2 | EXÉCUTÉ ET VÉRIFIÉ | `golden/S3-2/qwen3_mini.safetensors` calculé en float64 par boucles écrites à la main ; écart 5,60e-06 ; `verify.py` 16 fichiers OK, régénération identique |
+| QK-norm sur les vrais poids | EXÉCUTÉ ET VÉRIFIÉ (CPU) | CAP-S3-007 : texte de 112 jetons, \|score\| max par bloc de 12,36 à 46,83, les 28 blocs sous leur borne ; projections brutes de 0,63 à 1 580,26 (poids entraînés avec la norme : comparaison écrite comme telle) ; W_q × 10 et W_k × 7 : écart 8,70e-06 |
+| Cache KV et mémoire | EXÉCUTÉ ET VÉRIFIÉ (CPU) | 100 jetons : 22 937 600 octets mesurés = formule ; 896 Mio à 8 192 jetons en bfloat16 (calcul) ; pic de mémoire des expériences 6,8 Gio (`resource.getrusage`) ; `benchmarks/results/s3_2_qwen3_cpu.csv` (un passage, les temps varient) |
+| Mutants | EXÉCUTÉ ET VÉRIFIÉ | CAP-S3-008 : 27/27 tués, avec le nom des tests qui tuent chacun |
+| Porte S3-2, bloc scellé par la clé S3-1 | EXÉCUTÉ ET VÉRIFIÉ | ci-verify : S3-2 fragments=OK, mauvaises réponses et mauvaise clé refusées, aucun secret en clair ; CAP-LOCK-S3-2 (0/8 puis 8/8, fragments masqués) ; 30 tirages sur 30 : E1 accepte le module et une variante indépendante (SDPA, rotation complexe), 5 bugs détectés, E2 à E5 recalculés par le module, E6 : les 6 bugs du gabarit détectés et tous tirés au moins une fois ; pire génération 0,33 s |
+| Guide, compagnons, page blanche | EXÉCUTÉ ET VÉRIFIÉ | 13 tests UI PASS ; contraste S3-2 4,86:1 (clair) et 6,41:1 (sombre) ; CAP-UI-S3-2-* dans le bloc ; Anki 17 cartes (les 10 cartes de la porte vérifiées) ; NotebookLM 6 sources ; squelette de page blanche : 26 échecs et 4 erreurs avant implémentation |
+| Exécution GPU de S3-2 | EXÉCUTÉ PAR L'UTILISATEUR (à venir) / NON TESTÉ par l'IA | test marqué `gpu`, jamais supprimé ; l'IA n'a pas de GPU NVIDIA |
+| Épreuves de l'élève (page blanche, Anki J+1/J+7/J+30, oral, récitation) | PROPOSÉ | à réaliser par l'élève (Phase B) |
+
+Compte rendu QA : 428 tests pytest PASS (9 désélectionnés : tests GPU), 13 tests UI PASS, ruff propre, ci-verify OK, tenseurs dorés vérifiés.
+Deux trous comblés pendant la livraison (ERR-0026) : l'eps de QK-norm n'était pas vérifié (assertion
+en « ou ») et `chat` n'était appelé par aucun test ; les mutants correspondants sont tués.
+
+Compte rendu de l'auditeur : (1) l'écart de 1e-5 avec transformers n'a pas été accepté tel quel : sa
+cause est montrée dans la capture (écart 0 en multipliant par 128^-0,5), et le commentaire du test la
+cite. (2) La colonne « sans QK-norm » de l'expérience 3 n'est pas un modèle sans QK-norm : les poids ont
+été entraînés avec la norme ; le guide le dit. (3) Les raisons du choix de QK-norm par Qwen3 ne sont pas
+attribuées au rapport technique (non vérifiées) ; seule l'idée de Henry et al. (2020) est citée, d'après
+son résumé. (4) « environ 3 Gio de RAM » dans le README de l'exercice n'était pas mesuré : remplacé par
+le pic mesuré (6,8 Gio). (5) La mesure du cache portait sur 56 jetons et non 100 : corrigée avant la
+capture. (6) Les vitesses du banc sont des mesures CPU de cette machine, un seul passage.

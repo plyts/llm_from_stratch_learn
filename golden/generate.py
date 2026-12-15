@@ -700,7 +700,97 @@ def gen_s3_1() -> dict[str, bytes]:
     return {"S3-1/llama_mini.safetensors": save(tensors)}
 
 
+def gen_s3_2() -> dict[str, bytes]:
+    """Mini-Qwen3 au format transformers (QK-norm, head_dim 12 découplé de 32 / 4, tête liée) ;
+    logits calculés à la main en float64, tête par tête et jeton par jeton."""
+    import math
+
+    g = torch.Generator().manual_seed(3201)
+    V, C, L, h, kv, hd, H, ctx = 13, 32, 2, 4, 2, 12, 40, 64
+    theta, eps = 1e6, 1e-6
+    B, T = 2, 12
+
+    def r(*shape, s=0.3):
+        return torch.randn(*shape, generator=g) * s
+
+    p = {"model.embed_tokens.weight": r(V, C, s=0.5), "model.norm.weight": 1 + r(C, s=0.1)}
+    for i in range(L):
+        q = f"model.layers.{i}."
+        p.update(
+            {
+                q + "input_layernorm.weight": 1 + r(C, s=0.1),
+                q + "self_attn.q_proj.weight": r(h * hd, C),
+                q + "self_attn.k_proj.weight": r(kv * hd, C),
+                q + "self_attn.v_proj.weight": r(kv * hd, C),
+                q + "self_attn.o_proj.weight": r(C, h * hd),
+                q + "self_attn.q_norm.weight": 1 + r(hd, s=0.3),
+                q + "self_attn.k_norm.weight": 1 + r(hd, s=0.3),
+                q + "post_attention_layernorm.weight": 1 + r(C, s=0.1),
+                q + "mlp.gate_proj.weight": r(H, C),
+                q + "mlp.up_proj.weight": r(H, C),
+                q + "mlp.down_proj.weight": r(C, H),
+            }
+        )
+    idx = torch.randint(0, V, (B, T), generator=g)
+    P = {k: v.double() for k, v in p.items()}
+    freqs = [theta ** (-2 * i / hd) for i in range(hd // 2)]
+
+    def rms(z, name):
+        return z / torch.sqrt((z * z).mean(-1, keepdim=True) + eps) * P[name]
+
+    def rope(vec, pos):
+        out = vec.clone()
+        for i, f in enumerate(freqs):
+            a, b = vec[i], vec[i + hd // 2]
+            c, s = math.cos(pos * f), math.sin(pos * f)
+            out[i], out[i + hd // 2] = a * c - b * s, a * s + b * c
+        return out
+
+    def attn(z, q):
+        Q = z @ P[q + "self_attn.q_proj.weight"].T
+        K = z @ P[q + "self_attn.k_proj.weight"].T
+        Vv = z @ P[q + "self_attn.v_proj.weight"].T
+        cat = torch.empty(T, h * hd, dtype=torch.float64)
+        for head in range(h):
+            g_kv = head // (h // kv)
+            sq, sk = slice(head * hd, (head + 1) * hd), slice(g_kv * hd, (g_kv + 1) * hd)
+            # QK-norm : RMSNorm de chaque tête (gain de taille hd), PUIS rotation
+            qs = [rope(rms(Q[t, sq], q + "self_attn.q_norm.weight"), t) for t in range(T)]
+            ks = [rope(rms(K[j, sk], q + "self_attn.k_norm.weight"), j) for j in range(T)]
+            for t in range(T):
+                sc = [float(qs[t] @ ks[j]) / math.sqrt(hd) for j in range(t + 1)]
+                m = max(sc)
+                e = [math.exp(x - m) for x in sc]
+                cat[t, sq] = sum((e[j] / sum(e)) * Vv[j, sk] for j in range(t + 1))
+        return cat @ P[q + "self_attn.o_proj.weight"].T
+
+    def swiglu(z, q):
+        a = z @ P[q + "mlp.gate_proj.weight"].T
+        u = z @ P[q + "mlp.up_proj.weight"].T
+        return (a / (1 + torch.exp(-a)) * u) @ P[q + "mlp.down_proj.weight"].T
+
+    out = torch.empty(B, T, V, dtype=torch.float64)
+    for b in range(B):
+        z = torch.stack([P["model.embed_tokens.weight"][int(idx[b, t])] for t in range(T)])
+        for i in range(L):
+            q = f"model.layers.{i}."
+            z = z + attn(rms(z, q + "input_layernorm.weight"), q)
+            z = z + swiglu(rms(z, q + "post_attention_layernorm.weight"), q)
+        out[b] = rms(z, "model.norm.weight") @ P["model.embed_tokens.weight"].T  # tête liée
+    tensors = {f"hf.{k}": v for k, v in p.items()}
+    tensors.update(
+        {
+            "idx": idx,
+            "cfg": torch.tensor([V, C, L, h, kv, hd, H, ctx]),
+            "hyper": torch.tensor([theta, eps], dtype=torch.float64),
+            "out": out.float(),
+        }
+    )
+    return {"S3-2/qwen3_mini.safetensors": save(tensors)}
+
+
 GENERATORS = {
+    "S3-2": gen_s3_2,
     "S3-1": gen_s3_1,
     "S2-6": gen_s2_6,
     "S2-5": gen_s2_5,

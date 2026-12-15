@@ -1,0 +1,42 @@
+$ PORTE_MASQUER=1 uv run python scripts/demo_porte_reference.py S3-2
+# date 2026-12-15 22:11 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+### 1. Porte S3-2 fermée : élève sans réponse
+SKIP  E1 qk_attention (pas de réponse ou exception)
+SKIP  E2 Score après QK-norm, borne, invariance (pas de réponse ou exception)
+SKIP  E3 Paramètres d'un Qwen3 (pas de réponse ou exception)
+SKIP  E4 Longueurs d'onde de RoPE (pas de réponse ou exception)
+SKIP  E5 Cache avec la taille de tête de la config (pas de réponse ou exception)
+SKIP  E6 chat_prompt bogue (pas de réponse ou exception)
+SKIP  E7 Explication notée (pas de réponse ou exception)
+SKIP  E8 Cartes Anki J+1 (pas de réponse ou exception)
+
+Fragments gagnés : 0/8 (présentés dans le désordre)
+
+### 2. Porte S3-2 avec les solutions de référence (fragments masqués)
+PASS  E1 qk_attention
+PASS  E2 Score après QK-norm, borne, invariance
+PASS  E3 Paramètres d'un Qwen3
+PASS  E4 Longueurs d'onde de RoPE
+PASS  E5 Cache avec la taille de tête de la config
+PASS  E6 chat_prompt bogue
+PASS  E7 Explication notée
+PASS  E8 Cartes Anki J+1
+
+Fragments gagnés : 8/8 (présentés dans le désordre)
+  [QK-norm] ■■■
+  [Révision J+1] ■■■
+  [Cache KV] ■■■
+  [head_dim découplé] ■■■
+  [Les autres réglages] ■■■
+  [De Llama 3 à Qwen3, sur ta machine] ■■■
+  [Des scores bornés] ■■■
+  [Gabarit de conversation] ■■■
+
+Tous les exercices sont réussis. Remets les fragments dans l'ordre logique du module,
+joins-les par des tirets, puis : python porte.py open S3-3 <clé>
+
+### 3. Mauvaise clé pour le bloc suivant
+Le bloc S3-3 n'est pas encore scellé dans le dépôt (pas encore produit).
+Clé : INCORRECTE
+
+# code de retour : 0

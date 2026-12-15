@@ -118,7 +118,6 @@ def cos_sin(cfg, T, start=0):
 def test_qk_norm_une_rmsnorm_par_tete_gains_partages():
     cfg, attn = mini_attn()
     assert attn.q_norm.weight.shape == attn.k_norm.weight.shape == (cfg.head_dim,)
-    assert isinstance(attn.q_norm, L3.RMSNorm) or attn.q_norm.eps == cfg.rms_eps
     with torch.no_grad():
         attn.q_norm.weight.fill_(1.0)
         attn.k_norm.weight.fill_(1.0)
@@ -133,6 +132,24 @@ def test_qk_norm_une_rmsnorm_par_tete_gains_partages():
     assert torch.allclose(rms(q), torch.ones_like(rms(q)), atol=1e-4)
     assert torch.allclose(rms(k), torch.ones_like(rms(k)), atol=1e-4)
     assert not torch.allclose(rms(v), torch.ones_like(rms(v)), atol=1e-2)  # v n'est pas normé
+
+
+def test_qk_norm_eps_de_la_config():
+    cfg, attn = mini_attn(seed=5)
+    with torch.no_grad():
+        attn.q_norm.weight.fill_(1.0)
+        attn.k_norm.weight.fill_(1.0)
+        attn.q_proj.weight.mul_(1e-3)  # q minuscule : mean(q²) du même ordre que eps = 1e-6
+    x = torch.randn(1, 3, cfg.d_model)
+    cos, sin = cos_sin(cfg, 3)  # position 0 : cos = 1, sin = 0, q non tourné
+    with torch.no_grad():
+        q, _, _ = attn.qkv(x, cos, sin)
+        raw = attn.q_proj(x).view(1, 3, cfg.n_heads, cfg.head_dim).transpose(1, 2)
+    ms = raw.pow(2).mean(-1, keepdim=True)
+    assert float(ms.mean()) < 1e-4  # sinon eps ne compterait pas et le test ne prouverait rien
+    attendu = raw / torch.sqrt(ms + cfg.rms_eps)
+    assert torch.allclose(q[:, :, 0], attendu[:, :, 0], atol=1e-5)
+    assert not torch.allclose(q[:, :, 0], (raw / torch.sqrt(ms + 1e-5))[:, :, 0], atol=1e-3)
 
 
 def test_qk_norm_avant_rope():
@@ -206,7 +223,7 @@ def test_scores_invariants_a_l_echelle_de_wq_et_wk():
 def test_borne_des_scores():
     cfg, attn = mini_attn(seed=4)
     borne = Q3.qk_score_bound(attn)
-    gq, gk = attn.q_norm.weight.abs().max(), attn.k_norm.weight.abs().max()
+    gq, gk = attn.q_norm.weight.detach().abs().max(), attn.k_norm.weight.detach().abs().max()
     assert math.isclose(borne, float(gq * gk) * math.sqrt(cfg.head_dim), rel_tol=1e-6)
     x = torch.randn(3, 10, cfg.d_model) * 1000.0  # entrée énorme : les scores restent bornés
     cos, sin = cos_sin(cfg, 10)
@@ -500,6 +517,8 @@ def test_qwen3_logits_egaux_a_transformers(deux_qwen):
         ids = torch.tensor([tok.encode(text).ids])
         with torch.no_grad():
             a, b = ours(ids), ref(ids).logits
+        # mesuré : 1,3e-05 à 4,9e-05 pour |logit| ≈ 20 (CAP-S3-007) ; cause vérifiée : nous divisons
+        # par sqrt(128), transformers multiplie par 128 ** -0.5 (pas le même float32) -> 0 sinon
         assert (a - b).abs().max() <= 1e-5 * b.abs().max()
         assert torch.equal(a.argmax(-1), b.argmax(-1))
 
@@ -515,6 +534,23 @@ def test_qwen3_conversation_gloutonne_egale_a_transformers(deux_qwen):
         for _ in range(a.shape[1] - idx.shape[1]):
             b = torch.cat([b, ref(b).logits[:, -1].argmax(-1, keepdim=True)], dim=1)
     assert torch.equal(a, b)
+
+
+@pytest.mark.poids
+def test_qwen3_chat_s_arrete_a_im_end(deux_qwen):
+    ours, ref, tok = deux_qwen
+    msgs = [{"role": "user", "content": "Name one primary color. One word."}]
+    rep = Q3.chat(ours, tok, msgs, max_new_tokens=16)  # réflexion coupée par défaut
+    b = torch.tensor([tok.encode(Q3.chat_prompt(msgs, enable_thinking=False)).ids])
+    n0 = b.shape[1]
+    with torch.no_grad():
+        for _ in range(16):
+            b = torch.cat([b, ref(b).logits[:, -1].argmax(-1, keepdim=True)], dim=1)
+            if int(b[0, -1]) == tok.token_to_id("<|im_end|>"):
+                break
+    assert int(b[0, -1]) == 151645  # transformers aussi s'arrête avant 16 jetons
+    assert rep == tok.decode(b[0, n0:].tolist(), skip_special_tokens=True)
+    assert rep.strip() and "<think>" not in rep and "im_end" not in rep
 
 
 @pytest.mark.gpu

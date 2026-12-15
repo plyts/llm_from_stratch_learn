@@ -1,0 +1,59 @@
+$ uv run python scripts/mutants_s3_2.py
+# date 2026-12-15 22:15 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+tué     QK-norm après RoPE                               10 failed, 20 passed, 1 deselected in 16.72s
+        tué par : test_qk_norm_avant_rope, test_logits_egaux_a_transformers[gqa], test_logits_egaux_a_transformers[liee], test_logits_egaux_a_transformers[mqa], test_logits_egaux_a_transformers[mha], test_logits_egaux_a_transformers[head_dim_8], test_tenseur_dore, test_qwen3_logits_egaux_a_transformers, test_qwen3_conversation_gloutonne_egale_a_transformers, test_qwen3_chat_s_arrete_a_im_end
+tué     pas de QK-norm (attention de Llama)              14 failed, 16 passed, 1 deselected in 16.41s
+        tué par : test_qk_norm_une_rmsnorm_par_tete_gains_partages, test_qk_norm_eps_de_la_config, test_qk_norm_avant_rope, test_scores_invariants_a_l_echelle_de_wq_et_wk, test_borne_des_scores, test_logits_egaux_a_transformers[gqa], test_logits_egaux_a_transformers[liee], test_logits_egaux_a_transformers[mqa], test_logits_egaux_a_transformers[mha], test_logits_egaux_a_transformers[head_dim_8], test_tenseur_dore, test_qwen3_logits_egaux_a_transformers, test_qwen3_conversation_gloutonne_egale_a_transformers, test_qwen3_chat_s_arrete_a_im_end
+tué     QK-norm sur q seulement                          13 failed, 17 passed, 1 deselected in 17.46s
+        tué par : test_qk_norm_une_rmsnorm_par_tete_gains_partages, test_qk_norm_avant_rope, test_scores_invariants_a_l_echelle_de_wq_et_wk, test_borne_des_scores, test_logits_egaux_a_transformers[gqa], test_logits_egaux_a_transformers[liee], test_logits_egaux_a_transformers[mqa], test_logits_egaux_a_transformers[mha], test_logits_egaux_a_transformers[head_dim_8], test_tenseur_dore, test_qwen3_logits_egaux_a_transformers, test_qwen3_conversation_gloutonne_egale_a_transformers, test_qwen3_chat_s_arrete_a_im_end
+tué     QK-norm sur toute la largeur, pas tête par tête  12 failed, 18 passed, 1 deselected in 16.00s
+        tué par : test_qk_norm_une_rmsnorm_par_tete_gains_partages, test_qk_norm_eps_de_la_config, test_qk_norm_avant_rope, test_logits_egaux_a_transformers[gqa], test_logits_egaux_a_transformers[liee], test_logits_egaux_a_transformers[mqa], test_logits_egaux_a_transformers[mha], test_logits_egaux_a_transformers[head_dim_8], test_tenseur_dore, test_qwen3_logits_egaux_a_transformers, test_qwen3_conversation_gloutonne_egale_a_transformers, test_qwen3_chat_s_arrete_a_im_end
+tué     k normé avec le gain de q                        10 failed, 20 passed, 1 deselected in 16.79s
+        tué par : test_qk_norm_avant_rope, test_logits_egaux_a_transformers[gqa], test_logits_egaux_a_transformers[liee], test_logits_egaux_a_transformers[mqa], test_logits_egaux_a_transformers[mha], test_logits_egaux_a_transformers[head_dim_8], test_tenseur_dore, test_qwen3_logits_egaux_a_transformers, test_qwen3_conversation_gloutonne_egale_a_transformers, test_qwen3_chat_s_arrete_a_im_end
+tué     eps de QK-norm à 1e-5 (défaut de RMSNorm)        8 failed, 22 passed, 1 deselected in 15.24s
+        tué par : test_qk_norm_eps_de_la_config, test_logits_egaux_a_transformers[gqa], test_logits_egaux_a_transformers[liee], test_logits_egaux_a_transformers[mqa], test_logits_egaux_a_transformers[mha], test_logits_egaux_a_transformers[head_dim_8], test_tenseur_dore, test_qwen3_logits_egaux_a_transformers
+tué     head_dim déduit de d_model / n_heads             18 failed, 8 passed, 1 deselected, 4 errors in 8.87s
+        tué par : test_qk_norm_une_rmsnorm_par_tete_gains_partages, test_qk_norm_eps_de_la_config, test_qk_norm_avant_rope, test_head_dim_decouple_de_d_model, test_attention_sans_biais_et_causale, test_scores_invariants_a_l_echelle_de_wq_et_wk, test_borne_des_scores, test_nombre_de_parametres, test_cache_kv_prefill_puis_un_jeton_egal_au_calcul_complet, test_cache_kv_taille_avec_head_dim_decouple, test_generation_avec_et_sans_cache_identiques, test_logits_egaux_a_transformers[gqa], test_logits_egaux_a_transformers[liee], test_logits_egaux_a_transformers[mqa], test_logits_egaux_a_transformers[mha], test_tenseur_dore, test_tete_liee_presente_dans_le_fichier, test_cle_manquante_tout_ou_rien
+tué     échelle 1/sqrt(n_heads·head_dim)                 9 failed, 21 passed, 1 deselected in 16.76s
+        tué par : test_logits_egaux_a_transformers[gqa], test_logits_egaux_a_transformers[liee], test_logits_egaux_a_transformers[mqa], test_logits_egaux_a_transformers[mha], test_logits_egaux_a_transformers[head_dim_8], test_tenseur_dore, test_qwen3_logits_egaux_a_transformers, test_qwen3_conversation_gloutonne_egale_a_transformers, test_qwen3_chat_s_arrete_a_im_end
+tué     masque causal qui ignore le cache                4 failed, 26 passed, 1 deselected in 16.65s
+        tué par : test_cache_kv_prefill_puis_un_jeton_egal_au_calcul_complet, test_generation_avec_et_sans_cache_identiques, test_qwen3_conversation_gloutonne_egale_a_transformers, test_qwen3_chat_s_arrete_a_im_end
+tué     positions qui repartent de 0 avec le cache       3 failed, 27 passed, 1 deselected in 15.12s
+        tué par : test_cache_kv_prefill_puis_un_jeton_egal_au_calcul_complet, test_generation_avec_et_sans_cache_identiques, test_qwen3_conversation_gloutonne_egale_a_transformers
+tué     tête non liée malgré la config                   3 failed, 27 passed, 1 deselected in 14.63s
+        tué par : test_nombre_de_parametres, test_tete_liee_presente_dans_le_fichier, test_qwen3_logits_egaux_a_transformers
+tué     theta par défaut 1e4                             2 failed, 28 passed, 1 deselected in 15.94s
+        tué par : test_config_depuis_config_json, test_fichier_qwen3_intact
+tué     count_params sans q_norm ni k_norm               2 failed, 28 passed, 1 deselected in 21.81s
+        tué par : test_nombre_de_parametres, test_fichier_qwen3_intact
+tué     count_params : un gain par tête                  2 failed, 28 passed, 1 deselected in 15.35s
+        tué par : test_nombre_de_parametres, test_fichier_qwen3_intact
+tué     config_from_hf : head_dim ignoré                 2 failed, 24 passed, 1 deselected, 4 errors in 8.43s
+        tué par : test_config_depuis_config_json, test_fichier_qwen3_intact
+tué     config_from_hf : biais d'attention acceptés      1 failed, 29 passed, 1 deselected in 21.60s
+        tué par : test_config_depuis_config_json
+tué     config_from_hf : theta de rope_parameters ignoré 1 failed, 29 passed, 1 deselected in 15.29s
+        tué par : test_config_depuis_config_json
+tué     convert_hf : lie sans vérifier lm_head           1 failed, 29 passed, 1 deselected in 18.01s
+        tué par : test_tete_liee_presente_dans_le_fichier
+tué     chargement : formes non vérifiées                1 failed, 29 passed, 1 deselected in 16.07s
+        tué par : test_cle_manquante_tout_ou_rien
+tué     gabarit : <think> vide même en réflexion permise 2 failed, 28 passed, 1 deselected in 16.66s
+        tué par : test_gabarit_un_message, test_gabarit_egal_a_transformers
+tué     gabarit : <think> vide au mauvais réglage        4 failed, 26 passed, 1 deselected in 19.22s
+        tué par : test_gabarit_un_message, test_gabarit_systeme_et_historique_sans_raisonnement, test_gabarit_egal_a_transformers, test_qwen3_chat_s_arrete_a_im_end
+tué     gabarit : raisonnement des tours passés gardé    2 failed, 28 passed, 1 deselected in 14.84s
+        tué par : test_gabarit_systeme_et_historique_sans_raisonnement, test_gabarit_egal_a_transformers
+tué     gabarit : lstrip oublié après </think>           2 failed, 28 passed, 1 deselected in 15.04s
+        tué par : test_gabarit_systeme_et_historique_sans_raisonnement, test_gabarit_egal_a_transformers
+tué     gabarit : pas de saut de ligne après <|im_end|>  3 failed, 27 passed, 1 deselected in 14.98s
+        tué par : test_gabarit_un_message, test_gabarit_systeme_et_historique_sans_raisonnement, test_gabarit_egal_a_transformers
+tué     gabarit : fin par l'assistant acceptée           1 failed, 29 passed, 1 deselected in 15.61s
+        tué par : test_gabarit_hors_perimetre_refuse
+tué     chat : sans arrêt à <|im_end|>                   1 failed, 29 passed, 1 deselected in 16.27s
+        tué par : test_qwen3_chat_s_arrete_a_im_end
+tué     chat : réflexion permise par défaut              1 failed, 29 passed, 1 deselected in 15.77s
+        tué par : test_qwen3_chat_s_arrete_a_im_end
+27/27 mutants tués
+
+# code de retour : 0

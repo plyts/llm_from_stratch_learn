@@ -78,3 +78,7 @@ CAP-UI-S3-1-clair-bureau.png
 CAP-UI-S3-1-clair-mobile.png
 CAP-UI-S3-1-sombre-bureau.png
 CAP-UI-S3-1-sombre-mobile.png
+CAP-UI-S3-2-clair-bureau.png
+CAP-UI-S3-2-clair-mobile.png
+CAP-UI-S3-2-sombre-bureau.png
+CAP-UI-S3-2-sombre-mobile.png

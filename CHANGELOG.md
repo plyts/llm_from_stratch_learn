@@ -1,5 +1,15 @@
 # Journal des modifications
 
+## [0.20.0] — 2026-12-15
+### Ajouté
+- S3-2 Qwen3 : `python/s3/s3_2_qwen3.py` (tests d'abord : 30 tests ; 1 test GPU marqué, exclu de la CI), qui réutilise RMSNorm, RoPE, SwiGLU, `repeat_kv` et le cache KV de S3-1 : QK-norm (une RMSNorm par tête, gains partagés entre les têtes, eps de la config, avant RoPE), scores bornés par max|g_q| · max|g_k| · √head_dim et invariants à l'échelle de W_q et W_k, `head_dim` découplé de `d_model / n_heads` (128 pour Qwen3-0.6B), attention sans biais, compte des paramètres (596 049 920), `config_from_hf` (theta lu dans `rope_theta` ou `rope_parameters`, biais et mise à l'échelle de RoPE refusés), tête liée vérifiée égale dans le fichier, chargement tout ou rien, gabarit de conversation ChatML avec réflexion coupée ou permise (périmètre sans outils, cas hors périmètre refusés), `chat` glouton arrêté à `<|im_end|>` ; tenseur doré `golden/S3-2` (mini-Qwen3 tête liée, head_dim découplé, logits à la main en float64).
+- `scripts/telecharger_qwen3.py` : Qwen3-0.6B (Apache-2.0), révision figée, quatre SHA-256 vérifiés (1,5 Go), dans `data/weights/` (ignoré par git) ; cache en CI.
+- Expériences sur CPU (CAP-S3-007) : logits contre transformers sur les vrais poids (écart 1,29e-05 à 4,91e-05, et 0 en multipliant par 128^-0,5 comme transformers), QK-norm sur les vrais poids (scores de 12,36 à 46,83, tous sous leur borne), invariance W_q × 10 et W_k × 7 (8,70e-06), head_dim 128 contre 64, cache KV mesuré = formule, gabarit et réponse gloutonne ; pic de mémoire 6,8 Gio ; banc `benchmarks/results/s3_2_qwen3_cpu.csv`. `scripts/mutants_s3_2.py` : 27 mutants, tous tués, avec le nom des tests qui les tuent (CAP-S3-008).
+- Porte S3-2 (8 exercices : `qk_attention` à écrire ; borne des scores, paramètres, longueurs d'onde, cache à la main ; gabarit bogué à corriger ; oral ; Anki J+1) ; bloc S3-2 scellé avec la clé de S3-1 ; sa clé ouvrira S3-3.
+- CREDITS : Qwen3-0.6B (Apache-2.0), article de Henry et al. sur la normalisation query-key ; usage de transformers étendu à S3-2.
+### Corrigé
+- ERR-0026 : deux trous dans les tests de S3-2 (eps de QK-norm non vérifié, `chat` non testé), une mesure du cache faite sur 56 jetons au lieu de 100, une estimation de mémoire non mesurée dans le README de l'exercice ; corrigés avant le commit du code, aucun test affaibli.
+
 ## [0.19.0] — 2026-12-15
 ### Ajouté
 - S3-1 De GPT-2 à Llama 3 (premier module du scénario S3, vert) : `python/s3/s3_1_llama.py` (tests d'abord : 32 tests ; 1 test GPU marqué, exclu de la CI) : RMSNorm (calcul en float32), RoPE en convention rotate_half avec la mise à l'échelle llama3 de Llama 3.1, SwiGLU, attention à requêtes groupées (`repeat_kv`, MHA et MQA comme cas limites), cache KV (positions et masque décalés), modèle aux noms de paramètres de transformers, chargement tout ou rien avec tête liée reconstruite, `from_pretrained`, génération gloutonne avec ou sans cache ; tenseur doré `golden/S3-1` (mini-Llama GQA, RoPE llama3, tête liée, logits calculés à la main en float64).

@@ -1,0 +1,79 @@
+$ uv run python python/s3/s3_2_experiences.py --bench 2>&1 | grep -v -i 'warn\|Loading weights'
+# date 2026-12-15 22:18 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+
+## 1. Qwen3-0.6B face au Llama de S3-1 (SmolLM2-135M) : les deux config.json
+  champ                        SmolLM2-135M     Qwen3-0.6B
+  hidden_size                           576           1024
+  num_hidden_layers                      30             28
+  num_attention_heads                     9             16
+  num_key_value_heads                     3              8
+  head_dim                                —            128
+  intermediate_size                    1536           3072
+  vocab_size                          49152         151936
+  rope_theta                         100000        1000000
+  rms_norm_eps                        1e-05          1e-06
+  max_position_embeddings              8192          40960
+  tie_word_embeddings                  True           True
+  attention_bias                      False          False
+  paramètres (tête liée) : formule 596 049 920, modèle 596 049 920
+    embeddings   155 582 464  (26.1%)
+    attention    176 160 768  (29.6%)
+    SwiGLU       264 241 152  (44.3%)
+    normes            65 536  dont q_norm + k_norm : 7 168
+  valeurs stockées dans le fichier : 751 632 384 (lm_head stockée en plus de l'embedding : 155 582 464)
+
+## 2. Nos logits contre transformers (Qwen3ForCausalLM, mêmes poids, float32)
+  'The capital of France is'     T =  5  écart max 1.43e-05  (|logit| max 19.0)  jeton suivant ' Paris'
+  'def fibonacci(n):'            T =  4  écart max 1.29e-05  (|logit| max 21.7)  jeton suivant '\n'
+  'Le chat dort sur le'          T =  5  écart max 4.91e-05  (|logit| max 18.6)  jeton suivant ' sol'
+  'Le chat dort sur le' : écart 4.91e-05 avec / sqrt(128) ; 0.00e+00 avec * 128 ** -0.5 (1 / sqrt(128) == 128 ** -0.5 en Python : False)
+  tenseur doré golden/S3-2 (mini-Qwen3, float64 à la main) : écart max 5.60e-06
+
+## 3. QK-norm sur les vrais poids : |score| max par bloc, avec et sans la norme
+  texte de 112 jetons ; borne = max|g_q| · max|g_k| · sqrt(128)
+  bloc  avec QK-norm     borne  sans QK-norm
+     0         46.83   12896.6          2.30
+     1         38.46    2706.1          0.63
+     2         28.53    1719.0          0.97
+     6         37.88    1629.0          4.11
+    12         17.05     943.5        121.35
+    18         27.42     223.0        161.01
+    24         17.18     296.4       1462.43
+    25         17.37     228.1       1334.70
+    26         15.44     197.7       1406.24
+    27         14.42     766.3       1580.26
+  28 blocs, tous sous leur borne
+  avec QK-norm : |score| max de 12.36 à 46.83 selon le bloc
+  projections brutes (sans la norme) : de 0.63 à 1580.26
+  (poids entraînés AVEC la norme : la colonne « sans » n'est pas un modèle sans QK-norm)
+
+## 4. Invariance à l'échelle : W_q × 10 et W_k × 7 dans le bloc 0
+  sortie de l'attention : écart max 8.70e-06 pour |sortie| max 3.29
+
+## 5. head_dim découplé : 16 têtes de 128 pour d_model = 1024
+  head_dim 128 : q_proj 2048 x 1024, attention 6 291 456 par bloc, modèle 596 049 920
+  head_dim  64 : q_proj 1024 x 1024, attention 3 145 728 par bloc, modèle 507 965 952
+
+## 6. Cache KV : taille mesurée et calculée
+  100 jetons, float32 : mesuré 22 937 600 octets, formule 22 937 600
+   8192 jetons en bfloat16 : Qwen3-0.6B 896 Mio, SmolLM2 180 Mio
+  40960 jetons en bfloat16 : Qwen3-0.6B 4 480 Mio, SmolLM2 900 Mio (au-delà de son contexte)
+  RoPE theta 1e+06 : longueur d'onde de 6.3 à 5 063 256 jetons
+
+## 7. Gabarit de conversation et réponse gloutonne (vérification, pas qualité)
+  enable_thinking=False : 24 jetons, texte '<|im_start|>user\nWhat is the capital of France? Answer in one word.<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n'
+  enable_thinking=True : 20 jetons, texte '<|im_start|>user\nWhat is the capital of France? Answer in one word.<|im_end|>\n<|im_start|>assistant\n'
+  réponse (réflexion coupée, glouton, 16 jetons max) : 'Paris'
+  réflexion permise, 12 premiers jetons générés : '<think>\nOkay, the user is asking for the capital of'
+
+## 8. Banc d'essai Qwen3-0.6B (cpu, float32)
+  forward B = 1, T =  128 :    441.3 ms
+  forward B = 1, T = 1024 :   5581.8 ms
+  forward B = 8, T =  128 :   3387.6 ms
+  generation_cache_tokens_par_s (préfixe 200) :   10.3
+  generation_sans_cache_tokens_par_s (préfixe 200) :    1.5
+  écrit : benchmarks/results/s3_2_qwen3_cpu.csv
+
+pic de mémoire résidente du processus : 6.8 Gio (transformers compris)
+
+# code de retour : 0

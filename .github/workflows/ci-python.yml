@@ -40,6 +40,13 @@ jobs:
           key: smollm2-135M-80521b40281d6ce7
       - name: SmolLM2-135M téléchargé si absent du cache, SHA-256 vérifiés (tests « poids » de S3-1)
         run: uv run python scripts/telecharger_smollm2.py
+      - name: Poids Qwen3-0.6B (cache)
+        uses: actions/cache@v4
+        with:
+          path: data/weights/qwen3-0.6B
+          key: qwen3-0.6B-f47f71177f32bcd1
+      - name: Qwen3-0.6B téléchargé si absent du cache, SHA-256 vérifiés (tests « poids » de S3-2)
+        run: uv run python scripts/telecharger_qwen3.py
       - name: Jeu SMS Spam Collection (cache)
         uses: actions/cache@v4
         with:

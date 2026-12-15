@@ -1,0 +1,281 @@
+{
+ "format": 1,
+ "porte": "S3-2",
+ "titre": "S3-2 Qwen3 : QK-norm, head_dim découplé, réglages, gabarit de conversation",
+ "bloc_suivant": "S3-3",
+ "genere_le": "2026-12-15",
+ "exercices": [
+  {
+   "id": "E1",
+   "type": "code",
+   "etape": "QK-norm",
+   "titre": "qk_attention",
+   "enonce": "Dans `exercises/S3-2/porte_s3_2.py`, écris `qk_attention(x, wq, wk, wv, wo, gq, gk, theta)` : x (1, T, C) ; wq (h·hd, C), wk et wv (kv·hd, C), wo (C, h·hd) ; gq et gk (hd,) les gains de q_norm et k_norm. hd = taille de gq (PAS C / h) ; h et kv s'en déduisent. Comme Qwen3 : projeter, découper en têtes, RMSNorm de chaque tête (eps = 1e-6, gain gq ou gk), puis RoPE aux positions 0 .. T − 1 (convention rotate_half, fréquences theta^(−2i/hd)), attention causale groupée (la tête q i lit la tête kv i // (h / kv)), échelle 1/√hd, puis wo. Sortie (1, T, C).",
+   "donnees": {
+    "seed": 235064,
+    "C": 8,
+    "h": 4,
+    "kv": 1,
+    "hd": 6,
+    "T": 4,
+    "theta": 10000.0
+   },
+   "indices": [
+    "La norme se fait sur le dernier axe de (1, T, têtes, hd) : une tête à la fois.",
+    "Norme d'abord, rotation ensuite : les gains ne commutent pas avec RoPE.",
+    "q_proj fait h·hd lignes, qui n'est pas C ici : lis hd dans gq.shape."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "YVZrH51DUHUXS0nHvL6Ptw==",
+    "nonce": "r3ayTvF7fEbtG00f",
+    "aad": "S3-2/E1",
+    "ct": "wG8ecendbKghZ6PBCnJ6oZJQwj3c32R9YnFZQJjGciNZ3P1ueu4cHPm4xj/5+QcN7GCMEQE60A=="
+   }
+  },
+  {
+   "id": "E2",
+   "type": "calcul",
+   "etape": "Des scores bornés",
+   "titre": "Score après QK-norm, borne, invariance",
+   "enonce": "q et k de dimension 4 à la position 0 (pas de rotation), gains gq et gk, eps = 0. q̂_i = q_i / rms(q) × gq_i (pareil pour k), score = q̂·k̂ / √4. Donne le score, la borne max|gq| × max|gk| × √4, puis le score si q est multiplié par 10, en floor(1000·x). `E2 = [score, borne, score_q_fois_10]`.",
+   "donnees": {
+    "q": [
+     -3,
+     -3,
+     4,
+     -1
+    ],
+    "k": [
+     -2,
+     -1,
+     -1,
+     -2
+    ],
+    "gq": [
+     1.57,
+     1.48,
+     1.93,
+     1.88
+    ],
+    "gk": [
+     0.59,
+     1.11,
+     1.22,
+     0.51
+    ]
+   },
+   "indices": [
+    "rms(q) = racine de (q0² + q1² + q2² + q3²) / 4.",
+    "Le gain se multiplie APRÈS la division par rms.",
+    "Que devient rms(10·q) ? Et q / rms(q) ?"
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "M48wd02HZLlore/XIIFnLg==",
+    "nonce": "x8+JCzeg2krthgH3",
+    "aad": "S3-2/E2",
+    "ct": "nRoLuYVtYQjtoN2ZKmTgljv+ptCksEDSWr0S0oUmqROvFumvcUaFPsN7dIMKdZd5PmVar2Eh7j29+0TWkOIAjAXNcjBk"
+   }
+  },
+  {
+   "id": "E3",
+   "type": "calcul",
+   "etape": "head_dim découplé",
+   "titre": "Paramètres d'un Qwen3",
+   "enonce": "Un modèle de type Qwen3 : V jetons, dimension C, L blocs, h têtes q et kv têtes kv de hd dimensions chacune (hd ≠ C / h), SwiGLU de largeur H, aucun biais, deux RMSNorm par bloc plus q_norm et k_norm (hd gains chacune), une RMSNorm finale, tête liée si tie. Donne le nombre de paramètres, les paramètres de q_proj d'un bloc, et les paramètres de toutes les normes d'un bloc. `E3 = [parametres, q_proj_par_bloc, normes_par_bloc]`.",
+   "donnees": {
+    "V": 151936,
+    "C": 2560,
+    "L": 38,
+    "h": 16,
+    "kv": 4,
+    "hd": 128,
+    "H": 12288,
+    "tie": true
+   },
+   "indices": [
+    "q_proj : C × (h · hd) ; o_proj aussi ; k_proj et v_proj : C × (kv · hd).",
+    "Normes d'un bloc : 2 × C (avant attention, avant MLP) + 2 × hd (q_norm, k_norm).",
+    "Tête liée : la matrice V × C ne compte qu'une fois."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "gfKM5CJ5twHofXRtslJVag==",
+    "nonce": "nWk4KcY/UXgxhXTS",
+    "aad": "S3-2/E3",
+    "ct": "dFZVmEcUvjAdeXlKMS5HBpLB7dLkEXX/quG+EPlCxzoWuRmV/w64p+ZsGum/hUXe9wQFC18l3ZkLeHIXV0fe/wF/Ath/i2kdP3Ev"
+   }
+  },
+  {
+   "id": "E4",
+   "type": "calcul",
+   "etape": "Les autres réglages",
+   "titre": "Longueurs d'onde de RoPE",
+   "enonce": "RoPE de dimension d et de base theta : fréquence i = theta^(−2i/d), longueur d'onde λ_i = 2π · theta^(2i/d), pour i = 0 .. d/2 − 1. Donne floor(λ) de la plus lente (i = d/2 − 1), puis le nombre de fréquences dont λ dépasse N jetons (elles ne font pas un tour complet sur le contexte). `E4 = [lambda_max, n_lentes]`.",
+   "donnees": {
+    "d": 64,
+    "theta": 10000.0,
+    "N": 32768
+   },
+   "indices": [
+    "La plus lente : exposant 2(d/2 − 1)/d = (d − 2)/d, pas 1.",
+    "theta plus grand -> longueurs d'onde plus longues : plus de positions distinctes.",
+    "Compte les i pour lesquels 2π · theta^(2i/d) > N."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "L+i156MbbeIutVin8XR8kg==",
+    "nonce": "qGzxVA5cDLh60z5u",
+    "aad": "S3-2/E4",
+    "ct": "F9PKfxQAuOKyAC2jx8lmARYRNsoeAafx4ffrMQclbZCiUBqjpnZC2YfHqFpPy/3ZxkpusupvSMNM9F7Z54R7WLLi9numAGc="
+   }
+  },
+  {
+   "id": "E5",
+   "type": "calcul",
+   "etape": "Cache KV",
+   "titre": "Cache avec la taille de tête de la config",
+   "enonce": "Cache KV en bfloat16 (2 octets) d'un modèle de L blocs, kv têtes kv de hd dimensions, pour T jetons et un lot de b séquences. Donne sa taille en octets, puis la taille qu'on calculerait à tort avec C / h au lieu de hd. `E5 = [octets, octets_avec_C_sur_h]`.",
+   "donnees": {
+    "L": 54,
+    "kv": 8,
+    "hd": 128,
+    "C": 5120,
+    "h": 16,
+    "T": 32768,
+    "b": 2
+   },
+   "indices": [
+    "2 (k et v) × L × kv × T × b × hd × 2 octets.",
+    "Le cache garde k et v : têtes kv, jamais têtes q.",
+    "hd vient de la config ; C / h n'est qu'une coïncidence quand ils sont égaux."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "CQjOCI7VxTdsOi0aymzYvQ==",
+    "nonce": "YyJvEEZPy9kkHB6D",
+    "aad": "S3-2/E5",
+    "ct": "pV7/UMk6K6ulPy3QQhH1dipvooseyocSkfmJE0B4uvWeMwJ9zVHC6NUY9krMtXM3YzyP9afGY6I="
+   }
+  },
+  {
+   "id": "E6",
+   "type": "bug",
+   "etape": "Gabarit de conversation",
+   "titre": "chat_prompt bogue",
+   "enonce": "Cette fonction contient exactement un bug. Copie-la dans `exercises/S3-2/porte_s3_2.py` (même nom) et corrige-la. La porte la lance sur des conversations cachées (user seul ; system, user, assistant avec raisonnement, user), réflexion permise ou non, invite de réponse ou non, et compare chaque texte à celui du gabarit de Qwen3.\n\n```python\ndef chat_prompt(messages, add_generation_prompt=True, enable_thinking=True):\n    parts = []\n    for m in messages:\n        role, content = m[\"role\"], m[\"content\"]\n        if role == \"assistant\" and \"</think>\" in content:\n            content = content.split(\"</think>\")[-1]\n        parts.append(\"<|im_start|>\" + role + \"\\n\" + content + \"<|im_end|>\\n\")\n    if add_generation_prompt:\n        parts.append(\"<|im_start|>assistant\\n\")\n        if not enable_thinking:\n            parts.append(\"<think>\\n\\n</think>\\n\\n\")\n    return \"\".join(parts)\n```",
+   "donnees": {
+    "code_bogue": "def chat_prompt(messages, add_generation_prompt=True, enable_thinking=True):\n    parts = []\n    for m in messages:\n        role, content = m[\"role\"], m[\"content\"]\n        if role == \"assistant\" and \"</think>\" in content:\n            content = content.split(\"</think>\")[-1]\n        parts.append(\"<|im_start|>\" + role + \"\\n\" + content + \"<|im_end|>\\n\")\n    if add_generation_prompt:\n        parts.append(\"<|im_start|>assistant\\n\")\n        if not enable_thinking:\n            parts.append(\"<think>\\n\\n</think>\\n\\n\")\n    return \"\".join(parts)\n",
+    "conversations": [
+     [
+      {
+       "role": "user",
+       "content": "Parle-moi de le pain."
+      }
+     ],
+     [
+      {
+       "role": "system",
+       "content": "Réponds en une phrase."
+      },
+      {
+       "role": "user",
+       "content": "Où est la mer ?"
+      },
+      {
+       "role": "assistant",
+       "content": "<think>\nJe cherche la mer.\n</think>\n\nLa mer est en France."
+      },
+      {
+       "role": "user",
+       "content": "Et le Rhône ?"
+      }
+     ]
+    ]
+   },
+   "indices": [
+    "Chaque tour finit par <|im_end|> suivi d'un saut de ligne.",
+    "enable_thinking=False ajoute un bloc <think> VIDE : le modèle répond sans réfléchir.",
+    "Le raisonnement d'une réponse passée de l'assistant n'est pas renvoyé au modèle."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "xhHEkhLd2TeNCE1NGwCuhQ==",
+    "nonce": "wbOwR6B8kR7yL9Uk",
+    "aad": "S3-2/E6",
+    "ct": "tsVl43MxgoR0wuzVDDHLrKsBT9x/Qr6cb3G1Qj61Pj3OQN5AFG5Ou1qvGEa+8g+32HYu1phbIMuYkvthJVuVYlZwiusqNg=="
+   }
+  },
+  {
+   "id": "E7",
+   "type": "expliquer",
+   "etape": "De Llama 3 à Qwen3, sur ta machine",
+   "titre": "Explication notée",
+   "enonce": "Explique au tuteur (10 à 20 lignes) ce qui sépare Qwen3 du Llama de S3-1 et pourquoi : QK-norm (où, sur quel axe, avant RoPE), ce qu'elle rend invariant, head_dim découplé (coût en paramètres et en cache), theta 1e6, gabarit et mode réflexion. Appuie-toi sur CAP-S3-007 : écart de logits avec transformers et sa cause, scores mesurés par bloc, cache à 8192 jetons. Grille /20 : exactitude 8, pourquoi 6, limites 4, clarté 2. Note ≥ 16 -> jeton `E7 = \"...\"`.",
+   "donnees": {
+    "sel_tuteur": "ec25d6a0358da366",
+    "note_min": 16
+   },
+   "indices": [
+    "CAP-S3-007 : écart 1,3e-05 à 4,9e-05 ; 0 si l'on multiplie par 128 ** -0.5.",
+    "Avec QK-norm, |score| max de 12 à 47 selon le bloc ; projections brutes de 0,6 à 1 580.",
+    "Cache à 8192 jetons en bfloat16 : 896 Mio (calculé), contre 180 pour SmolLM2."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "UJ1jAmSAmfOt2C9rCd8d9w==",
+    "nonce": "eBRFKBTzXXWK90W0",
+    "aad": "S3-2/E7",
+    "ct": "GlHYCqapPrLnvFkkh3Bw+32iTqF6kNxXbL0x9D+B1za4uS5S3o5BhwhpgrDfpNFcCU3KrIr1TKWzC+jRLKVyo9yNBQXp5cMK6I0ALVkL9xXoQotCObw="
+   }
+  },
+  {
+   "id": "E8",
+   "type": "anki",
+   "etape": "Révision J+1",
+   "titre": "Cartes Anki J+1",
+   "enonce": "Au moins un jour après le début de S3-2, sans notes : `E8 = [r1, r2, r3, r4]`.",
+   "donnees": {
+    "cartes": [
+     "Nombre de valeurs du gain q_norm de Qwen3-0.6B ?",
+     "Têtes de clés/valeurs de Qwen3-0.6B ?",
+     "Cache KV de Qwen3-0.6B à 8192 jetons en bfloat16, en Mio ?",
+     "QK-norm normalise q sur quel axe ? (un mot : tête ou modèle)"
+    ],
+    "idx": [
+     1,
+     9,
+     7,
+     0
+    ]
+   },
+   "indices": [
+    "Révise companions/anki/S3-2.csv.",
+    "La réponse attendue est le début du dos de la carte, avant le tiret long.",
+    "Les nombres sans guillemets ni espaces, les mots entre guillemets."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "FdShKPp45fpwenNe3w1tNg==",
+    "nonce": "e3niWwOKVXXT6/2R",
+    "aad": "S3-2/E8",
+    "ct": "lpaFeAr9gitoOsgTnV25SEOh3jvnWBQYxcWFPzWdLm2OmqqVMEo/uLcofGr1GwMLVGroB6Dq26wCqc9MWEACys8="
+   }
+  }
+ ],
+ "cle": {
+  "kdf": "pbkdf2-sha256",
+  "iter": 200000,
+  "salt": "9u0Co+nImoJ6a9a7+qCKIg==",
+  "hash": "e7ZlRA+i1qmRLsywbEtYdwJfoDcwy5BK35wajZ3gJ8g="
+ }
+}
