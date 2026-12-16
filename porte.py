@@ -176,6 +176,7 @@ PAGE_BLANCHE = {
     ),
     "S3-1": (["tests/test_s3_1_llama.py"], "exercises/S3-1/s3_1_llama.py"),
     "S3-2": (["tests/test_s3_2_qwen3.py"], "exercises/S3-2/s3_2_qwen3.py"),
+    "S3-3": (["tests/test_s3_3_deepseek.py"], "exercises/S3-3/s3_3_deepseek.py"),
 }
 
 

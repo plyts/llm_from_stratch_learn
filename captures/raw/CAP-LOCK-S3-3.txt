@@ -1,0 +1,42 @@
+$ PORTE_MASQUER=1 uv run python scripts/demo_porte_reference.py S3-3
+# date 2026-12-16 06:36 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.10GHz, 4 vCPU, 15.7 Gio RAM)
+### 1. Porte S3-3 fermée : élève sans réponse
+SKIP  E1 Tourner un vecteur comme DeepSeek-V3 (pas de réponse ou exception)
+SKIP  E2 mla (pas de réponse ou exception)
+SKIP  E3 Cache MLA contre k et v par tête (pas de réponse ou exception)
+SKIP  E4 route (pas de réponse ou exception)
+SKIP  E5 Biais mis à jour, perte par séquence (pas de réponse ou exception)
+SKIP  E6 Paramètres totaux et activés (pas de réponse ou exception)
+SKIP  E7 Explication notée (pas de réponse ou exception)
+SKIP  E8 Cartes Anki J+1 (pas de réponse ou exception)
+
+Fragments gagnés : 0/8 (présentés dans le désordre)
+
+### 2. Porte S3-3 avec les solutions de référence (fragments masqués)
+PASS  E1 Tourner un vecteur comme DeepSeek-V3
+PASS  E2 mla
+PASS  E3 Cache MLA contre k et v par tête
+PASS  E4 route
+PASS  E5 Biais mis à jour, perte par séquence
+PASS  E6 Paramètres totaux et activés
+PASS  E7 Explication notée
+PASS  E8 Cartes Anki J+1
+
+Fragments gagnés : 8/8 (présentés dans le désordre)
+  [Le modèle complet] ■■■
+  [Équilibrage sans perte] ■■■
+  [RoPE par paires voisines] ■■■
+  [MLA : un latent pour k et v] ■■■
+  [De Qwen3 à DeepSeek-V3, sur ta machine] ■■■
+  [Le routeur] ■■■
+  [Cache latent et absorption] ■■■
+  [Révision J+1] ■■■
+
+Tous les exercices sont réussis. Remets les fragments dans l'ordre logique du module,
+joins-les par des tirets, puis : python porte.py open S3-4 <clé>
+
+### 3. Mauvaise clé pour le bloc suivant
+Le bloc S3-4 n'est pas encore scellé dans le dépôt (pas encore produit).
+Clé : INCORRECTE
+
+# code de retour : 0

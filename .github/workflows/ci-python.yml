@@ -47,6 +47,13 @@ jobs:
           key: qwen3-0.6B-f47f71177f32bcd1
       - name: Qwen3-0.6B téléchargé si absent du cache, SHA-256 vérifiés (tests « poids » de S3-2)
         run: uv run python scripts/telecharger_qwen3.py
+      - name: Biais de routage de DeepSeek-V3 (cache)
+        uses: actions/cache@v4
+        with:
+          path: data/weights/deepseek-v3-biais
+          key: deepseek-v3-biais-36bab59b0a51ffe5
+      - name: config.json et biais de routage de DeepSeek-V3 (61 Ko, lectures partielles) téléchargés si absents, SHA-256 vérifiés (tests « poids » de S3-3)
+        run: uv run python scripts/telecharger_deepseek_biais.py
       - name: Jeu SMS Spam Collection (cache)
         uses: actions/cache@v4
         with:

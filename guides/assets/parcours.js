@@ -170,8 +170,8 @@ window.PARCOURS = [
     "id": "S3-3",
     "titre": "MoE type DeepSeek V3",
     "ouvert_par": "S3-2",
-    "produit": false,
-    "fichier": null
+    "produit": true,
+    "fichier": "S3-3.html"
    },
    {
     "id": "S3-4",

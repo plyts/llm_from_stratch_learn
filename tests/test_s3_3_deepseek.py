@@ -671,6 +671,53 @@ def test_config_depuis_config_json():
             DS.config_from_hf({**DEEPSEEK_V3, "rope_scaling": None, key: bad})
     small = DS.config_from_hf({**DEEPSEEK_V3, "rope_scaling": None, "q_lora_rank": None})
     assert small.q_lora_rank is None and small.rope_interleave is True
+    # chaque champ différent de DeepSeek-V3 (= valeurs par défaut) : chaque champ est bien lu
+    autre = {
+        **DEEPSEEK_V3,
+        "rope_scaling": None,
+        "vocab_size": 29,
+        "hidden_size": 32,
+        "intermediate_size": 40,
+        "moe_intermediate_size": 12,
+        "num_hidden_layers": 3,
+        "num_attention_heads": 4,
+        "num_key_value_heads": 4,
+        "q_lora_rank": 12,
+        "kv_lora_rank": 10,
+        "qk_nope_head_dim": 8,
+        "qk_rope_head_dim": 6,
+        "v_head_dim": 6,
+        "n_routed_experts": 8,
+        "n_shared_experts": 2,
+        "num_experts_per_tok": 3,
+        "n_group": 2,
+        "topk_group": 1,
+        "first_k_dense_replace": 1,
+        "norm_topk_prob": False,
+        "routed_scaling_factor": 1.5,
+        "rms_norm_eps": 1e-5,
+        "rope_theta": 50000,
+        "rope_interleave": False,
+        "max_position_embeddings": 64,
+        "tie_word_embeddings": True,
+    }
+    want = mini_cfg(
+        qk_rope_head_dim=6,
+        n_shared_experts=2,
+        top_k=3,
+        n_group=2,
+        topk_group=1,
+        norm_topk_prob=False,
+        routed_scaling_factor=1.5,
+        rms_eps=1e-5,
+        rope_theta=5e4,
+        rope_interleave=False,
+        tie_embeddings=True,
+    )
+    assert DS.config_from_hf(autre) == want
+    assert all(
+        getattr(want, f) != getattr(DS.DeepSeekV3Config(), f) for f in want.__dataclass_fields__
+    )
 
 
 def test_conversion_des_experts_fusionnes():
@@ -758,7 +805,7 @@ def test_tenseur_dore():
     DS.load_hf_weights(model, weights)
     with torch.no_grad():
         for absorb in (False, True):
-            assert torch.allclose(model(g["idx"], absorb=absorb), g["logits"], atol=1e-5)
+            assert torch.allclose(model(g["idx"], absorb=absorb), g["out"], atol=1e-5)
 
 
 @pytest.mark.parametrize("absorb", [False, True])

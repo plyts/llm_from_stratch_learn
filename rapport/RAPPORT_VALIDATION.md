@@ -527,3 +527,37 @@ attribuées au rapport technique (non vérifiées) ; seule l'idée de Henry et a
 son résumé. (4) « environ 3 Gio de RAM » dans le README de l'exercice n'était pas mesuré : remplacé par
 le pic mesuré (6,8 Gio). (5) La mesure du cache portait sur 56 jetons et non 100 : corrigée avant la
 capture. (6) Les vitesses du banc sont des mesures CPU de cette machine, un seul passage.
+
+## Livraison 20 — S3-3 MoE type DeepSeek-V3 (2026-12-16)
+
+| Exigence | Statut de preuve | Preuve / écart |
+|---|---|---|
+| Tests d'abord (RoPE par paires, MLA, absorption, cache, routeur, MoE, équilibrage, modèle, chargement) | EXÉCUTÉ ET VÉRIFIÉ | CAP-S3-009 : rouge (module absent) ; CAP-S3-010 : 41 tests PASS, 1 test GPU désélectionné ; un test complété après l'implémentation (ERR-0027), aucun affaibli |
+| Logits comparés à Hugging Face, configuration miniature (le modèle complet ne tient pas en mémoire) | EXÉCUTÉ ET VÉRIFIÉ | `DeepseekV3ForCausalLM` de transformers instanciée avec la même config, poids aléatoires : 6 variantes (base, q sans compression, RoPE par moitiés, sans renormalisation, un groupe, deux experts partagés) × mode naïf et absorbé, tolérance 1e-5 × max(1, \|logit\| max) ; écarts mesurés 9,54e-07 à 4,20e-06 (CAP-S3-011) |
+| Ce qui vient du vrai DeepSeek-V3 | EXÉCUTÉ ET VÉRIFIÉ | config.json (SHA-256 cbf0b95d…) et les 58 × 256 biais de routage (SHA-256 36bab59b…), révision épinglée e815299, lus par morceaux (61 Ko) ; 671 026 404 352 paramètres et 36 625 603 584 activés recalculés, conformes aux 671 et 36,6 milliards de la fiche ; aucun poids de modèle téléchargé |
+| Tenseur doré S3-3 | EXÉCUTÉ ET VÉRIFIÉ | `golden/S3-3/deepseek_mini.safetensors` calculé en float64 par boucles écrites à la main, graine 3302 (première dont chaque choix d'expert gagne d'au moins 1e-3) ; écarts 2,26e-06 (naïf) et 3,64e-06 (absorbé) ; `verify.py` 17 fichiers OK, régénération identique |
+| Équilibrage de la charge | EXÉCUTÉ ET VÉRIFIÉ (CPU) | formules vérifiées dans le code de Megatron-Core 0.20.1 (biais par le signe, perte par séquence) ; CAP-S3-011 : petit MoE entraîné 600 pas, une graine par mode : charge max/moyenne du bloc 1 de 3,35 (aucun), 1,04 (perte), 1,22 (biais 1e-3), 1,01 (biais 1e-2) ; pertes de validation déclarées non comparables |
+| Sources | EXÉCUTÉ AVEC ANOMALIE | arxiv.org injoignable depuis la machine de l'IA : le rapport technique de DeepSeek-V3 et l'article 2408.15664 ne sont cités que d'après leurs résumés (pages Hugging Face) ; aucun détail n'est attribué à leur texte complet ; métadonnées de licence de Megatron-Core incohérentes, écrites telles quelles dans CREDITS (aucun code repris) |
+| Absorption, cache et mémoire | EXÉCUTÉ ET VÉRIFIÉ (CPU) | absorbée = naïve (1e-5) sans appel à `kv_b_proj` ; cache de DeepSeek-V3 : 70 272 octets par jeton en bfloat16 (rapport 71,11) ; un pas de décodage à 16 384 jetons : 96,65 ms naïf, 3,93 ms absorbé, écart 3,2e-08 ; pic de mémoire 0,91 Gio (`resource.getrusage`) ; `benchmarks/results/s3_3_deepseek_cpu.csv` (un passage, les temps varient) |
+| Mutants | EXÉCUTÉ ET VÉRIFIÉ | CAP-S3-012 : 35/35 tués, avec le nom des tests qui tuent chacun ; 34/35 au premier passage (ERR-0027) |
+| Porte S3-3, bloc scellé par la clé S3-2 | EXÉCUTÉ ET VÉRIFIÉ | ci-verify : S3-3 fragments=OK, mauvaises réponses et mauvaise clé refusées, aucun secret en clair ; CAP-LOCK-S3-3 (0/8 puis 8/8, fragments masqués) ; 30 tirages sur 30 : E2 accepte le module (naïf et absorbé) et une variante indépendante (nombres complexes, SDPA), refuse 6 bugs ; E4 accepte `route` du module et le routeur de transformers, refuse 8 bugs ; E1, E3, E5, E6 recalculés par le module ; élève de référence complet |
+| Guide, compagnons, page blanche | EXÉCUTÉ ET VÉRIFIÉ | 13 tests UI PASS ; contraste S3-3 4,86:1 (clair) et 6,41:1 (sombre) ; CAP-UI-S3-3-* dans le bloc ; Anki 17 cartes (les 10 cartes de la porte vérifiées) ; NotebookLM 6 sources ; squelette de page blanche : 41 échecs, tous sur une fonction à écrire, aucune erreur d'import |
+| Exécution GPU de S3-3 | EXÉCUTÉ PAR L'UTILISATEUR (à venir) / NON TESTÉ par l'IA | test marqué `gpu`, jamais supprimé ; l'IA n'a pas de GPU NVIDIA |
+| Épreuves de l'élève (page blanche, Anki J+1/J+7/J+30, oral, récitation) | PROPOSÉ | à réaliser par l'élève (Phase B) |
+
+Compte rendu QA : 471 tests pytest PASS (10 désélectionnés : tests GPU), 13 tests UI PASS, ruff propre, ci-verify OK, tenseurs dorés vérifiés.
+Un trou comblé pendant la livraison (ERR-0027) : le test de `config_from_hf` ne distinguait pas une
+lecture du fichier d'un retour aux valeurs par défaut ; le mutant correspondant est tué.
+
+Compte rendu de l'auditeur : (1) le rapport technique de DeepSeek-V3 n'a pas été lu (arxiv
+injoignable) : le guide le dit, n'attribue au rapport que ce que dit son résumé, et ne reprend pas ses
+valeurs de gamma et de α. (2) Les formules d'équilibrage viennent du code de Megatron-Core, qui les
+décrit comme celles de DeepSeek-V2 et V3 : c'est écrit comme une affirmation de Megatron-Core. (3) La
+licence de Megatron-Core est notée avec son incohérence (Apache 2.0 et BSD dans les mêmes
+métadonnées) au lieu d'en choisir une ; le guide et le pack NotebookLM, qui disaient « Apache-2.0 »,
+ont été corrigés avant le scellement final. (4) Une carte Anki donnait une raison de conception de la
+limite de groupes (machines contactées) que je n'ai pas pu vérifier : remplacée par une mesure. (5)
+L'expérience d'équilibrage utilise une seule graine : le guide refuse d'en tirer un classement des
+méthodes. (6) La mise à l'échelle yarn, le module MTP et le FP8 ne sont pas implémentés : dit dans le
+guide, et `config_from_hf` refuse yarn par défaut. (7) Les vitesses du banc sont des mesures CPU de
+cette machine, un seul passage.

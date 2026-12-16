@@ -1,0 +1,377 @@
+{
+ "format": 1,
+ "porte": "S3-3",
+ "titre": "S3-3 MoE type DeepSeek-V3 : MLA, routage des experts, expert partagé, équilibrage",
+ "bloc_suivant": "S3-4",
+ "genere_le": "2026-12-16",
+ "exercices": [
+  {
+   "id": "E1",
+   "type": "calcul",
+   "etape": "RoPE par paires voisines",
+   "titre": "Tourner un vecteur comme DeepSeek-V3",
+   "enonce": "x de dimension 4, position p, base theta. DeepSeek-V3 tourne les paires VOISINES (x0, x1) et (x2, x3) : la paire i tourne de l'angle p · theta^(−2i/4), (a, b) -> (a cos − b sin, a sin + b cos). Donne les 4 coordonnées tournées en floor(1000·x). `E1 = [y0, y1, y2, y3]`.",
+   "donnees": {
+    "x": [
+     -4,
+     0,
+     3,
+     1
+    ],
+    "p": 32,
+    "theta": 10000.0
+   },
+   "indices": [
+    "Paire 0 : angle p (fréquence 1). Paire 1 : angle p / √theta.",
+    "Pas de moitiés ici : x0 tourne avec x1, pas avec x2.",
+    "Calcule en radians ; floor de −1,2345 vaut −1235 en millièmes."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "ZGGmkFsWHeFXZwRORpNzIA==",
+    "nonce": "CMItvRQMT16XW7+I",
+    "aad": "S3-3/E1",
+    "ct": "64HPAjlUUXsVl8FJuUZuX+LUmoVfJIjDyvMJtmg3KRIeL584CRZLPzpZRHTjqRY8AclPqi+/o71Z75PfnwQI7Dn2nbKQ/WFX"
+   }
+  },
+  {
+   "id": "E2",
+   "type": "code",
+   "etape": "MLA : un latent pour k et v",
+   "titre": "mla",
+   "enonce": "Dans `exercises/S3-3/porte_s3_3.py`, écris `mla(x, wq, wkv_a, g, wkv_b, wo, n_heads, rope_dim, theta)` : x (1, T, C) ; wq (h·(nope+rope), C) ; wkv_a (r+rope, C) ; g (r,) le gain de la RMSNorm du latent ; wkv_b (h·(nope+v), r) ; wo (C, h·v). Les tailles nope, v, r se lisent dans les formes. Comme DeepSeek-V3 sans compression de q : chaque tête de q = [partie sans RoPE (nope), partie RoPE (rope)] ; x·wkv_aᵀ = [latent c (r), clé RoPE k_rot (rope), une seule pour toutes les têtes] ; RMSNorm du latent seul (eps = 1e-6, gain g) ; RoPE par paires voisines aux positions 0 .. T − 1 (fréquences theta^(−2i/rope)) sur la partie RoPE de q et sur k_rot ; c·wkv_bᵀ = [k sans RoPE (nope), v (v)] par tête ; k = [k sans RoPE, k_rot] ; attention causale, échelle 1/√(nope + rope), puis wo. Sortie (1, T, C).",
+   "donnees": {
+    "seed": 100880,
+    "C": 8,
+    "h": 2,
+    "nope": 4,
+    "rope": 4,
+    "v": 3,
+    "r": 5,
+    "T": 3,
+    "theta": 100.0
+   },
+   "indices": [
+    "k_rot vient de x directement (après wkv_a), pas du latent : il n'est pas normé.",
+    "Dans chaque tête de q, les nope premières valeurs d'abord, la partie RoPE ensuite.",
+    "L'échelle compte toute la tête du produit scalaire : nope + rope."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "5KfY6smyn5HrvzrGzvX7Lg==",
+    "nonce": "DJM6AJhqR2WLoMZH",
+    "aad": "S3-3/E2",
+    "ct": "ASN1MtDpTzLCEI0BDP+evtulLB6sjLwVSB3dkWbdspyyoxdDgHz+umED6UmSS3K0/OIVIfN3nPQPOLn9fqjSyKCCIVfmj2Csogk8"
+   }
+  },
+  {
+   "id": "E3",
+   "type": "calcul",
+   "etape": "Cache latent et absorption",
+   "titre": "Cache MLA contre k et v par tête",
+   "enonce": "Modèle de L blocs, h têtes, parties nope et rope de q et k, v par tête, latent de rang r. bfloat16 (2 octets), T jetons, lot de b séquences. La MLA met en cache le latent normé (r) et la clé RoPE partagée (rope) ; une attention classique garderait k (nope + rope) et v de chaque tête. Donne les deux tailles en octets, puis floor(1000 · rapport). `E3 = [octets_mla, octets_k_v_par_tete, rapport]`.",
+   "donnees": {
+    "L": 29,
+    "h": 16,
+    "nope": 64,
+    "rope": 32,
+    "v": 64,
+    "r": 512,
+    "T": 8192,
+    "b": 2
+   },
+   "indices": [
+    "MLA : L × b × T × (r + rope) × 2 octets ; le nombre de têtes n'y est pas.",
+    "Par tête : h × (nope + rope + v) valeurs par jeton et par bloc.",
+    "Le rapport ne dépend ni de L, ni de T, ni de b."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "2wPcQM2pICwzhHCsO43lJw==",
+    "nonce": "J7I8Q5ouJZTi2DFD",
+    "aad": "S3-3/E3",
+    "ct": "cjKPCCWYCuWQIi7ve3k5BAaouo6sbv6ha1vc/WxZIjqaJIZFNyM20exhuFZPxNXfwQS50LYps8lTsa/Q2HvB/WeVWBS7s8Ifz94="
+   }
+  },
+  {
+   "id": "E4",
+   "type": "code",
+   "etape": "Le routeur",
+   "titre": "route",
+   "enonce": "Dans le même fichier, écris `route(logits, bias, top_k, n_group, topk_group, norm_topk_prob, scaling)` : logits (N, E), bias (E,). Rends (poids (N, top_k), indices (N, top_k)) comme le routeur de DeepSeek-V3 : scores = sigmoïde des logits ; scores de choix = scores + biais ; experts rangés en n_group groupes consécutifs ; score d'un groupe = somme de ses 2 meilleurs scores de choix ; garder les topk_group meilleurs groupes, les autres experts sont exclus ; choisir les top_k meilleurs scores de choix restants ; poids = scores SANS biais des experts choisis, divisés par leur somme si norm_topk_prob, puis multipliés par scaling. La porte trie chaque jeton par numéro d'expert.",
+   "donnees": {
+    "logits": [
+     [
+      2.18,
+      -1.1,
+      -2.45,
+      -0.15,
+      -0.43,
+      0.98
+     ],
+     [
+      -1.56,
+      -0.07,
+      0.74,
+      -0.54,
+      -2.21,
+      -0.75
+     ],
+     [
+      0.86,
+      0.5,
+      -1.21,
+      2.42,
+      -3.2,
+      -1.06
+     ],
+     [
+      -1.87,
+      2.28,
+      -0.48,
+      -0.3,
+      -1.69,
+      -1.17
+     ],
+     [
+      -0.17,
+      1.08,
+      0.41,
+      -0.16,
+      1.59,
+      1.07
+     ],
+     [
+      -0.65,
+      1.67,
+      -0.82,
+      -0.38,
+      -0.18,
+      1.94
+     ],
+     [
+      0.1,
+      -0.9,
+      0.64,
+      2.59,
+      0.11,
+      -1.14
+     ],
+     [
+      0.26,
+      0.74,
+      0.71,
+      1.32,
+      0.81,
+      -2.97
+     ]
+    ],
+    "biais": [
+     -0.08,
+     -0.92,
+     -0.64,
+     0.13,
+     -0.4,
+     -1.14
+    ],
+    "K": 2,
+    "G": 2,
+    "TG": 1,
+    "reglages": [
+     [
+      true,
+      2.5
+     ],
+     [
+      false,
+      1.0
+     ]
+    ]
+   },
+   "indices": [
+    "Un score biaisé peut être négatif : un expert exclu doit valoir −inf, pas 0.",
+    "Le biais sert à choisir (groupes et experts) ; jamais à peser.",
+    "Groupe g : experts g·E/n_group à (g+1)·E/n_group − 1."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "YQD5UAmLMg1hgNP89LqU4A==",
+    "nonce": "pknCrj65TcLEyEnr",
+    "aad": "S3-3/E4",
+    "ct": "lM6IWF/jX922ZAhhsLWF8qmfzKGoUwXH1/h8mQefLdfzXi/XzCj8NyxEaABlXaar/MtIodaVPAn0iQ=="
+   }
+  },
+  {
+   "id": "E5",
+   "type": "calcul",
+   "etape": "Équilibrage sans perte",
+   "titre": "Biais mis à jour, perte par séquence",
+   "enonce": "1) Charges (jetons reçus par expert) et biais en millièmes : chaque biais gagne gamma si l'expert est sous la charge moyenne, perd gamma au-dessus, ne bouge pas s'il y est exactement. 2) Perte complémentaire d'une séquence de 4 jetons, 4 experts, K = 2, alpha = 1 : s' = s / somme de la ligne ; f_i = E/(K·T) × nombre de jetons dont i est dans les K meilleurs ; P_i = moyenne de s'_i sur les jetons ; perte = alpha × somme f_i · P_i, en floor(1000·x). `E5 = [biais_0, …, biais_(E−1), perte]` (biais en millièmes, entiers).",
+   "donnees": {
+    "charges": [
+     6,
+     6,
+     7,
+     1,
+     0,
+     4
+    ],
+    "biais_milliemes": [
+     -15,
+     -20,
+     -27,
+     -37,
+     29,
+     -3
+    ],
+    "gamma_milliemes": 1,
+    "scores": [
+     [
+      0.42,
+      0.36,
+      0.44,
+      0.68
+     ],
+     [
+      0.24,
+      0.3,
+      0.61,
+      0.77
+     ],
+     [
+      0.17,
+      0.37,
+      0.78,
+      0.84
+     ],
+     [
+      0.77,
+      0.95,
+      0.29,
+      0.82
+     ]
+    ],
+    "K": 2,
+    "alpha": 1.0
+   },
+   "indices": [
+    "Charge moyenne = total / E ; compare chaque charge à elle (signe, pas écart).",
+    "Les K meilleurs d'un jeton sont les mêmes avant et après la division par la somme.",
+    "Équilibre parfait : f_i = 1 et P_i = 1/E, la perte vaut alpha."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "7PlX4ikNFjysX7bXJgpPxw==",
+    "nonce": "oz9K0vQy/ehClVxu",
+    "aad": "S3-3/E5",
+    "ct": "9fZgHUQ+pgMqjaelYfljqlJjWizF+LXOHR8TkRpoaSg9M3h0IjgwX18JwmiCe/21VTIgrHxbXEzqaO0/VPT4CSPnZbzsofm/PVmZ"
+   }
+  },
+  {
+   "id": "E6",
+   "type": "calcul",
+   "etape": "Le modèle complet",
+   "titre": "Paramètres totaux et activés",
+   "enonce": "Modèle de type DeepSeek-V3 : V jetons, dimension C, L blocs dont les `dense` premiers ont un MLP SwiGLU de largeur H, les autres un MoE : E experts routés et S partagés, SwiGLU de largeur m chacun, routeur E × C, K experts routés choisis par jeton. Attention MLA de h têtes : si q_lora est null, q = C × h·(nope+rope) ; sinon C × q_lora + q_lora (norme) + q_lora × h·(nope+rope) ; puis C × (r + rope), r (norme du latent), r × h·(nope + v), et h·v × C. Deux RMSNorm de C par bloc, une finale, embeddings et tête de sortie séparés, aucun biais. Activés = total − embeddings d'entrée − experts routés non choisis (le routeur compte en entier). `E6 = [total, actives, attention_par_bloc]`.",
+   "donnees": {
+    "V": 102400,
+    "C": 2048,
+    "L": 53,
+    "dense": 1,
+    "H": 12288,
+    "m": 1408,
+    "E": 64,
+    "S": 2,
+    "K": 6,
+    "h": 16,
+    "q_lora": null,
+    "r": 512,
+    "nope": 128,
+    "rope": 64,
+    "v": 128
+   },
+   "indices": [
+    "Un expert SwiGLU : 3 × C × m (gate, up, down). Les partagés travaillent toujours.",
+    "Blocs MoE : L − dense ; chacun laisse E − K experts routés au repos.",
+    "Le tampon de biais du routeur n'est pas un paramètre (il n'est pas appris)."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "NhzdaegvNmBie7IbxvdThw==",
+    "nonce": "GIPzvfwtwUt/qVme",
+    "aad": "S3-3/E6",
+    "ct": "7Z1QLcz0nuqx9mUk+sRDMtzM4BbQiU+fwEHrC+k3feK4aJ42RCqm9EXIWZrI9OjkZMbCva9ZdfjP/ad+OVU66uyCDZXoZg=="
+   }
+  },
+  {
+   "id": "E7",
+   "type": "expliquer",
+   "etape": "De Qwen3 à DeepSeek-V3, sur ta machine",
+   "titre": "Explication notée",
+   "enonce": "Explique au tuteur (10 à 20 lignes) ce que DeepSeek-V3 ajoute au Qwen3 de S3-2 et pourquoi : MLA (latent, clé RoPE partagée, absorption), routeur (sigmoïde, biais qui choisit sans peser, groupes), expert partagé, équilibrage sans perte complémentaire et ce que la perte par séquence garde. Appuie-toi sur CAP-S3-011 : paramètres totaux et activés, cache à 32 768 jetons, temps d'un pas de décodage naïf contre absorbé, charge des experts selon le mode d'équilibrage, vrais biais. Grille /20 : exactitude 8, pourquoi 6, limites 4, clarté 2. Note ≥ 16 -> jeton `E7 = \"...\"`.",
+   "donnees": {
+    "sel_tuteur": "9eeef37995357864",
+    "note_min": 16
+   },
+   "indices": [
+    "CAP-S3-011 section 1 : 671 026 404 352 paramètres, 36 625 603 584 activés (5,46 %).",
+    "Section 2 : 576 valeurs par jeton et par bloc contre 40 960 (rapport 71,11).",
+    "Section 6 : charge max/moyenne sans équilibrage, avec perte, avec biais."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "aTQmh2Eke5B82ucIAizXaw==",
+    "nonce": "xWmT5Zn/xpeuLs8U",
+    "aad": "S3-3/E7",
+    "ct": "XN+KUbfW0nSMYcCYEBg1nSzZZnvSiCTsaqeZ7EvPRVlb4+ThU2bfTlB2nXjG1hycpDtUuaKw50gq75m2lThs1Fix02u7jEHyF/WmLOEPC9Y6kkCBxUliRXTj"
+   }
+  },
+  {
+   "id": "E8",
+   "type": "anki",
+   "etape": "Révision J+1",
+   "titre": "Cartes Anki J+1",
+   "enonce": "Au moins un jour après le début de S3-3, sans notes : `E8 = [r1, r2, r3, r4]`.",
+   "donnees": {
+    "cartes": [
+     "Groupes d'experts gardés par jeton dans DeepSeek-V3 (sur 8) ?",
+     "Rang du latent k/v (kv_lora_rank) de DeepSeek-V3 ?",
+     "Blocs denses (sans MoE) au début de DeepSeek-V3 ?",
+     "Experts routés choisis par jeton dans DeepSeek-V3 ?"
+    ],
+    "idx": [
+     6,
+     8,
+     7,
+     1
+    ]
+   },
+   "indices": [
+    "Révise companions/anki/S3-3.csv.",
+    "La réponse attendue est le début du dos de la carte, avant le tiret long.",
+    "Les nombres sans guillemets ni espaces, les mots entre guillemets."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "GyAgbMGw9rBxgLMa9g6YEA==",
+    "nonce": "dWUoiWkzGWdfQnd9",
+    "aad": "S3-3/E8",
+    "ct": "oeJ/ZwaYXbro9Hg+qm209xzM0wvH8oza2sXHPLXMvHLdnSZ3xLKV+1uP0yHtGsupPELgCx1LXDKUqJSkm4zIoxI="
+   }
+  }
+ ],
+ "cle": {
+  "kdf": "pbkdf2-sha256",
+  "iter": 200000,
+  "salt": "ZpNW0JQy+8r0g3i3L5AWVw==",
+  "hash": "g9M3au4vIcFxUcpHZOKboSXrTH0w9LO0vqpa4FwM6c8="
+ }
+}

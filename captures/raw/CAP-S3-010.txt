@@ -1,0 +1,6 @@
+$ uv run pytest tests/test_s3_3_deepseek.py -q 2>&1 | tail -3
+# date 2026-12-16 06:35 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.10GHz, 4 vCPU, 15.7 Gio RAM)
+.........................................                                [100%]
+41 passed, 1 deselected in 5.81s
+
+# code de retour : 0

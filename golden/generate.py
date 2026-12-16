@@ -789,7 +789,169 @@ def gen_s3_2() -> dict[str, bytes]:
     return {"S3-2/qwen3_mini.safetensors": save(tensors)}
 
 
+class _MargeTropFaible(Exception):
+    pass
+
+
+def gen_s3_3() -> dict[str, bytes]:
+    """Mini-DeepSeek-V3 à nos noms (ceux du fichier) : MLA (q compressé, latent kv, clé RoPE
+    partagée par paires voisines), 1 bloc dense puis 2 blocs MoE (6 experts en 3 groupes, 2 groupes
+    gardés, 2 experts, 1 expert partagé, biais de correction). Logits calculés à la main en
+    float64, jeton par jeton. Chaque décision de routage doit avoir une marge > 1e-3, pour qu'un
+    arrondi float32 ne puisse pas changer de choix : on garde la première graine >= 3301 qui le
+    permet (toujours la même, donc fichier reproductible)."""
+    for seed in range(3301, 3401):
+        try:
+            return _gen_s3_3(seed)
+        except _MargeTropFaible:
+            continue
+    raise RuntimeError("aucune graine de 3301 à 3400 ne donne des marges de routage > 1e-3")
+
+
+def _gen_s3_3(seed: int) -> dict[str, bytes]:
+    import math
+
+    g = torch.Generator().manual_seed(seed)
+    V, C, L, h, qr, rk, nope, rp, v, H, Hm = 13, 24, 3, 3, 10, 8, 6, 4, 5, 30, 7
+    E, S, K, G, TG, dense, ctx = 6, 1, 2, 3, 2, 1, 32
+    theta, eps, scale = 1e4, 1e-6, 2.5
+    B, T = 2, 8
+
+    def r(*shape, s=0.3):
+        return torch.randn(*shape, generator=g) * s
+
+    p = {
+        "embed_tokens.weight": r(V, C, s=0.5),
+        "norm.weight": 1 + r(C, s=0.1),
+        "lm_head.weight": r(V, C),
+    }
+    for i in range(L):
+        q = f"layers.{i}."
+        p.update(
+            {
+                q + "input_layernorm.weight": 1 + r(C, s=0.1),
+                q + "self_attn.q_a_proj.weight": r(qr, C),
+                q + "self_attn.q_a_layernorm.weight": 1 + r(qr, s=0.2),
+                q + "self_attn.q_b_proj.weight": r(h * (nope + rp), qr),
+                q + "self_attn.kv_a_proj_with_mqa.weight": r(rk + rp, C),
+                q + "self_attn.kv_a_layernorm.weight": 1 + r(rk, s=0.2),
+                q + "self_attn.kv_b_proj.weight": r(h * (nope + v), rk),
+                q + "self_attn.o_proj.weight": r(C, h * v),
+                q + "post_attention_layernorm.weight": 1 + r(C, s=0.1),
+            }
+        )
+        if i < dense:
+            p.update(
+                {
+                    q + "mlp.gate_proj.weight": r(H, C),
+                    q + "mlp.up_proj.weight": r(H, C),
+                    q + "mlp.down_proj.weight": r(C, H),
+                }
+            )
+        else:
+            p[q + "mlp.gate.weight"] = r(E, C, s=1.0)
+            p[q + "mlp.gate.e_score_correction_bias"] = r(E, s=0.1)
+            for e in range(E):
+                for m, shape in (("gate", (Hm, C)), ("up", (Hm, C)), ("down", (C, Hm))):
+                    p[q + f"mlp.experts.{e}.{m}_proj.weight"] = r(*shape)
+            for m, shape in (("gate", (Hm * S, C)), ("up", (Hm * S, C)), ("down", (C, Hm * S))):
+                p[q + f"mlp.shared_experts.{m}_proj.weight"] = r(*shape)
+    idx = torch.randint(0, V, (B, T), generator=g)
+    P = {k: t.double() for k, t in p.items()}
+    freqs = [theta ** (-2 * i / rp) for i in range(rp // 2)]
+
+    def rms(z, name):
+        return z / torch.sqrt((z * z).mean(-1, keepdim=True) + eps) * P[name]
+
+    def rope(vec, pos):  # paires voisines (2i, 2i+1)
+        out = vec.clone()
+        for i, f in enumerate(freqs):
+            a, b = vec[2 * i], vec[2 * i + 1]
+            c, s = math.cos(pos * f), math.sin(pos * f)
+            out[2 * i], out[2 * i + 1] = a * c - b * s, a * s + b * c
+        return out
+
+    def swiglu(z, pre):
+        a = z @ P[pre + "gate_proj.weight"].T
+        u = z @ P[pre + "up_proj.weight"].T
+        return (a / (1 + torch.exp(-a)) * u) @ P[pre + "down_proj.weight"].T
+
+    def attn(z, q):
+        a = q + "self_attn."
+        qs, kn, vs, kr = [], [], [], []
+        for t in range(T):
+            cq = rms(z[t] @ P[a + "q_a_proj.weight"].T, a + "q_a_layernorm.weight")
+            qf = (cq @ P[a + "q_b_proj.weight"].T).view(h, nope + rp)
+            qs.append([(qf[i, :nope], rope(qf[i, nope:], t)) for i in range(h)])
+            ckv = z[t] @ P[a + "kv_a_proj_with_mqa.weight"].T
+            c = rms(ckv[:rk], a + "kv_a_layernorm.weight")
+            kr.append(rope(ckv[rk:], t))  # une clé RoPE pour toutes les têtes
+            kv = (c @ P[a + "kv_b_proj.weight"].T).view(h, nope + v)
+            kn.append(kv[:, :nope])
+            vs.append(kv[:, nope:])
+        cat = torch.empty(T, h * v, dtype=torch.float64)
+        for t in range(T):
+            for i in range(h):
+                qn, qrot = qs[t][i]
+                sc = [
+                    float(qn @ kn[j][i] + qrot @ kr[j]) / math.sqrt(nope + rp) for j in range(t + 1)
+                ]
+                m = max(sc)
+                ex = [math.exp(x - m) for x in sc]
+                cat[t, i * v : (i + 1) * v] = sum(
+                    (ex[j] / sum(ex)) * vs[j][i] for j in range(t + 1)
+                )
+        return cat @ P[a + "o_proj.weight"].T
+
+    def moe(z, q):
+        out = torch.empty_like(z)
+        for t in range(T):
+            x = z[t]
+            s = [1 / (1 + math.exp(-float(P[q + "mlp.gate.weight"][e] @ x))) for e in range(E)]
+            ch = [s[e] + float(P[q + "mlp.gate.e_score_correction_bias"][e]) for e in range(E)]
+            per = E // G
+            gs = [sum(sorted(ch[k * per : (k + 1) * per], reverse=True)[:2]) for k in range(G)]
+            order = sorted(range(G), key=lambda k: -gs[k])
+            if gs[order[TG - 1]] - gs[order[TG]] <= 1e-3:
+                raise _MargeTropFaible
+            allowed = [e for e in range(E) if e // per in order[:TG]]
+            best = sorted(allowed, key=lambda e: -ch[e])
+            if ch[best[K - 1]] - ch[best[K]] <= 1e-3:
+                raise _MargeTropFaible
+            chosen = best[:K]
+            tot = sum(s[e] for e in chosen)
+            y = swiglu(x, q + "mlp.shared_experts.")
+            for e in chosen:
+                y = y + (s[e] / tot * scale) * swiglu(x, q + f"mlp.experts.{e}.")
+            out[t] = y
+        return out
+
+    out = torch.empty(B, T, V, dtype=torch.float64)
+    for b in range(B):
+        z = torch.stack([P["embed_tokens.weight"][int(idx[b, t])] for t in range(T)])
+        for i in range(L):
+            q = f"layers.{i}."
+            z = z + attn(rms(z, q + "input_layernorm.weight"), q)
+            zn = rms(z, q + "post_attention_layernorm.weight")
+            z = z + (swiglu(zn, q + "mlp.") if i < dense else moe(zn, q))
+        out[b] = rms(z, "norm.weight") @ P["lm_head.weight"].T
+    tensors = {f"w.{k}": t for k, t in p.items()}
+    tensors.update(
+        {
+            "idx": idx,
+            "cfg": torch.tensor(
+                [V, C, L, h, qr, rk, nope, rp, v, H, Hm, E, S, K, G, TG, dense, ctx]
+            ),
+            "hyper": torch.tensor([theta, eps, scale], dtype=torch.float64),
+            "seed": torch.tensor([seed]),
+            "out": out.float(),
+        }
+    )
+    return {"S3-3/deepseek_mini.safetensors": save(tensors)}
+
+
 GENERATORS = {
+    "S3-3": gen_s3_3,
     "S3-2": gen_s3_2,
     "S3-1": gen_s3_1,
     "S2-6": gen_s2_6,
@@ -836,6 +998,7 @@ INPUT_KEYS = {
     "lengths",
     "hyper",
     "cfg",
+    "seed",
 }
 REGEN_TOL = 1e-6
 

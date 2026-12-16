@@ -1,0 +1,75 @@
+$ uv run python scripts/mutants_s3_3.py
+# date 2026-12-16 06:33 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.10GHz, 4 vCPU, 15.7 Gio RAM)
+tué     RoPE par moitiés au lieu de paires voisines          9 failed, 32 passed, 1 deselected in 4.40s
+        tué par : test_mla_latent_norme_et_cle_rope_partagee, test_mla_egale_transformers, test_logits_egaux_a_transformers[base], test_logits_egaux_a_transformers[q_sans_lora], test_logits_egaux_a_transformers[rope_moities], test_logits_egaux_a_transformers[sans_normalisation], test_logits_egaux_a_transformers[un_groupe], test_logits_egaux_a_transformers[deux_partages], test_tenseur_dore
+tué     paires tournées dans l'autre sens                    9 failed, 32 passed, 1 deselected in 4.14s
+        tué par : test_rope_par_paires_voisines, test_rope_paires_comme_transformers, test_mla_egale_transformers, test_logits_egaux_a_transformers[base], test_logits_egaux_a_transformers[q_sans_lora], test_logits_egaux_a_transformers[sans_normalisation], test_logits_egaux_a_transformers[un_groupe], test_logits_egaux_a_transformers[deux_partages], test_tenseur_dore
+tué     RoPE oublié sur q                                    8 failed, 33 passed, 1 deselected in 3.96s
+        tué par : test_mla_egale_transformers, test_logits_egaux_a_transformers[base], test_logits_egaux_a_transformers[q_sans_lora], test_logits_egaux_a_transformers[rope_moities], test_logits_egaux_a_transformers[sans_normalisation], test_logits_egaux_a_transformers[un_groupe], test_logits_egaux_a_transformers[deux_partages], test_tenseur_dore
+tué     q compressé sans sa RMSNorm                          7 failed, 34 passed, 1 deselected in 3.99s
+        tué par : test_mla_egale_transformers, test_logits_egaux_a_transformers[base], test_logits_egaux_a_transformers[rope_moities], test_logits_egaux_a_transformers[sans_normalisation], test_logits_egaux_a_transformers[un_groupe], test_logits_egaux_a_transformers[deux_partages], test_tenseur_dore
+tué     latent kv non normé                                  9 failed, 32 passed, 1 deselected in 3.91s
+        tué par : test_mla_latent_norme_et_cle_rope_partagee, test_mla_egale_transformers, test_logits_egaux_a_transformers[base], test_logits_egaux_a_transformers[q_sans_lora], test_logits_egaux_a_transformers[rope_moities], test_logits_egaux_a_transformers[sans_normalisation], test_logits_egaux_a_transformers[un_groupe], test_logits_egaux_a_transformers[deux_partages], test_tenseur_dore
+tué     échelle 1/sqrt(nope) au lieu de 1/sqrt(nope + rope)  8 failed, 33 passed, 1 deselected in 3.94s
+        tué par : test_mla_egale_transformers, test_logits_egaux_a_transformers[base], test_logits_egaux_a_transformers[q_sans_lora], test_logits_egaux_a_transformers[rope_moities], test_logits_egaux_a_transformers[sans_normalisation], test_logits_egaux_a_transformers[un_groupe], test_logits_egaux_a_transformers[deux_partages], test_tenseur_dore
+tué     absorption : W_UK pris dans les lignes de v          11 failed, 30 passed, 1 deselected in 4.19s
+        tué par : test_mla_absorbee_egale_naive[12], test_mla_absorbee_egale_naive[None], test_mla_egale_transformers, test_logits_egaux_a_transformers[base], test_logits_egaux_a_transformers[q_sans_lora], test_logits_egaux_a_transformers[rope_moities], test_logits_egaux_a_transformers[sans_normalisation], test_logits_egaux_a_transformers[un_groupe], test_logits_egaux_a_transformers[deux_partages], test_tenseur_dore, test_generation_avec_cache_egale_sans_cache[True]
+tué     absorption : partie RoPE des scores oubliée          11 failed, 30 passed, 1 deselected in 4.01s
+        tué par : test_mla_absorbee_egale_naive[12], test_mla_absorbee_egale_naive[None], test_mla_egale_transformers, test_logits_egaux_a_transformers[base], test_logits_egaux_a_transformers[q_sans_lora], test_logits_egaux_a_transformers[rope_moities], test_logits_egaux_a_transformers[sans_normalisation], test_logits_egaux_a_transformers[un_groupe], test_logits_egaux_a_transformers[deux_partages], test_tenseur_dore, test_generation_avec_cache_egale_sans_cache[True]
+tué     absorption : W_UV pris dans les lignes de k          11 failed, 30 passed, 1 deselected in 4.08s
+        tué par : test_mla_absorbee_egale_naive[12], test_mla_absorbee_egale_naive[None], test_mla_egale_transformers, test_logits_egaux_a_transformers[base], test_logits_egaux_a_transformers[q_sans_lora], test_logits_egaux_a_transformers[rope_moities], test_logits_egaux_a_transformers[sans_normalisation], test_logits_egaux_a_transformers[un_groupe], test_logits_egaux_a_transformers[deux_partages], test_tenseur_dore, test_generation_avec_cache_egale_sans_cache[True]
+tué     masque causal qui ignore le cache                    4 failed, 37 passed, 1 deselected in 3.89s
+        tué par : test_mla_cache_latent_et_cle_rope_seulement[False], test_mla_cache_latent_et_cle_rope_seulement[True], test_generation_avec_cache_egale_sans_cache[False], test_generation_avec_cache_egale_sans_cache[True]
+tué     cache qui ne garde que le dernier jeton              4 failed, 37 passed, 1 deselected in 5.41s
+        tué par : test_mla_cache_latent_et_cle_rope_seulement[False], test_mla_cache_latent_et_cle_rope_seulement[True], test_generation_avec_cache_egale_sans_cache[False], test_generation_avec_cache_egale_sans_cache[True]
+tué     positions qui repartent de 0 avec le cache           2 failed, 39 passed, 1 deselected in 6.99s
+        tué par : test_generation_avec_cache_egale_sans_cache[False], test_generation_avec_cache_egale_sans_cache[True]
+tué     routeur softmax au lieu de sigmoïde                  14 failed, 27 passed, 1 deselected in 3.77s
+        tué par : test_routage_sigmoide_le_biais_choisit_sans_peser, test_routage_limite_aux_meilleurs_groupes, test_routage_groupes_ecartes_masques_par_moins_l_infini, test_routage_normalisation_et_echelle, test_routeur_egal_transformers, test_moe_experts_non_choisis_sans_gradient, test_logits_egaux_a_transformers[base], test_logits_egaux_a_transformers[q_sans_lora], test_logits_egaux_a_transformers[rope_moities], test_logits_egaux_a_transformers[sans_normalisation], test_logits_egaux_a_transformers[un_groupe], test_logits_egaux_a_transformers[deux_partages], test_tenseur_dore, test_vrais_biais_de_routage_deepseek_v3
+tué     biais compté dans les poids                          10 failed, 31 passed, 1 deselected in 4.12s
+        tué par : test_routage_sigmoide_le_biais_choisit_sans_peser, test_routage_decalage_commun_du_biais_sans_effet, test_routeur_egal_transformers, test_logits_egaux_a_transformers[base], test_logits_egaux_a_transformers[q_sans_lora], test_logits_egaux_a_transformers[rope_moities], test_logits_egaux_a_transformers[sans_normalisation], test_logits_egaux_a_transformers[un_groupe], test_logits_egaux_a_transformers[deux_partages], test_tenseur_dore
+tué     aucune limite de groupes                             9 failed, 32 passed, 1 deselected in 4.06s
+        tué par : test_routage_limite_aux_meilleurs_groupes, test_routage_groupes_ecartes_masques_par_moins_l_infini, test_routeur_egal_transformers, test_logits_egaux_a_transformers[base], test_logits_egaux_a_transformers[q_sans_lora], test_logits_egaux_a_transformers[rope_moities], test_logits_egaux_a_transformers[sans_normalisation], test_logits_egaux_a_transformers[deux_partages], test_tenseur_dore
+tué     groupes écartés masqués par 0                        1 failed, 40 passed, 1 deselected in 3.79s
+        tué par : test_routage_groupes_ecartes_masques_par_moins_l_infini
+tué     score de groupe = maximum du groupe                  9 failed, 32 passed, 1 deselected in 4.16s
+        tué par : test_routage_limite_aux_meilleurs_groupes, test_routage_groupes_ecartes_masques_par_moins_l_infini, test_routeur_egal_transformers, test_logits_egaux_a_transformers[base], test_logits_egaux_a_transformers[q_sans_lora], test_logits_egaux_a_transformers[rope_moities], test_logits_egaux_a_transformers[sans_normalisation], test_logits_egaux_a_transformers[deux_partages], test_tenseur_dore
+tué     score de groupe = somme de tout le groupe            1 failed, 40 passed, 1 deselected in 4.07s
+        tué par : test_routage_limite_aux_meilleurs_groupes
+tué     poids non renormalisés                               9 failed, 32 passed, 1 deselected in 4.16s
+        tué par : test_routage_sigmoide_le_biais_choisit_sans_peser, test_routage_normalisation_et_echelle, test_routeur_egal_transformers, test_logits_egaux_a_transformers[base], test_logits_egaux_a_transformers[q_sans_lora], test_logits_egaux_a_transformers[rope_moities], test_logits_egaux_a_transformers[un_groupe], test_logits_egaux_a_transformers[deux_partages], test_tenseur_dore
+tué     facteur 2,5 oublié                                   10 failed, 31 passed, 1 deselected in 3.98s
+        tué par : test_routage_sigmoide_le_biais_choisit_sans_peser, test_routage_normalisation_et_echelle, test_routeur_egal_transformers, test_logits_egaux_a_transformers[base], test_logits_egaux_a_transformers[q_sans_lora], test_logits_egaux_a_transformers[rope_moities], test_logits_egaux_a_transformers[sans_normalisation], test_logits_egaux_a_transformers[un_groupe], test_logits_egaux_a_transformers[deux_partages], test_tenseur_dore
+tué     expert partagé oublié                                9 failed, 32 passed, 1 deselected in 3.98s
+        tué par : test_moe_somme_ponderee_plus_expert_partage, test_moe_experts_non_choisis_sans_gradient, test_logits_egaux_a_transformers[base], test_logits_egaux_a_transformers[q_sans_lora], test_logits_egaux_a_transformers[rope_moities], test_logits_egaux_a_transformers[sans_normalisation], test_logits_egaux_a_transformers[un_groupe], test_logits_egaux_a_transformers[deux_partages], test_tenseur_dore
+tué     poids de routage ignorés (somme simple)              9 failed, 32 passed, 1 deselected in 3.89s
+        tué par : test_moe_somme_ponderee_plus_expert_partage, test_moe_experts_non_choisis_sans_gradient, test_logits_egaux_a_transformers[base], test_logits_egaux_a_transformers[q_sans_lora], test_logits_egaux_a_transformers[rope_moities], test_logits_egaux_a_transformers[sans_normalisation], test_logits_egaux_a_transformers[un_groupe], test_logits_egaux_a_transformers[deux_partages], test_tenseur_dore
+tué     toujours le même expert                              9 failed, 32 passed, 1 deselected in 4.12s
+        tué par : test_moe_somme_ponderee_plus_expert_partage, test_moe_experts_non_choisis_sans_gradient, test_logits_egaux_a_transformers[base], test_logits_egaux_a_transformers[q_sans_lora], test_logits_egaux_a_transformers[rope_moities], test_logits_egaux_a_transformers[sans_normalisation], test_logits_egaux_a_transformers[un_groupe], test_logits_egaux_a_transformers[deux_partages], test_tenseur_dore
+tué     premiers blocs en MoE aussi                          12 failed, 29 passed, 1 deselected in 3.98s
+        tué par : test_noms_comme_le_fichier_deepseek_v3, test_nombre_de_parametres, test_chargement_tout_ou_rien, test_logits_egaux_a_transformers[base], test_logits_egaux_a_transformers[q_sans_lora], test_logits_egaux_a_transformers[rope_moities], test_logits_egaux_a_transformers[sans_normalisation], test_logits_egaux_a_transformers[un_groupe], test_tenseur_dore, test_generation_avec_cache_egale_sans_cache[False], test_generation_avec_cache_egale_sans_cache[True], test_cache_du_modele_taille_formule
+tué     biais : signe inversé                                2 failed, 39 passed, 1 deselected in 3.97s
+        tué par : test_mise_a_jour_du_biais_par_le_signe, test_le_biais_equilibre_un_routeur_desequilibre
+tué     biais : pas proportionnel à l'écart au lieu du signe 2 failed, 39 passed, 1 deselected in 3.72s
+        tué par : test_mise_a_jour_du_biais_par_le_signe, test_le_biais_equilibre_un_routeur_desequilibre
+tué     perte : f sans le facteur E / (K·T)                  1 failed, 40 passed, 1 deselected in 3.78s
+        tué par : test_perte_d_equilibrage_par_sequence
+tué     perte : s au lieu de s' normalisé                    1 failed, 40 passed, 1 deselected in 3.79s
+        tué par : test_perte_d_equilibrage_par_sequence
+tué     perte : calculée sur tout le lot, pas par séquence   1 failed, 40 passed, 1 deselected in 3.93s
+        tué par : test_perte_d_equilibrage_par_sequence
+tué     count_params : routeur oublié                        1 failed, 40 passed, 1 deselected in 3.92s
+        tué par : test_nombre_de_parametres
+tué     active_params : expert partagé compté comme inutilisé 1 failed, 40 passed, 1 deselected in 3.94s
+        tué par : test_nombre_de_parametres
+tué     config_from_hf : valeurs par défaut au lieu du fichier 1 failed, 40 passed, 1 deselected in 3.85s
+        tué par : test_config_depuis_config_json
+tué     config_from_hf : yarn accepté sans le dire           1 failed, 40 passed, 1 deselected in 3.75s
+        tué par : test_config_depuis_config_json
+tué     convert_hf : porte et « up » inversés                7 failed, 34 passed, 1 deselected in 4.01s
+        tué par : test_conversion_des_experts_fusionnes, test_logits_egaux_a_transformers[base], test_logits_egaux_a_transformers[q_sans_lora], test_logits_egaux_a_transformers[rope_moities], test_logits_egaux_a_transformers[sans_normalisation], test_logits_egaux_a_transformers[un_groupe], test_logits_egaux_a_transformers[deux_partages]
+tué     chargement : biais de routage non chargés            8 failed, 33 passed, 1 deselected in 4.13s
+        tué par : test_chargement_tout_ou_rien, test_logits_egaux_a_transformers[base], test_logits_egaux_a_transformers[q_sans_lora], test_logits_egaux_a_transformers[rope_moities], test_logits_egaux_a_transformers[sans_normalisation], test_logits_egaux_a_transformers[un_groupe], test_logits_egaux_a_transformers[deux_partages], test_tenseur_dore
+35/35 mutants tués
+
+# code de retour : 0

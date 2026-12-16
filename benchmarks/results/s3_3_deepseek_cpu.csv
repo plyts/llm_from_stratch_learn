@@ -1,0 +1,15 @@
+date,machine,mesure,B,T,valeur
+2026-12-16 06:26,"IA cloud Linux CPU 4 vCPU, Python 3.12.13",pas_decodage_naive_ms,1,256,2.79
+2026-12-16 06:26,"IA cloud Linux CPU 4 vCPU, Python 3.12.13",pas_decodage_absorbee_ms,1,256,0.95
+2026-12-16 06:26,"IA cloud Linux CPU 4 vCPU, Python 3.12.13",pas_decodage_naive_ms,1,1024,3.85
+2026-12-16 06:26,"IA cloud Linux CPU 4 vCPU, Python 3.12.13",pas_decodage_absorbee_ms,1,1024,1.27
+2026-12-16 06:26,"IA cloud Linux CPU 4 vCPU, Python 3.12.13",pas_decodage_naive_ms,1,4096,18.09
+2026-12-16 06:26,"IA cloud Linux CPU 4 vCPU, Python 3.12.13",pas_decodage_absorbee_ms,1,4096,1.71
+2026-12-16 06:26,"IA cloud Linux CPU 4 vCPU, Python 3.12.13",pas_decodage_naive_ms,1,16384,96.65
+2026-12-16 06:26,"IA cloud Linux CPU 4 vCPU, Python 3.12.13",pas_decodage_absorbee_ms,1,16384,3.93
+2026-12-16 06:26,"IA cloud Linux CPU 4 vCPU, Python 3.12.13",forward_ms,1,128,15.9
+2026-12-16 06:26,"IA cloud Linux CPU 4 vCPU, Python 3.12.13",forward_ms,1,512,47.1
+2026-12-16 06:26,"IA cloud Linux CPU 4 vCPU, Python 3.12.13",forward_ms,8,128,53.7
+2026-12-16 06:26,"IA cloud Linux CPU 4 vCPU, Python 3.12.13",generation_cache_absorbee_tokens_par_s,1,200,183.5
+2026-12-16 06:26,"IA cloud Linux CPU 4 vCPU, Python 3.12.13",generation_cache_naive_tokens_par_s,1,200,163.8
+2026-12-16 06:26,"IA cloud Linux CPU 4 vCPU, Python 3.12.13",generation_sans_cache_tokens_par_s,1,200,41.2
