@@ -309,13 +309,17 @@ def test_cache_kv_formule_et_anneau_de_s3_5():
 
 @pytest.mark.parametrize("seed", [0, 1])
 def test_cache_par_morceaux_egal_au_calcul_complet(seed):
-    m, _ = twins(cfg(), seed)
+    m, ref = twins(cfg(), seed)
     x = ids(2, 13, seed=seed)
     with torch.no_grad():
         full = m(x)
         cache = MG.RingKVCache()
-        parts = [m(x[:, a:b], cache=cache) for a, b in ((0, 5), (5, 6), (6, 13))]
-    assert torch.allclose(torch.cat(parts, dim=1), full, atol=1e-5)
+        parts = torch.cat([m(x[:, a:b], cache=cache) for a, b in ((0, 5), (5, 6), (6, 13))], 1)
+        theirs = ref(x).logits
+    # tolérance relative de close() : les logits montent à 7,5 avec ces poids, et le chemin
+    # « cache » somme dans un autre ordre (1,3e-5 absolu mesuré, 2e-6 relatif ; ERR-0030)
+    assert close(parts, full) and close(parts, theirs)
+    assert torch.equal(parts.argmax(-1), full.argmax(-1))
 
 
 def test_generation_egale_a_transformers_avec_son_cache():
@@ -567,6 +571,65 @@ def test_mxfp4_encode_puis_decode():
     assert torch.equal(GO.mxfp4_decode(b2, s2), q)
 
 
+def _encode_naif(w):
+    """Oracle indépendant de mxfp4_encode, nombre par nombre, en Python : pour chaque bloc de 32,
+    le plus petit exposant e tel que max|w| / 2^e ≤ 6 (cherché en essayant tous les e), puis le code
+    FP4 le plus proche ; signe gardé, même si la magnitude arrondit à 0 (code 8)."""
+    mags = [0.0, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0]
+    rows = w.double().reshape(-1, 32).tolist()
+    codes, scales = [], []
+    for row in rows:
+        amax = max(abs(v) for v in row)
+        e = next(e for e in range(-127, 129) if amax / 2.0**e <= 6.0)
+        scales.append(e + 127)
+        for v in row:
+            s = v / 2.0**e
+            dist = sorted((abs(abs(s) - m), i) for i, m in enumerate(mags))
+            assert dist[0][0] != dist[1][0]  # aucune égalité dans les données de ce test
+            codes.append(dist[0][1] + (8 if s < 0 or (s == 0 and math.copysign(1, s) < 0) else 0))
+    c = torch.tensor(codes, dtype=torch.uint8).view(-1, 32)
+    return (c[:, 0::2] | (c[:, 1::2] << 4)), torch.tensor(scales, dtype=torch.uint8)
+
+
+def test_mxfp4_encode_egal_a_l_oracle_naif():
+    torch.manual_seed(17)
+    w = torch.randn(6, 32)
+    w = w * torch.tensor([1e-3, 0.03, 0.7, 3.0, 50.0, 1e4])[:, None]  # exposants variés
+    w[2, 5] = -1e-6  # petit négatif : arrondit à « −0 »
+    w[3, 0] = 6.0 * 2.0**-1  # max du bloc pile sur 6 · 2^e
+    blocks, scales = GO.mxfp4_encode(w)
+    b_ref, s_ref = _encode_naif(w)
+    assert torch.equal(scales.view(-1), s_ref)
+    assert torch.equal(blocks.view(-1, 16), b_ref)
+
+
+def test_chargement_decode_les_experts_comme_transformers():
+    """load_hf_weights décode le MXFP4 expert par expert (pas par convert_hf) : ses matrices
+    doivent être celles de transformers, dans l'orientation (entrées, sorties) du calcul."""
+    from transformers.integrations.mxfp4 import convert_moe_packed_tensors
+
+    c = cfg(d_model=64, hidden_dim=32, n_heads=4, n_kv_heads=2, head_dim=16)
+    _, ref = twins(c)
+    sd = dict(ref.state_dict())
+    g = torch.Generator().manual_seed(18)
+    E, C, H = c.n_experts, c.d_model, c.hidden_dim
+    attendu = {}
+    for i in range(c.n_layers):
+        p = f"model.layers.{i}.mlp.experts."
+        for name, (R, K) in (("gate_up_proj", (2 * H, C)), ("down_proj", (C, H))):
+            blocks = torch.randint(0, 256, (E, R, K // 32, 16), dtype=torch.uint8, generator=g)
+            scales = torch.randint(120, 130, (E, R, K // 32), dtype=torch.uint8, generator=g)
+            del sd[p + name]
+            sd[p + name + "_blocks"], sd[p + name + "_scales"] = blocks, scales
+            attendu[f"layers.{i}.mlp.experts.{name}"] = convert_moe_packed_tensors(
+                blocks, scales, dtype=torch.float32
+            )
+    m = GO.load_hf_weights(GO.GptOssModel(c), sd)
+    params = dict(m.named_parameters())
+    for k, v in attendu.items():
+        assert torch.equal(params[k], v), k
+
+
 def test_octets_du_fichier_egaux_a_total_size():
     c = GO.GptOssConfig()
     assert GO.checkpoint_bytes(c) == GPT_OSS_20B_TOTAL_SIZE
@@ -639,14 +702,10 @@ def test_config_nouveau_format_et_refus():
 def test_nombre_de_parametres_20b_et_actifs():
     import transformers
 
-    hc = transformers.GptOssConfig(
-        **{
-            k: v
-            for k, v in GPT_OSS_20B.items()
-            if k
-            not in ("quantization_config", "architectures", "transformers_version", "model_type")
-        }
-    )
+    d = json.loads(json.dumps(GPT_OSS_20B))  # copie profonde : transformers ajoute rope_theta
+    for k in ("quantization_config", "architectures", "transformers_version", "model_type"):
+        d.pop(k)  # au dict rope_scaling qu'on lui passe, sur place (ERR-0030)
+    hc = transformers.GptOssConfig(**d)
     with torch.device("meta"):
         n = sum(p.numel() for p in transformers.GptOssForCausalLM(hc).parameters())
     c = GO.GptOssConfig()
@@ -813,6 +872,14 @@ def test_vrais_blocs_0_et_1_egaux_a_transformers(extraits):
     c, sd, remap = _reduced(extraits)
     ours = GO.GptOssModel(c).eval()
     GO.load_hf_weights(ours, sd)  # experts décodés depuis MXFP4 : 3,2 Gio par bloc en float32
+    from transformers.integrations.mxfp4 import convert_moe_packed_tensors
+
+    params = dict(ours.named_parameters())  # le chargement lui-même, sur de vrais experts
+    for i, name, e in ((0, "gate_up_proj", 0), (0, "down_proj", 17), (1, "gate_up_proj", 31)):
+        p = f"model.layers.{i}.mlp.experts.{name}"
+        b, s = sd[p + "_blocks"][e : e + 1], sd[p + "_scales"][e : e + 1]
+        attendu = convert_moe_packed_tensors(b, s, dtype=torch.float32)[0]
+        assert torch.equal(params[f"layers.{i}.mlp.experts.{name}"][e], attendu), (i, name, e)
     hc = hf_config(c)
     with torch.device("meta"):
         ref = transformers.GptOssModel(hc)
@@ -847,6 +914,9 @@ def test_vrais_experts_decodes_comme_transformers(extraits):
     ref = convert_moe_packed_tensors(blocks, scales, dtype=torch.float32)
     assert ours.shape == (32, 2880, 2880) and torch.equal(ours, ref)
     assert torch.isfinite(ours).all() and ours.abs().max() > 0
+    # le fichier d'OpenAI comme oracle de l'encodeur : ré-encoder un expert rend les mêmes octets
+    b2, s2 = GO.mxfp4_encode(ours[5].T)  # lignes du fichier
+    assert torch.equal(s2, scales[5]) and torch.equal(b2, blocks[5])
 
 
 @pytest.mark.gpu

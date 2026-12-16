@@ -1,0 +1,42 @@
+$ PORTE_MASQUER=1 uv run python scripts/demo_porte_reference.py S3-6
+# date 2026-12-16 13:51 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.10GHz, 4 vCPU, 15.7 Gio RAM)
+### 1. Porte S3-6 fermée : élève sans réponse
+SKIP  E1 sink_attention (pas de réponse ou exception)
+SKIP  E2 Mémoire du cache en alternance (pas de réponse ou exception)
+SKIP  E3 yarn (pas de réponse ou exception)
+SKIP  E4 route (pas de réponse ou exception)
+SKIP  E5 swiglu_expert (pas de réponse ou exception)
+SKIP  E6 Paramètres, actifs, octets du fichier (pas de réponse ou exception)
+SKIP  E7 Explication notée (pas de réponse ou exception)
+SKIP  E8 Cartes Anki J+1 (pas de réponse ou exception)
+
+Fragments gagnés : 0/8 (présentés dans le désordre)
+
+### 2. Porte S3-6 avec les solutions de référence (fragments masqués)
+PASS  E1 sink_attention
+PASS  E2 Mémoire du cache en alternance
+PASS  E3 yarn
+PASS  E4 route
+PASS  E5 swiglu_expert
+PASS  E6 Paramètres, actifs, octets du fichier
+PASS  E7 Explication notée
+PASS  E8 Cartes Anki J+1
+
+Fragments gagnés : 8/8 (présentés dans le désordre)
+  [Le routeur top-k et l'équilibrage] ■■■
+  [MXFP4 : 4,25 bits par poids] ■■■
+  [Experts SwiGLU bornés] ■■■
+  [Une glissante, une globale] ■■■
+  [L'attention à puits] ■■■
+  [YaRN] ■■■
+  [Révision J+1] ■■■
+  [gpt-oss-20b, blocs 0 et 1] ■■■
+
+Tous les exercices sont réussis. Remets les fragments dans l'ordre logique du module,
+joins-les par des tirets, puis : python porte.py open S3-7 <clé>
+
+### 3. Mauvaise clé pour le bloc suivant
+Le bloc S3-7 n'est pas encore scellé dans le dépôt (pas encore produit).
+Clé : INCORRECTE
+
+# code de retour : 0

@@ -631,3 +631,36 @@ transformers 5.27 : le module le refuse ; le guide le dit sans prétendre savoir
 dans ses propres implémentations. (6) L'écart de 2,8e-6 avec le Llama de S3-1 est une mesure de mise
 au point, non capturée : il n'apparaît que dans ERR-0029. (7) Le guide scellé de S3-4 annonce encore
 « S3-5 Mistral, Gemma 3… » dans son lien suivant : il reste juste.
+
+## Livraison 23 — S3-6 GPT-OSS (2026-12-16)
+
+| Exigence | Statut de preuve | Preuve / écart |
+|---|---|---|
+| Tests d'abord (puits, alternance, YaRN, routeur et perte d'équilibrage, SwiGLU borné, MXFP4, configuration, chargement, vrais poids) | EXÉCUTÉ ET VÉRIFIÉ | CAP-S3-021 : rouge (module absent, commit d19586f) ; CAP-S3-022 : 55 tests PASS, 1 test GPU désélectionné ; après le commit des tests : implémentation « eager » des experts de transformers pour les petits experts, une tolérance absolue remplacée par la tolérance relative du dépôt avec deux contrôles de plus, une copie de configuration contre une modification en place par transformers, deux tests ajoutés et deux renforcés après trois mutants survivants ; captures vertes refaites (ERR-0030) |
+| Logits comparés à Hugging Face | EXÉCUTÉ ET VÉRIFIÉ (vrais poids, blocs 0 et 1 ; miniatures) | gpt-oss-20b (Apache-2.0, révision 6cee5e8) : 0,99 Go lus par requêtes Range, SHA-256 vérifiés ; vrais blocs 0 (glissant) et 1 (global), experts décodés depuis MXFP4, contre `GptOssModel` de transformers : écart 0,00e+00 sur un texte de 200 jetons (\|h\| max 362,4) ; `GptOssForCausalLM` sur 9 variantes miniatures, tolérance 1e-5 relative ; génération avec notre cache égale à celle de transformers ; le modèle complet (77,91 Gio en float32) n'a pas été exécuté |
+| Tenseur doré S3-6 | EXÉCUTÉ ET VÉRIFIÉ | `golden/S3-6/gptoss_mini.safetensors` calculé en float64 à la main, graine 3601 ; écart 5,72e-06 ; `verify.py` 20 fichiers OK, régénération identique |
+| Comptes de paramètres et octets | EXÉCUTÉ ET VÉRIFIÉ | 20 914 757 184 paramètres (= compte de transformers), 4 187 440 704 actifs ; octets du fichier 13 761 264 768 = total_size de l'index (experts en MXFP4, reste en bfloat16) |
+| MXFP4 | EXÉCUTÉ ET VÉRIFIÉ | décodage égal bit à bit à `convert_moe_packed_tensors` de transformers sur un vrai tenseur ; les 64 matrices d'experts du bloc 0 ré-encodées à l'octet près (398 131 200 octets, 24 883 200 exposants) après correction du signe de « −0 » (ERR-0030) |
+| Sources | EXÉCUTÉ ET VÉRIFIÉ (résumés seulement) | résumés de la fiche de modèle de gpt-oss (2508.10925), de YaRN (2309.00071), des puits d'attention (2309.17453) et de Switch Transformers (2101.03961) lus sur Hugging Face Papers ; documents non lus ; aucun chiffre ne leur est attribué ; les formules sont lues dans transformers et vérifiées contre lui |
+| Mémoire et banc | EXÉCUTÉ ET VÉRIFIÉ (CPU) | pic de mémoire 7,76 Gio (tests sur vrais poids, après les contrôles ajoutés ; 7,69 Gio avant) et 7,56 Gio (expériences) ; tailles de cache calculées (3,00 Gio en alternance contre 6,00 Gio tout global à 131 072 jetons) ; `benchmarks/results/s3_6_gpt_oss_cpu.csv` (un passage, CPU au repos) |
+| Mutants | EXÉCUTÉ ET VÉRIFIÉ | CAP-S3-024 : 38/38 tués, avec le nom des tests qui tuent chacun ; au premier passage, 35/38 (encodage arrondi vers zéro, exposant trop grand d'un cran, experts chargés sans transposer) : trois contrôles ajoutés, aucun retiré (ERR-0030) |
+| Porte S3-6, bloc scellé par la clé S3-5 | EXÉCUTÉ ET VÉRIFIÉ | ci-verify : S3-6 fragments=OK, mauvaises réponses et mauvaise clé refusées, aucun secret en clair ; CAP-LOCK-S3-6 (0/8 puis 8/8, fragments masqués) ; 30 tirages sur 30 : E1 accepte le module et `eager_attention_forward` de transformers, refuse 4 bogues ; E2 et E6 recalculés par le module ; E3 accepte une version numpy, refuse 4 bogues (24 configurations distinctes tirées) ; E4 accepte le module et le routeur et la perte de transformers, refuse 4 bogues ; E5 accepte le module et `GptOssExperts` de transformers, refuse 5 bogues ; élève de référence complet ; génération la plus lente 0,30 s |
+| Guide, compagnons, page blanche | EXÉCUTÉ ET VÉRIFIÉ | 13 tests UI PASS ; contraste S3-6 4,86:1 (clair) et 6,41:1 (sombre) ; CAP-UI-S3-6-* dans le bloc ; Anki 19 cartes (les 12 cartes de la porte vérifiées) ; NotebookLM 6 sources ; squelette de page blanche : 53 échecs et 2 réussites (les deux tests des fichiers téléchargés, qui n'appellent aucune fonction à écrire), aucune erreur d'import |
+| Exécution GPU de S3-6 | EXÉCUTÉ PAR L'UTILISATEUR (à venir) / NON TESTÉ par l'IA | test marqué `gpu` (mini-GPT-OSS, GPU contre CPU, 1e-4), jamais supprimé ; l'IA n'a pas de GPU NVIDIA |
+| Épreuves de l'élève (page blanche, Anki J+1/J+7/J+30, oral, récitation) | PROPOSÉ | à réaliser par l'élève (Phase B) |
+
+Compte rendu QA : 621 tests pytest PASS (13 désélectionnés : tests GPU), 13 tests UI PASS, ruff propre, ci-verify OK, tenseurs dorés vérifiés.
+Erreurs de la livraison (ERR-0030) : une erreur de `grouped_mm` de transformers sur de petits
+experts, une tolérance absolue trop serrée dans un test écrit avant le code, un dictionnaire de
+configuration modifié en place par transformers (capture refaite), un encodeur MXFP4 qui perdait le
+signe de « −0 », trois mutants survivants au premier passage (tests ajoutés, aucun retiré).
+
+Compte rendu de l'auditeur : (1) Seuls les blocs 0 et 1 de gpt-oss-20b sont exécutés avec leurs vrais
+poids ; le guide le dit en tête et ne présente aucun résultat du modèle complet. (2) Les tailles de
+cache et les octets du MXFP4 pour le modèle entier sont calculés ; les octets du fichier sont
+comparés à total_size, la seule valeur publiée. (3) La part d'attention absorbée par les puits
+(0,643 et 0,323) est mesurée sur un seul texte de 200 jetons. (4) La tolérance du test « cache par
+morceaux » est devenue relative après le commit des tests ; ERR-0030 donne l'écart mesuré (1,31e-5) et
+les deux contrôles ajoutés. (5) Le test des vrais blocs partage nos tenseurs avec transformers : il
+vérifie le calcul, pas le chargement ; le chargement est vérifié à part depuis ERR-0030. (6) Les vitesses du banc varient d'une exécution à l'autre ; le guide ne
+les présente pas comme celles de la machine de l'élève.

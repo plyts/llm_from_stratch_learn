@@ -1,0 +1,240 @@
+{
+ "format": 1,
+ "porte": "S3-6",
+ "titre": "S3-6 GPT-OSS : puits d'attention, glissante/globale, YaRN, routeur top-k, MXFP4",
+ "bloc_suivant": "S3-7",
+ "genere_le": "2026-12-16",
+ "exercices": [
+  {
+   "id": "E1",
+   "type": "code",
+   "etape": "L'attention à puits",
+   "titre": "sink_attention",
+   "enonce": "Dans `exercises/S3-6/porte_s3_6.py`, écris `sink_attention(q, k, v, sinks)` : q, k, v de forme (h, T, d), sinks de forme (h,), en float64 ; chaque tête est déjà séparée (pas de têtes groupées). Scores q·kᵀ × d^(−1/2), masque causal ; ajoute à chaque ligne de la tête i une colonne de plus, de valeur sinks[i] ; softmax sur la ligne ainsi allongée ; jette la colonne du puits ; multiplie par v. Sortie (h, T, d).",
+   "donnees": {
+    "seed": 297185,
+    "h": 3,
+    "T": 3,
+    "d": 4
+   },
+   "indices": [
+    "Une ligne de poids ne somme plus à 1 : le puits garde exp(s) / (exp(s) + Σ exp).",
+    "Le puits n'a pas de valeur : jeter sa colonne revient à lui donner un vecteur nul.",
+    "Une case masquée vaut −∞ avant le softmax ; le puits, lui, n'est jamais masqué."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "fyzPLoWmIHRtes6RcigyAQ==",
+    "nonce": "Z5qzUTY0+O/0Kasa",
+    "aad": "S3-6/E1",
+    "ct": "TBi4LplPXLBLQMEPddsYLQL4UowQVpsJQZvPnVepRztEr5RFDC+3wdkFrsdRM00oYcYiZks8PHDSDpowsZYASHy7iTW3WMg="
+   }
+  },
+  {
+   "id": "E2",
+   "type": "calcul",
+   "etape": "Une glissante, une globale",
+   "titre": "Mémoire du cache en alternance",
+   "enonce": "Un modèle de L couches au motif de gpt-oss : la couche numéro i (à partir de 0) glisse si i est pair, elle est globale sinon. Les couches glissantes ont une fenêtre de W clés et un cache circulaire ; kv têtes de clés/valeurs de taille hd ; bfloat16 (2 octets) ; lot de b séquences ; T jetons déjà vus (T > W). Donne le nombre de couches glissantes, la taille du cache, celle qu'il aurait si toutes les couches étaient globales, puis floor(1000 · rapport). `E2 = [glissantes, octets_alterne, octets_tout_global, rapport]`.",
+   "donnees": {
+    "L": 25,
+    "kv": 4,
+    "hd": 64,
+    "W": 512,
+    "T": 8192,
+    "b": 1
+   },
+   "indices": [
+    "25 couches : les glissantes sont 0, 2, …, 24, soit 13.",
+    "Une couche glissante garde W − 1 cases (S3-5) ; une globale, les T jetons.",
+    "Par couche et par jeton : 2 (k et v) × b × kv × hd × 2 octets."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "KyBLFLgpJw4doSxQNjieRQ==",
+    "nonce": "/JgpRVO8YWvj2tAO",
+    "aad": "S3-6/E2",
+    "ct": "GmvJz1ZymCGw55aSc1uEGy4EWgRNyBosgeQoN0uNBkUYpnvIdn0lKYsmHmxp5XF7LkTiohHfT4fBd4RdUOncGxoKZ0RAmF1VxA=="
+   }
+  },
+  {
+   "id": "E3",
+   "type": "code",
+   "etape": "YaRN",
+   "titre": "yarn",
+   "enonce": "Dans le même fichier, écris `yarn(dim, theta, factor, orig, beta_fast, beta_slow)` qui rend (inv, af) : inv, tenseur float64 de dim/2 fréquences, et af, le facteur d'attention. Fréquence de base de la paire i : theta^(−2i/dim). Indice réel de la paire qui fait r tours en orig positions : dim · ln(orig / (2π r)) / (2 ln theta). low = cet indice pour r = beta_fast, high pour r = beta_slow, SANS arrondi (truncate = false), puis low = max(low, 0) et high = min(high, dim − 1). Rampe : clamp((i − low) / (high − low), 0, 1). inv = base / factor × rampe + base × (1 − rampe). af = 0,1 · ln(factor) + 1.",
+   "donnees": {
+    "dim": 16,
+    "theta": 10000.0,
+    "factor": 16.0,
+    "orig": 4096,
+    "beta_fast": 32.0,
+    "beta_slow": 1.0
+   },
+   "indices": [
+    "Une paire qui fait beaucoup de tours a tout vu pendant l'entraînement : gardée.",
+    "Une paire qui n'a jamais bouclé est divisée par le facteur, comme une interpolation.",
+    "Ici, la porte compare 2π / inv (des longueurs d'onde) et af, en floor(1000·x)."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "URnDuDOuRgfZuki3n9gaGA==",
+    "nonce": "t9/lGTAlbd2z2nw0",
+    "aad": "S3-6/E3",
+    "ct": "rNeJVURm9BPQqt2ccRcRX9IXlSdKFbqCAbN5XUo9XgyzzlRQfrPRe/FUhTXNZT9s7JvEMw=="
+   }
+  },
+  {
+   "id": "E4",
+   "type": "code",
+   "etape": "Le routeur top-k et l'équilibrage",
+   "titre": "route",
+   "enonce": "Dans le même fichier, écris `route(logits, k)` : logits (N, E) en float64, biais du routeur déjà ajouté. Rends (idx, w, perte) : idx (N, k), les k experts aux plus grands logits, dans l'ordre décroissant ; w (N, k), un softmax sur ces k logits SEULS ; perte = E · Σ_i f_i · P_i, où f_i = (nombre de fois où l'expert i est choisi) / N et P_i = moyenne sur les N lignes du softmax sur TOUS les experts.",
+   "donnees": {
+    "seed": 24218,
+    "N": 5,
+    "E": 4,
+    "k": 2
+   },
+   "indices": [
+    "torch.topk rend déjà les k plus grands dans l'ordre décroissant.",
+    "Le softmax sur les k choisis = le softmax sur tous, restreint aux k, renormalisé.",
+    "Σ f_i = k ; si P est uniforme, la perte vaut k quel que soit le routage."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "7/jlneby/4dnQDaDDY+4RA==",
+    "nonce": "f9r+K5KFtSLsQgTY",
+    "aad": "S3-6/E4",
+    "ct": "rwKv6Y0BcF7RKxl4yXPbrxepbr95AXEOW6zgaQf/t/J/a1FOt8/c9h2GSJrcr0dZfhSNKxbHcntFfXXY6ykp0HSD0q2xEkPt0//RIpZ+1GGhM10jShg="
+   }
+  },
+  {
+   "id": "E5",
+   "type": "code",
+   "etape": "Experts SwiGLU bornés",
+   "titre": "swiglu_expert",
+   "enonce": "Dans le même fichier, écris `swiglu_expert(x, w_gu, b_gu, w_down, b_down, alpha, limit)` : x (T, C), w_gu (C, 2H), b_gu (2H,), w_down (H, C), b_down (C,), en float64. gu = x·w_gu + b_gu ; colonnes PAIRES : la porte g, colonnes IMPAIRES : u. g est bornée en haut seulement (g ≤ limit), u des deux côtés (|u| ≤ limit). Sortie (T, C) = ((u + 1) · g · σ(alpha · g))·w_down + b_down.",
+   "donnees": {
+    "seed": 147106,
+    "T": 3,
+    "C": 4,
+    "H": 3,
+    "alpha": 1.702,
+    "limit": 2.0
+   },
+   "indices": [
+    "gu[:, 0::2] et gu[:, 1::2] : porte et up sont entrelacées, pas en deux moitiés.",
+    "Une porte très négative donne déjà g · σ(alpha · g) ≈ 0 : inutile de la borner.",
+    "« + 1 » : quand u ≈ 0, la porte passe quand même."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "YL3T/4eo5U1U1bHjU37CLQ==",
+    "nonce": "au6qpxZAh0dNKMVg",
+    "aad": "S3-6/E5",
+    "ct": "m2W9+Bm39zAMXkYxisErU1vrNEYvrX5Z8cGL2E3ILIJFHNETG0cl8zbne4bKjjI/ABgt/Q2O1yHyQm/IlhkC0KFqXiVjsP2BZL5YWe+g"
+   }
+  },
+  {
+   "id": "E6",
+   "type": "calcul",
+   "etape": "MXFP4 : 4,25 bits par poids",
+   "titre": "Paramètres, actifs, octets du fichier",
+   "enonce": "Un modèle de type gpt-oss : V jetons, dimension C, L blocs ; attention à h têtes de requêtes et kv têtes de clés/valeurs de taille hd, AVEC biais sur q, k, v et o, et un puits par tête ; deux RMSNorm de C gains par bloc, une finale ; un routeur linéaire avec biais (E sorties) ; E experts par couche, chacun avec gate_up (C × 2H, biais 2H) et down (H × C, biais C) ; k experts par jeton ; tête de sortie non liée. Dans le fichier, les matrices des experts sont en MXFP4 (4 bits par nombre, plus un octet d'exposant par bloc de 32), tout le reste en bfloat16 (biais des experts compris). Donne le nombre de paramètres, le nombre de paramètres actifs par jeton (les E − k experts non choisis en moins) et les octets du fichier. `E6 = [total, actifs, octets]`.",
+   "donnees": {
+    "V": 201088,
+    "C": 2048,
+    "L": 24,
+    "h": 32,
+    "kv": 4,
+    "hd": 64,
+    "H": 2880,
+    "E": 32,
+    "k": 2
+   },
+   "indices": [
+    "Un expert : C · 2H + 2H + H · C + C paramètres.",
+    "Seules les matrices d'experts (L · E · 3 · C · H nombres) passent en MXFP4.",
+    "Un bloc de 32 nombres : 16 octets de codes + 1 octet d'exposant = 4,25 bits."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "ABNJhnDWCa7b5wE2ttbjlg==",
+    "nonce": "X+DMicHgGTCD+z3V",
+    "aad": "S3-6/E6",
+    "ct": "Ed8uN+LsC4/0wxz5QEHKb+V2r0Q/PgGlL2JTaSVRh4w3y92O6t2CDfMBn3XNZBhJ19Qj4Hp7N+XIyRjN/201LzCimAetLpLvos4="
+   }
+  },
+  {
+   "id": "E7",
+   "type": "expliquer",
+   "etape": "gpt-oss-20b, blocs 0 et 1",
+   "titre": "Explication notée",
+   "enonce": "Explique au tuteur (10 à 20 lignes) ce que gpt-oss change au Llama de S3-1 et au MoE de S3-3, et pourquoi : biais d'attention et puits par tête (que fait une tête « vide » ?), alternance glissante / globale et cache, YaRN (gardées, divisées, rampe, facteur d'attention), routeur top-k avec softmax sur k et perte d'équilibrage, SwiGLU borné et entrelacé, MXFP4 (ce qui est quantifié, ce qui ne l'est pas). Appuie-toi sur CAP-S3-023 (vrais blocs 0 et 1). Grille /20 : exactitude 8, pourquoi 6, limites 4, clarté 2. Note ≥ 16 -> jeton `E7 = \"...\"`.",
+   "donnees": {
+    "sel_tuteur": "e9ab89cd88f41d58",
+    "note_min": 16
+   },
+   "indices": [
+    "CAP-S3-023 section 6 : le puits absorbe 0,643 de l'attention dans la couche 0, 0,323 dans la couche 1.",
+    "Section 5 : décoder puis ré-encoder les 64 matrices d'experts du bloc 0 redonne le fichier octet pour octet.",
+    "Section 1 : 20,9 milliards de paramètres, 4,19 milliards actifs, 13,8 Go de fichier."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "0xbdc4msBCo8b1FGe+89RA==",
+    "nonce": "qaNtzSaUAcQ4MrVq",
+    "aad": "S3-6/E7",
+    "ct": "7IQtPDAbH3v/rNFteGryJvDTYno3amzCpqVlPu/2EPP7JHJ3W+P1RHrh5JBEAE9wpjbtpFff6hexAVegtX/9tjp84YSlk3W0Fgj7Lw=="
+   }
+  },
+  {
+   "id": "E8",
+   "type": "anki",
+   "etape": "Révision J+1",
+   "titre": "Cartes Anki J+1",
+   "enonce": "Au moins un jour après le début de S3-6, sans notes : `E8 = [r1, r2, r3, r4]`.",
+   "donnees": {
+    "cartes": [
+     "Experts par couche dans gpt-oss-20b ?",
+     "Le softmax des poids du routeur de gpt-oss porte sur les k choisis ou sur tous ? (k/tous)",
+     "original_max_position_embeddings de gpt-oss-20b ?",
+     "Puits appris par tête d'attention dans gpt-oss ?"
+    ],
+    "idx": [
+     0,
+     10,
+     4,
+     6
+    ]
+   },
+   "indices": [
+    "Révise companions/anki/S3-6.csv.",
+    "La réponse attendue est le début du dos de la carte, avant le tiret long.",
+    "Les nombres sans guillemets ni espaces, les mots entre guillemets."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "pJqNlOeRpSN/RUVWJlKWrQ==",
+    "nonce": "4Ko8OY7kFwVg2Tp7",
+    "aad": "S3-6/E8",
+    "ct": "K9TD6cg5kmQwfO0ORSZUYxpX6wmu4Np4ZnDJHS7ssOroa0P+60k7s5Fpjz+7sligjfwHK1zuDtB/QzH7hnj/xQ=="
+   }
+  }
+ ],
+ "cle": {
+  "kdf": "pbkdf2-sha256",
+  "iter": 200000,
+  "salt": "1dIWym6d4MdA7Wrm/96XMw==",
+  "hash": "sUEpruLYgh3wU8J89knhBjfrNgoK+KZsR+ZnbIyTeXg="
+ }
+}

@@ -1,0 +1,6 @@
+$ uv run pytest tests/test_s3_6_gpt_oss.py -m 'not gpu' -q -p no:cacheprovider
+# date 2026-12-16 14:40 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.10GHz, 4 vCPU, 15.7 Gio RAM)
+.......................................................                  [100%]
+55 passed, 1 deselected in 46.39s
+
+# code de retour : 0

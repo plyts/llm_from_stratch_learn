@@ -1,0 +1,106 @@
+$ uv run python python/s3/s3_6_experiences.py --bench
+# date 2026-12-16 13:44 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.10GHz, 4 vCPU, 15.7 Gio RAM)
+
+## 1. gpt-oss-20b : paramètres, actifs, octets du fichier, cache KV (calculés)
+  paramètres            : 20 914 757 184
+  dont experts          : 19 116 933 120 (91.4%)
+  dont attention        : 637 203 456 (3.0%)
+  embedding + tête      : 1 158 266 880 (non liés)
+  routeurs              : 2 212 608
+  actifs par jeton      : 4 187 440 704 (20.0%) : 4 experts sur 32
+  octets du fichier     : 13 761 264 768 (total_size de l'index : 13 761 264 768)
+  tout en bfloat16      : 38.96 Gio ; tout en float32 : 77.91 Gio
+  matrices des experts  : 35.60 Gio en bfloat16 -> 9.46 Gio en MXFP4 (4.25 bits par nombre)
+  cache KV en bfloat16, un texte (anneau : 127 cases par couche glissante)
+    T =   4096 : 0.10 Gio (24 couches globales : 0.19 Gio, × 1.94)
+    T =  32768 : 0.75 Gio (24 couches globales : 1.50 Gio, × 1.99)
+    T = 131072 : 3.00 Gio (24 couches globales : 6.00 Gio, × 2.00)
+
+## 2. YaRN de gpt-oss-20b : quelles paires sont gardées, divisées, entre les deux
+  32 paires ; gardées : 0..8 (9)
+  divisées par 32 : 18..31 (14)
+  sur la rampe : [9, 10, 11, 12, 13, 14, 15, 16, 17]
+    paire  0 :    651.90 tours en 4 096 positions, longueur d'onde          6.3 ->          6.3 positions (÷ 1.0000)
+    paire  8 :     33.13 tours en 4 096 positions, longueur d'onde        123.7 ->        123.7 positions (÷ 1.0000)
+    paire  9 :     22.82 tours en 4 096 positions, longueur d'onde        179.5 ->        198.2 positions (÷ 0.9056)
+    paire 17 :      1.16 tours en 4 096 positions, longueur d'onde       3531.7 ->      48586.8 positions (÷ 0.0727)
+    paire 31 :      0.01 tours en 4 096 positions, longueur d'onde     649409.0 ->   20781086.9 positions (÷ 0.0312)
+  facteur d'attention : 1.3466 sur cos et sin, donc × 1.8133 sur chaque score
+
+## 3. Miniatures contre transformers (poids aléatoires, mesuré)
+  base                   : écart max 0.00e+00 (|logit| max 8.1)
+  RoPE ordinaire         : écart max 0.00e+00 (|logit| max 7.6)
+  bornes actives (0,5)   : écart max 0.00e+00 (|logit| max 6.6)
+  toutes globales        : écart max 0.00e+00 (|logit| max 8.2)
+  génération gloutonne, 12 jetons : [20, 16, 20, 8, 25, 17, 20, 20, 20, 13, 2, 2, 16, 14, 12] ; égale : True
+  cache après 40 jetons : 11008 octets = kv_cache_bytes 11008 (2 couches de 3 cases, 2 de 40)
+
+## 4. Les vrais puits des 24 couches (64 têtes chacune, mesurés dans le fichier)
+  couche  type        min     médiane   max     exp(médiane)
+       0  glissante   -2.45     0.99     4.06        2.69
+       1  globale     -0.48     3.06     7.88       21.38
+       2  glissante    0.47     2.56     4.38       12.97
+       3  globale      1.52     4.09     7.44       59.96
+       4  glissante    0.12     2.23     3.83        9.34
+       5  globale      0.69     3.69     8.19       39.94
+       6  glissante   -2.30     2.06     4.19        7.87
+       7  globale      0.37     2.98     5.31       19.77
+       8  glissante    0.19     2.12     3.52        8.37
+       9  globale      1.14     3.81     6.88       45.26
+      10  glissante    0.36     2.48     4.81       11.99
+      11  globale     -0.21     4.31     6.56       74.63
+      12  glissante   -0.00     2.42     3.27       11.27
+      13  globale      0.38     3.64     5.84       38.12
+      14  glissante   -0.84     1.55     2.47        4.73
+      15  globale      0.40     2.81     5.16       16.65
+      16  glissante   -0.32     1.70     2.77        5.45
+      17  globale     -1.02     2.09     3.94        8.12
+      18  glissante   -1.42     1.20     2.58        3.30
+      19  globale      1.11     2.03     4.16        7.62
+      20  glissante   -1.70     1.31     2.55        3.72
+      21  globale      0.77     2.59     4.47       13.38
+      22  glissante   -0.14     1.05     2.09        2.85
+      23  globale      0.64     1.86     3.64        6.42
+  médiane des couches glissantes : 1.81 ; des couches globales : 2.94
+  biais des routeurs (32 par couche) : écart max - min, couches 0, 1, 12, 23
+    couche  0 : de  -0.38 à   0.21
+    couche  1 : de  -0.37 à   0.34
+    couche 12 : de  -0.14 à   0.12
+    couche 23 : de  -0.14 à   0.13
+
+## 5. MXFP4 : les vrais experts du bloc 0 (mesuré)
+  fréquence de chaque code FP4 (down_proj, 32 experts) :
+    +0.0: 5.9%  +0.5: 8.0%  +1.0:10.1%  +1.5: 5.7%  +2.0: 8.4%  +3.0: 6.1%  +4.0: 4.3%  +6.0: 1.5%
+    -0.0: 5.9%  -0.5: 8.0%  -1.0:10.1%  -1.5: 5.6%  -2.0: 8.4%  -3.0: 6.1%  -4.0: 4.3%  -6.0: 1.5%
+  exposants des blocs : de 2^-10 à 2^2 ; le plus fréquent 2^-7 (33.4% des blocs)
+  codes « -0 » (8) : 5.9% : le signe des petits poids négatifs est gardé
+  décoder puis ré-encoder les 64 matrices d'experts du bloc 0 : exposants identiques 24 883 200 / 24 883 200, octets identiques 398 131 200 / 398 131 200
+  q_proj du bloc 0 (gardée en bfloat16 par OpenAI) passée en MXFP4 : erreur RMS relative 0.136 ; 22.5 Mio -> 6.0 Mio
+  même mesure sur une gaussienne de même taille : 0.115
+
+## 6. Vrais blocs 0 (glissant) et 1 (global) sur du vrai texte (mesuré)
+  texte long : 200 jetons (fenêtre glissante : 128)
+  écart max à transformers (état caché final) : 0.00e+00 pour |h| max 362.4
+  couche 0 (glissante) : part moyenne absorbée par le puits 0.643 ; têtes les plus « vides » [23, 27, 13] (0.96, 0.96, 0.94)
+    positions 0-15 : 0.689 ; positions 128-199 : 0.645 ; poids moyen sur le jeton 0 (positions ≥ 1) : 0.008
+  couche 1 (globale) : part moyenne absorbée par le puits 0.323 ; têtes les plus « vides » [16, 20, 31] (0.82, 0.77, 0.72)
+    positions 0-15 : 0.501 ; positions 128-199 : 0.288 ; poids moyen sur le jeton 0 (positions ≥ 1) : 0.029
+  SwiGLU borné, experts réellement appelés : porte > 7 pour 9 valeurs, |up| > 7 pour 116, sur 4 608 000
+  couche 0 : 32 experts sur 32 utilisés par 200 jetons ; le plus chargé 59 fois (uniforme : 25) ; poids du 1er choisi en moyenne 0.45
+    perte d'équilibrage de la couche : 4.059 (4,000 si P uniforme)
+  couche 1 : 32 experts sur 32 utilisés par 200 jetons ; le plus chargé 57 fois (uniforme : 25) ; poids du 1er choisi en moyenne 0.41
+    perte d'équilibrage de la couche : 4.187 (4,000 si P uniforme)
+  perte des deux couches mises en commun : 4.094 ; × 0,9 = 3.684
+
+## 7. Banc d'essai CPU (miniatures, float32)
+  forward T = 512, 1 expert(s) sur 8 par jeton :    51.6 ms
+  forward T = 512, 2 expert(s) sur 8 par jeton :    60.7 ms
+  forward T = 512, 4 expert(s) sur 8 par jeton :    66.7 ms
+  forward T = 512, 8 expert(s) sur 8 par jeton :    84.3 ms
+  décodage alterne_W128     600 jetons :  208.5 jetons/s, cache final  0.72 Mio
+  décodage toutes_globales  600 jetons :  177.3 jetons/s, cache final  1.20 Mio
+  écrit : benchmarks/results/s3_6_gpt_oss_cpu.csv
+
+pic de mémoire résidente du processus : 7.56 Gio
+
+# code de retour : 0
