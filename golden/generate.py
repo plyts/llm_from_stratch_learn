@@ -1051,7 +1051,111 @@ def gen_s3_4() -> dict[str, bytes]:
     return {"S3-4/olmo3_mini.safetensors": save(tensors)}
 
 
+def gen_s3_5() -> dict[str, bytes]:
+    """Mini-Gemma 3 au format transformers : normes sandwich (avant ET après chaque branche),
+    RMSNorm de gain (1 + w), embedding multiplié par √d, GeGLU (gelu tanh), QK-norm tête par tête,
+    échelle query_pre_attn_scalar^(-1/2) (différente de head_dim), head_dim découplé, GQA, couches
+    glissante / globale / glissante (fenêtre de 3 jetons, theta 1e4) / (theta 1e6), tête liée.
+    Logits calculés à la main en float64, tête par tête et jeton par jeton."""
+    import math
+
+    g = torch.Generator().manual_seed(3501)
+    V, C, L, h, kv, hd, H, ctx, W, qpas = 19, 24, 3, 4, 2, 10, 36, 64, 3, 16
+    sliding = [1, 0, 1]
+    theta, theta_local, eps = 1e6, 1e4, 1e-6
+    B, T = 2, 12
+
+    def r(*shape, s=0.3):
+        return torch.randn(*shape, generator=g) * s
+
+    p = {"model.embed_tokens.weight": r(V, C, s=0.5), "model.norm.weight": r(C, s=0.2)}
+    for i in range(L):
+        q = f"model.layers.{i}."
+        p.update(
+            {
+                q + "self_attn.q_proj.weight": r(h * hd, C),
+                q + "self_attn.k_proj.weight": r(kv * hd, C),
+                q + "self_attn.v_proj.weight": r(kv * hd, C),
+                q + "self_attn.o_proj.weight": r(C, h * hd),
+                q + "self_attn.q_norm.weight": r(hd, s=0.3),  # gains 1 + w, w autour de 0
+                q + "self_attn.k_norm.weight": r(hd, s=0.3),
+                q + "input_layernorm.weight": r(C, s=0.2),
+                q + "post_attention_layernorm.weight": r(C, s=0.2),
+                q + "pre_feedforward_layernorm.weight": r(C, s=0.2),
+                q + "mlp.gate_proj.weight": r(H, C),
+                q + "mlp.up_proj.weight": r(H, C),
+                q + "mlp.down_proj.weight": r(C, H),
+                q + "post_feedforward_layernorm.weight": r(C, s=0.2),
+            }
+        )
+    idx = torch.randint(0, V, (B, T), generator=g)
+    P = {k: v.double() for k, v in p.items()}
+
+    def rms1(z, name):  # RMSNorm de Gemma : gain 1 + w
+        return z / torch.sqrt((z * z).mean(-1, keepdim=True) + eps) * (1 + P[name])
+
+    def rope(vec, pos, th):
+        out = vec.clone()
+        for i in range(hd // 2):
+            f = th ** (-2 * i / hd)
+            a, b = vec[i], vec[i + hd // 2]
+            c, s = math.cos(pos * f), math.sin(pos * f)
+            out[i], out[i + hd // 2] = a * c - b * s, a * s + b * c
+        return out
+
+    def attn(z, q, local):
+        Q = z @ P[q + "self_attn.q_proj.weight"].T
+        K = z @ P[q + "self_attn.k_proj.weight"].T
+        Vv = z @ P[q + "self_attn.v_proj.weight"].T
+        th = theta_local if local else theta
+        cat = torch.empty(T, h * hd, dtype=torch.float64)
+        for head in range(h):
+            g_kv = head // (h // kv)
+            sq, sk = slice(head * hd, (head + 1) * hd), slice(g_kv * hd, (g_kv + 1) * hd)
+            # QK-norm tête par tête (hd gains partagés par les têtes), avant RoPE
+            qs = [rope(rms1(Q[t, sq], q + "self_attn.q_norm.weight"), t, th) for t in range(T)]
+            ks = [rope(rms1(K[j, sk], q + "self_attn.k_norm.weight"), j, th) for j in range(T)]
+            for t in range(T):
+                debut = max(0, t - W + 1) if local else 0  # fenêtre : W clés, la requête comprise
+                js = range(debut, t + 1)
+                sc = [float(qs[t] @ ks[j]) / math.sqrt(qpas) for j in js]
+                m = max(sc)
+                e = [math.exp(x - m) for x in sc]
+                cat[t, sq] = sum((e[n] / sum(e)) * Vv[j, sk] for n, j in enumerate(js))
+        return cat @ P[q + "self_attn.o_proj.weight"].T
+
+    def geglu(z, q):
+        a = z @ P[q + "mlp.gate_proj.weight"].T
+        u = z @ P[q + "mlp.up_proj.weight"].T
+        gelu = 0.5 * a * (1 + torch.tanh(math.sqrt(2 / math.pi) * (a + 0.044715 * a**3)))
+        return (gelu * u) @ P[q + "mlp.down_proj.weight"].T
+
+    out = torch.empty(B, T, V, dtype=torch.float64)
+    E = P["model.embed_tokens.weight"]
+    for b in range(B):
+        z = torch.stack([E[int(idx[b, t])] for t in range(T)]) * math.sqrt(C)
+        for i in range(L):
+            q = f"model.layers.{i}."
+            a = attn(rms1(z, q + "input_layernorm.weight"), q, sliding[i])
+            z = z + rms1(a, q + "post_attention_layernorm.weight")
+            m = geglu(rms1(z, q + "pre_feedforward_layernorm.weight"), q)
+            z = z + rms1(m, q + "post_feedforward_layernorm.weight")
+        out[b] = rms1(z, "model.norm.weight") @ E.T  # tête liée : la matrice d'embedding, sans √d
+    tensors = {f"hf.{k}": v for k, v in p.items()}
+    tensors.update(
+        {
+            "idx": idx,
+            "cfg": torch.tensor([V, C, L, h, kv, hd, H, ctx, W, qpas]),
+            "sliding": torch.tensor(sliding),
+            "hyper": torch.tensor([theta, theta_local, eps], dtype=torch.float64),
+            "out": out.float(),
+        }
+    )
+    return {"S3-5/gemma3_mini.safetensors": save(tensors)}
+
+
 GENERATORS = {
+    "S3-5": gen_s3_5,
     "S3-4": gen_s3_4,
     "S3-3": gen_s3_3,
     "S3-2": gen_s3_2,
