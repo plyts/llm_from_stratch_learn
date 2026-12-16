@@ -1154,7 +1154,147 @@ def gen_s3_5() -> dict[str, bytes]:
     return {"S3-5/gemma3_mini.safetensors": save(tensors)}
 
 
+def gen_s3_6() -> dict[str, bytes]:
+    """Mini-GPT-OSS au format transformers : attention avec biais et un puits appris par tête,
+    couches glissante (fenêtre de 3 jetons) / globale / glissante, RoPE YaRN (facteur 4 au-delà de
+    16 positions, cos et sin multipliés par 0,1 ln 4 + 1), routeur avec biais (top-2 sur 4 experts,
+    softmax sur les 2), experts SwiGLU bornés (alpha 1,702, borne 1,2 : active ici) avec biais,
+    colonnes porte / up entrelacées. Logits calculés à la main en float64, jeton par jeton."""
+    import math
+
+    g = torch.Generator().manual_seed(3601)
+    V, C, L, h, kv, hd, H, E, k, ctx, W, orig = 19, 16, 3, 4, 2, 8, 6, 4, 2, 64, 3, 16
+    sliding = [1, 0, 1]
+    theta, factor, alpha, limit, eps = 1e4, 4.0, 1.702, 1.2, 1e-5
+    B, T = 2, 10
+
+    def r(*shape, s=0.4):
+        return torch.randn(*shape, generator=g) * s
+
+    p = {
+        "model.embed_tokens.weight": r(V, C, s=0.5),
+        "model.norm.weight": 1 + r(C, s=0.2),
+        "lm_head.weight": r(V, C, s=0.5),
+    }
+    for i in range(L):
+        q = f"model.layers.{i}."
+        p.update(
+            {
+                q + "input_layernorm.weight": 1 + r(C, s=0.2),
+                q + "self_attn.q_proj.weight": r(h * hd, C),
+                q + "self_attn.q_proj.bias": r(h * hd, s=0.2),
+                q + "self_attn.k_proj.weight": r(kv * hd, C),
+                q + "self_attn.k_proj.bias": r(kv * hd, s=0.2),
+                q + "self_attn.v_proj.weight": r(kv * hd, C),
+                q + "self_attn.v_proj.bias": r(kv * hd, s=0.2),
+                q + "self_attn.o_proj.weight": r(C, h * hd),
+                q + "self_attn.o_proj.bias": r(C, s=0.2),
+                q + "self_attn.sinks": r(h, s=1.0),
+                q + "post_attention_layernorm.weight": 1 + r(C, s=0.2),
+                q + "mlp.router.weight": r(E, C, s=0.5),
+                q + "mlp.router.bias": r(E, s=0.3),
+                q + "mlp.experts.gate_up_proj": r(E, C, 2 * H),
+                q + "mlp.experts.gate_up_proj_bias": r(E, 2 * H, s=0.2),
+                q + "mlp.experts.down_proj": r(E, H, C),
+                q + "mlp.experts.down_proj_bias": r(E, C, s=0.2),
+            }
+        )
+    idx = torch.randint(0, V, (B, T), generator=g)
+    P = {key: v.double() for key, v in p.items()}
+
+    # YaRN, en float64 : basses fréquences divisées par le facteur, hautes gardées, rampe entre deux
+    def corr(rot):
+        return hd * math.log(orig / (rot * 2 * math.pi)) / (2 * math.log(theta))
+
+    low, high = max(corr(32.0), 0.0), min(corr(1.0), hd - 1)
+    inv = []
+    for i in range(hd // 2):
+        f = theta ** (-2 * i / hd)
+        ramp = min(max((i - low) / (high - low), 0.0), 1.0)
+        inv.append(f / factor * ramp + f * (1 - ramp))
+    af = 0.1 * math.log(factor) + 1
+
+    def rms(z, name):
+        return z / torch.sqrt((z * z).mean(-1, keepdim=True) + eps) * P[name]
+
+    def rope(vec, pos):
+        out = vec.clone()
+        for i in range(hd // 2):
+            a, b = vec[i], vec[i + hd // 2]
+            c, s = math.cos(pos * inv[i]) * af, math.sin(pos * inv[i]) * af
+            out[i], out[i + hd // 2] = a * c - b * s, b * c + a * s
+        return out
+
+    def attn(z, q, local):
+        Q = z @ P[q + "self_attn.q_proj.weight"].T + P[q + "self_attn.q_proj.bias"]
+        K = z @ P[q + "self_attn.k_proj.weight"].T + P[q + "self_attn.k_proj.bias"]
+        Vv = z @ P[q + "self_attn.v_proj.weight"].T + P[q + "self_attn.v_proj.bias"]
+        cat = torch.empty(T, h * hd, dtype=torch.float64)
+        for head in range(h):
+            g_kv = head // (h // kv)
+            sq, sk = slice(head * hd, (head + 1) * hd), slice(g_kv * hd, (g_kv + 1) * hd)
+            qs = [rope(Q[t, sq], t) for t in range(T)]
+            ks = [rope(K[j, sk], j) for j in range(T)]
+            sink = float(P[q + "self_attn.sinks"][head])
+            for t in range(T):
+                js = range(max(0, t - W + 1) if local else 0, t + 1)
+                sc = [float(qs[t] @ ks[j]) / math.sqrt(hd) for j in js] + [sink]
+                m = max(sc)
+                e = [math.exp(x - m) for x in sc]
+                cat[t, sq] = sum((e[n] / sum(e)) * Vv[j, sk] for n, j in enumerate(js))
+        return cat @ P[q + "self_attn.o_proj.weight"].T + P[q + "self_attn.o_proj.bias"]
+
+    stats = {"gap": math.inf, "bornes": 0}
+
+    def moe(z, q):
+        out = torch.zeros_like(z)
+        for t in range(T):
+            lg = z[t] @ P[q + "mlp.router.weight"].T + P[q + "mlp.router.bias"]
+            order = sorted(range(E), key=lambda e_: -float(lg[e_]))
+            stats["gap"] = min(stats["gap"], float(lg[order[k - 1]] - lg[order[k]]))
+            top = order[:k]
+            mx = max(float(lg[e_]) for e_ in top)
+            ws = [math.exp(float(lg[e_]) - mx) for e_ in top]
+            for e_, w in zip(top, ws, strict=True):
+                gu = (
+                    z[t] @ P[q + "mlp.experts.gate_up_proj"][e_]
+                    + P[q + "mlp.experts.gate_up_proj_bias"][e_]
+                )
+                gate, up = gu[0::2], gu[1::2]  # colonnes entrelacées
+                stats["bornes"] += int((gate > limit).sum() + (up.abs() > limit).sum())
+                gate, up = gate.clamp(max=limit), up.clamp(-limit, limit)
+                y = ((up + 1) * gate * torch.sigmoid(alpha * gate)) @ P[
+                    q + "mlp.experts.down_proj"
+                ][e_]
+                out[t] += (w / sum(ws)) * (y + P[q + "mlp.experts.down_proj_bias"][e_])
+        return out
+
+    out = torch.empty(B, T, V, dtype=torch.float64)
+    Emb = P["model.embed_tokens.weight"]
+    for b in range(B):
+        z = torch.stack([Emb[int(idx[b, t])] for t in range(T)])
+        for i in range(L):
+            q = f"model.layers.{i}."
+            z = z + attn(rms(z, q + "input_layernorm.weight"), q, sliding[i])
+            z = z + moe(rms(z, q + "post_attention_layernorm.weight"), q)
+        out[b] = rms(z, "model.norm.weight") @ P["lm_head.weight"].T
+    assert stats["gap"] > 1e-3, stats  # aucun choix d'expert à égalité près
+    assert stats["bornes"] > 0, stats  # les bornes du SwiGLU servent vraiment
+    tensors = {f"hf.{key}": v for key, v in p.items()}
+    tensors.update(
+        {
+            "idx": idx,
+            "cfg": torch.tensor([V, C, L, h, kv, hd, H, E, k, ctx, W, orig]),
+            "sliding": torch.tensor(sliding),
+            "hyper": torch.tensor([theta, factor, alpha, limit, eps], dtype=torch.float64),
+            "out": out.float(),
+        }
+    )
+    return {"S3-6/gptoss_mini.safetensors": save(tensors)}
+
+
 GENERATORS = {
+    "S3-6": gen_s3_6,
     "S3-5": gen_s3_5,
     "S3-4": gen_s3_4,
     "S3-3": gen_s3_3,
