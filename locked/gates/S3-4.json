@@ -1,0 +1,356 @@
+{
+ "format": 1,
+ "porte": "S3-4",
+ "titre": "S3-4 OLMo 2 → OLMo 3 : normes à la sortie, QK-norm sur la largeur, fenêtre glissante",
+ "bloc_suivant": "S3-5",
+ "genere_le": "2026-12-16",
+ "exercices": [
+  {
+   "id": "E1",
+   "type": "calcul",
+   "etape": "Normes à la sortie des branches",
+   "titre": "Un bloc OLMo 2 à la main",
+   "enonce": "Un seul jeton x (dimension 4). Avec un seul jeton, la branche d'attention se réduit à une matrice : on la note A ; la branche MLP est remplacée par une matrice M. RMSNorm : N(v) = g ⊙ v / √(moyenne(v²) + 1e-6). Bloc OLMo 2 : h = x + N1(A·x), puis sortie = h + N2(M·h), avec les gains g1 et g2. Donne les 4 coordonnées de la sortie en floor(1000·x). `E1 = [y0, y1, y2, y3]`.",
+   "donnees": {
+    "x": [
+     1,
+     -1,
+     3,
+     -1
+    ],
+    "A": [
+     [
+      2,
+      -2,
+      1,
+      1
+     ],
+     [
+      0,
+      -1,
+      -1,
+      -1
+     ],
+     [
+      2,
+      -1,
+      -2,
+      2
+     ],
+     [
+      1,
+      2,
+      0,
+      -2
+     ]
+    ],
+    "M": [
+     [
+      1,
+      2,
+      1,
+      0
+     ],
+     [
+      1,
+      -2,
+      0,
+      0
+     ],
+     [
+      1,
+      1,
+      1,
+      -2
+     ],
+     [
+      -1,
+      -2,
+      1,
+      -2
+     ]
+    ],
+    "g1": [
+     1.5,
+     0.5,
+     0.5,
+     1.0
+    ],
+    "g2": [
+     1.5,
+     1.5,
+     1.0,
+     1.5
+    ]
+   },
+   "indices": [
+    "La norme s'applique à la SORTIE de la branche (A·x), pas à son entrée x.",
+    "x n'est jamais normé : il passe tel quel dans l'addition.",
+    "La deuxième branche lit h (après la première addition), pas x."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "ubZhDgwPv5PBpsIjpvbtMQ==",
+    "nonce": "TRrb/KI/yedu3+96",
+    "aad": "S3-4/E1",
+    "ct": "yq/Mwc/D6e7AhqL1eiUuCnvUcjpLuBAZhMmUdidyD2jQ/WUnhOZ0VH8rjbkj0UTkM+8rQTUQ090cdo2yRR8FwqIzH0zOMY9dQqiT+eAQsUIGQ+3z"
+   }
+  },
+  {
+   "id": "E2",
+   "type": "code",
+   "etape": "QK-norm sur toute la largeur",
+   "titre": "olmo_scores",
+   "enonce": "Dans `exercises/S3-4/porte_s3_4.py`, écris `olmo_scores(x, wq, wk, gq, gk, n_heads, n_kv_heads, theta)` : x (1, T, C) ; wq (h·hd, C) ; wk (kv·hd, C) ; gq (h·hd,) et gk (kv·hd,) les gains de q_norm et k_norm. Comme OLMo 2 : q = x·wqᵀ et k = x·wkᵀ, puis une RMSNorm sur TOUTE la largeur (h·hd pour q, kv·hd pour k, eps = 1e-6) ; ensuite seulement, découpage en têtes de hd ; RoPE par moitiés (la coordonnée i tourne avec i + hd/2, fréquences theta^(−2i/hd), positions 0 .. T − 1) ; la tête i de q face à la tête i // (h / kv) de k ; scores q·kᵀ × hd^(−1/2), SANS masque. Sortie (n_heads, T, T).",
+   "donnees": {
+    "seed": 753466,
+    "C": 8,
+    "h": 4,
+    "kv": 2,
+    "hd": 6,
+    "T": 4,
+    "theta": 100.0
+   },
+   "indices": [
+    "La moyenne des carrés porte sur h·hd valeurs à la fois, pas sur hd.",
+    "Norme d'abord, RoPE ensuite : les gains multiplient des coordonnées non tournées.",
+    "Têtes 0 et 1 de q -> tête 0 de k ; têtes 2 et 3 -> tête 1 (h = 4, kv = 2)."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "w70aK3zopxUGY6DCqcp3AA==",
+    "nonce": "WralmIr0fPVKCc/q",
+    "aad": "S3-4/E2",
+    "ct": "BehErvrQXifzaNYscGruGKRBVvFHbvhIjouNjXu4IB8esXQHk4hCwk/fOCPudOIP5GhFrTsGIM9mv3InD6N9JcLuV8xaEgRAqJhs"
+   }
+  },
+  {
+   "id": "E3",
+   "type": "calcul",
+   "etape": "Le modèle OLMo 2",
+   "titre": "Paramètres d'un modèle de type OLMo 2",
+   "enonce": "V jetons, dimension C, L blocs, h têtes de requêtes et kv têtes de clés/valeurs de taille hd = C / h, SwiGLU de largeur H, aucun biais. Par bloc : q, k, v, o ; q_norm (h·hd gains) et k_norm (kv·hd gains) ; SwiGLU (3 matrices) ; deux RMSNorm de sortie de C gains. Plus l'embedding, une RMSNorm finale, et la tête de sortie sauf si elle est liée (liee = true). `E3 = [total, par_bloc]`.",
+   "donnees": {
+    "V": 50304,
+    "C": 2048,
+    "L": 24,
+    "h": 32,
+    "kv": 8,
+    "H": 5504,
+    "liee": false
+   },
+   "indices": [
+    "q et o : C × h·hd chacune ; k et v : C × kv·hd chacune.",
+    "Pas de RMSNorm d'entrée : deux normes de C par bloc, pas plus.",
+    "OLMo-2-0425-1B : 67 117 056 par bloc et 1 484 916 736 au total (tête non liée)."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "T1u9SDIpa16da1ZRkXeaSw==",
+    "nonce": "iSqmSOQmbHnHUJDC",
+    "aad": "S3-4/E3",
+    "ct": "2mIMpIPXuL0UdbSEy9ktS/rzw3xaTh3uVZ27R1av1iADVe4v2kMCb/L6z+dVekOSA8Z7sqpp7/nUsfR0hvM7Dvs/o4ta"
+   }
+  },
+  {
+   "id": "E4",
+   "type": "code",
+   "etape": "Fenêtre glissante",
+   "titre": "window_mask",
+   "enonce": "Dans le même fichier, écris `window_mask(q_pos, k_pos, window)` : q_pos (T,) et k_pos (S,) des positions ABSOLUES (entiers), window un entier W ou None. Rends un tenseur booléen (T, S), True quand la requête voit la clé : causal (k ≤ q) et, si W n'est pas None, q − k < W (W clés au plus, la requête comprise). Les cas tirés comprennent des clés venues d'un cache qui a oublié les plus anciennes.",
+   "donnees": {
+    "cas": [
+     {
+      "q": [
+       0,
+       1,
+       2,
+       3
+      ],
+      "k": [
+       0,
+       1,
+       2,
+       3
+      ],
+      "W": 2
+     },
+     {
+      "q": [
+       27
+      ],
+      "k": [
+       26,
+       27
+      ],
+      "W": 2
+     },
+     {
+      "q": [
+       27,
+       28,
+       29
+      ],
+      "k": [
+       26,
+       27,
+       28,
+       29
+      ],
+      "W": 2
+     },
+     {
+      "q": [
+       27,
+       28
+      ],
+      "k": [
+       24,
+       25,
+       26,
+       27,
+       28
+      ],
+      "W": null
+     }
+    ]
+   },
+   "indices": [
+    "W = 3 : la requête 5 voit les clés 3, 4 et 5 ; pas la 2.",
+    "Une différence q − k négative veut dire une clé du futur : masquée.",
+    "window = None : une couche globale, seulement causale."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "a3QAmD7ziWug89RWCFrl2Q==",
+    "nonce": "MU2dfGuHEYNTQ4Ol",
+    "aad": "S3-4/E4",
+    "ct": "TeJQgfsntc0p/H/xz9iwQMnCitLD3WG3ItWbhDsnEFTPfu8OX0S7MdB8nrJVIGk5sGsQCI56AfAzZLVIn4fWx2Vj7adk"
+   }
+  },
+  {
+   "id": "E5",
+   "type": "calcul",
+   "etape": "Types de couches et champ réceptif",
+   "titre": "Jusqu'où remonte une pile de couches glissantes",
+   "enonce": "Une pile de L couches toutes glissantes, fenêtre W. 1) Combien de positions en arrière la dernière couche peut-elle atteindre ? 2) et 3) Quelle est la première position du texte qui peut influencer les logits de la position t1, puis t2 (0 si tout le début compte) ? 4) Combien de couches globales dans le motif d'OLMo 3 (trois glissantes, puis une globale) pour L2 couches ? `E5 = [recul, premiere_t1, premiere_t2, globales]`.",
+   "donnees": {
+    "L": 12,
+    "W": 128,
+    "t1": 1680,
+    "t2": 428,
+    "L2": 32
+   },
+   "indices": [
+    "Une couche glissante fait reculer d'au plus W − 1 positions (la requête compte).",
+    "Les reculs s'additionnent d'une couche à l'autre.",
+    "Le motif se répète tous les 4 blocs : la 4e, la 8e… sont globales."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "ieLKbY0q+QK3NaV+oF2C8g==",
+    "nonce": "h5S9Q6VMu1iuzGFJ",
+    "aad": "S3-4/E5",
+    "ct": "e7R3CH/gwQDESJf372vvIuIIB59o5aXNT1O7XP/mPRKX1awCEmYn+VQA/lqpGAguJRXTi2oOsS4T3C0XaxCDj/Nj3x/tIkPJ+l/9RSaP0cOK8xC0j+4="
+   }
+  },
+  {
+   "id": "E6",
+   "type": "calcul",
+   "etape": "Cache à fenêtre",
+   "titre": "Mémoire du cache avec et sans fenêtre",
+   "enonce": "Modèle de L couches dont G globales et L − G glissantes de fenêtre W ; kv têtes de clés/valeurs de taille hd ; bfloat16 (2 octets) ; lot de b séquences ; T jetons déjà vus. Une couche globale garde k et v des T jetons ; une couche glissante, seulement de ceux dont le prochain jeton aura besoin. Donne la taille du cache, celle qu'il aurait si toutes les couches étaient globales, puis floor(1000 · rapport). `E6 = [octets_fenetre, octets_tout_global, rapport]`.",
+   "donnees": {
+    "L": 16,
+    "kv": 8,
+    "hd": 128,
+    "W": 1024,
+    "T": 65536,
+    "b": 4,
+    "G": 4
+   },
+   "indices": [
+    "Le prochain jeton voit W clés : la sienne (calculée à ce pas) et W − 1 en cache.",
+    "Par couche et par jeton : 2 (k et v) × b × kv × hd × 2 octets.",
+    "Au-delà de W, la part glissante ne grandit plus : seules les G globales grossissent."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "XbyCZf4loKZi69jiKk8L9g==",
+    "nonce": "SFte5NSewJWt2EFW",
+    "aad": "S3-4/E6",
+    "ct": "l3566/Dp4JgPs8KXI6F3khvwZ25pZqfVyJBE28iYsXYzlyKWwkEbivnAJrXIp5mTjzSEHn4jX3wi3CHuLmNkMbmpi3Co/15xQA=="
+   }
+  },
+  {
+   "id": "E7",
+   "type": "expliquer",
+   "etape": "Vrais poids : OLMo 2 1B, et OLMo 3",
+   "titre": "Explication notée",
+   "enonce": "Explique au tuteur (10 à 20 lignes) ce qu'OLMo 2 change au Llama de S3-1 et au Qwen3 de S3-2, puis ce qu'OLMo 3 ajoute, et pourquoi : normes à la sortie des branches (flux résiduel jamais normé), QK-norm sur toute la largeur, fenêtre glissante au motif 3:1, cache à fenêtre, RoPE par type de couche, YaRN laissé à S3-6. Appuie-toi sur CAP-S3-015 : logits égaux à transformers, flux résiduel bloc par bloc, part de chaque tête, perte avec une fenêtre sur des poids entraînés sans elle, mémoire du cache, poids projetés en mémoire (mmap). Grille /20 : exactitude 8, pourquoi 6, limites 4, clarté 2. Note ≥ 16 -> jeton `E7 = \"...\"`.",
+   "donnees": {
+    "sel_tuteur": "e3ea741a2ce9f095",
+    "note_min": 16
+   },
+   "indices": [
+    "CAP-S3-015 section 3 : RMS du flux de 0,145 (entrée) à 1,226 (sortie du bloc 15).",
+    "Section 6 : perplexité 31,55 sans fenêtre, 93,58 au motif 3:1 avec W = 64.",
+    "Section 7 : OLMo 3 7B à 65 536 jetons, 9 728 Mio contre 32 768 Mio (29,7 %)."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "Kp9NNLQCwqvILI7GTIRtRA==",
+    "nonce": "Fb1ZrrXNF2muBf83",
+    "aad": "S3-4/E7",
+    "ct": "DT+yxBZPa7m6xGuBlj8tERE2D6ZACnJ2GgltdFop3rG1t1vW6XnCm6Oe0nnxDyDzylHCF4uuBNMI8TQRt9dgXNEwPPrceFefE1IjaMBC/wN1"
+   }
+  },
+  {
+   "id": "E8",
+   "type": "anki",
+   "etape": "Révision J+1",
+   "titre": "Cartes Anki J+1",
+   "enonce": "Au moins un jour après le début de S3-4, sans notes : `E8 = [r1, r2, r3, r4]`.",
+   "donnees": {
+    "cartes": [
+     "Nombre de gains de q_norm dans un bloc d'OLMo-2-0425-1B (16 têtes de 128) ?",
+     "Couches glissantes pour une couche globale dans le motif d'OLMo 3 ?",
+     "OLMo 2 a-t-il une RMSNorm à l'entrée de ses branches ? (oui/non)",
+     "Têtes de clés/valeurs d'OLMo-2-0425-1B (16 têtes de requêtes) ?"
+    ],
+    "idx": [
+     5,
+     3,
+     6,
+     1
+    ]
+   },
+   "indices": [
+    "Révise companions/anki/S3-4.csv.",
+    "La réponse attendue est le début du dos de la carte, avant le tiret long.",
+    "Les nombres sans guillemets ni espaces, les mots entre guillemets."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "UnOeMnghAX+O5xQee7vhfQ==",
+    "nonce": "eJFaEtX0ZfWXbaie",
+    "aad": "S3-4/E8",
+    "ct": "39+kc/Dv+LLyGTqLAPdU5bbrHdnHwGGti/oajpjBgxRpFsw4pnqq1CjqAZaKidPmTBmY4uEvh7wpP8FJI3nBLPM="
+   }
+  }
+ ],
+ "cle": {
+  "kdf": "pbkdf2-sha256",
+  "iter": 200000,
+  "salt": "RsQD79WuclDnbCHgZ5ktbA==",
+  "hash": "YSm2HmivKcOQZU+0xeIop9HpuF2le7uWDNoSVMTkEs0="
+ }
+}

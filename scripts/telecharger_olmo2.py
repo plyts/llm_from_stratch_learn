@@ -11,14 +11,17 @@ sert pour comparer notre OLMo à transformers sur de vrais poids.
 Cinq fichiers, 5 946 840 225 octets en tout (5,9 Go, poids en float32), dans data/weights/olmo2-1B/
 (ignoré par git). Le SHA-256 des deux fichiers de poids est celui que publie Hugging Face (stockage
 LFS) ; ceux des trois autres ont été calculés sur la révision figée, dont l'empreinte git (blob) a
-été comparée à celle que publie Hugging Face au téléchargement.
+été comparée à celle que publie Hugging Face au téléchargement. Une coupure réseau n'oblige pas à
+repartir de zéro : le fichier .part reprend là où il s'arrête (en-tête Range), en 4 essais au plus.
 """
 
 from __future__ import annotations
 
 import argparse
 import hashlib
+import http.client
 import sys
+import time
 import urllib.request
 from pathlib import Path
 
@@ -84,25 +87,45 @@ def check(dest: Path = DEST) -> bool:
     return all([check_one(name, dest) for name in FILES])  # liste : tout afficher
 
 
-def download(name: str, dest: Path = DEST) -> None:
+def _fetch(name: str, part: Path, size: int) -> None:
+    """Complète part depuis l'octet où il s'arrête (en-tête Range), jusqu'à size octets."""
+    done = part.stat().st_size if part.exists() else 0
+    if done >= size:
+        return
+    req = urllib.request.Request(url(name), headers={"Range": f"bytes={done}-"} if done else {})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        if done and r.status != 206:  # le serveur renvoie tout le fichier : on repart de zéro
+            done = 0
+        with part.open("ab" if done else "wb") as f:
+            next_report = (done / size // 0.1 + 1) * 0.1
+            while block := r.read(CHUNK):
+                f.write(block)
+                done += len(block)
+                if size > 10 * CHUNK and done / size >= next_report:
+                    print(f"  {done / size:4.0%}")
+                    next_report += 0.1
+
+
+def download(name: str, dest: Path = DEST, tries: int = 4) -> None:
+    """Télécharge dans name.part, reprend après une coupure (4 essais), vérifie, puis renomme."""
     size, sha = FILES[name]
     path = dest / name
     path.parent.mkdir(parents=True, exist_ok=True)
     part = path.with_name(path.name + ".part")
-    h = hashlib.sha256()
-    done, next_report = 0, 0.1
     print(f"téléchargement de {REPO}@{REVISION[:7]} : {name} ({size / 1e6:.1f} Mo)")
-    with urllib.request.urlopen(url(name), timeout=60) as r, part.open("wb") as f:
-        while block := r.read(CHUNK):
-            f.write(block)
-            h.update(block)
-            done += len(block)
-            if size > 10 * CHUNK and done / size >= next_report:
-                print(f"  {done / size:4.0%}")
-                next_report += 0.1
-    if done != size or h.hexdigest() != sha:
+    for attempt in range(1, tries + 1):
+        try:
+            _fetch(name, part, size)
+            break
+        except (OSError, http.client.HTTPException) as e:  # URLError, coupure, délai dépassé
+            print(f"  essai {attempt}/{tries} interrompu : {e}")
+            if attempt == tries:
+                raise SystemExit(f"{name} : téléchargement impossible après {tries} essais") from e
+            time.sleep(5 * attempt)
+    done = part.stat().st_size
+    if done != size or sha256_file(part) != sha:
         part.unlink()
-        raise SystemExit(f"{name} refusé : {done} octets, SHA-256 {h.hexdigest()} (attendu {sha})")
+        raise SystemExit(f"{name} refusé : {done} octets, SHA-256 différent de {sha}")
     part.replace(path)
 
 

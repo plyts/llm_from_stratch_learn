@@ -1,0 +1,102 @@
+$ uv run python python/s3/s3_4_experiences.py --bench
+# date 2026-12-16 07:09 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.10GHz, 4 vCPU, 15.7 Gio RAM)
+
+## 1. OLMo 2 1B, OLMo 3 7B, Qwen3-0.6B : les config.json
+  champ                       OLMo-2-0425-1B  Olmo-3-1025-7B   Qwen3-0.6B
+  hidden_size                           2048            4096         1024
+  num_hidden_layers                       16              32           28
+  num_attention_heads                     16              32           16
+  num_key_value_heads                     16              32            8
+  intermediate_size                     8192           11008         3072
+  vocab_size                          100352          100278       151936
+  rope_theta                          500000          500000      1000000
+  rms_norm_eps                         1e-06           1e-06        1e-06
+  max_position_embeddings               4096           65536        40960
+  tie_word_embeddings                  False           False         True
+  sliding_window                           —            4096         None
+  OLMo 3 7B : layer_types ('sliding_attention', 'sliding_attention', 'sliding_attention', 'full_attention') × 8, rope_scaling {'attention_factor': 1.2079441541679836, 'beta_fast': 32, 'beta_slow': 1, 'factor': 8.0, 'original_max_position_embeddings': 8192, 'rope_type': 'yarn'}
+  OLMo 2 1B : 1 484 916 736 paramètres ; total_size de l'index / 4 = 1 484 916 736 (float32)
+    embeddings                    205 520 896  (13.8%)
+    lm_head (non liée)            205 520 896  (13.8%)
+    attention q, k, v, o          268 435 456  (18.1%)
+    q_norm + k_norm                    65 536  (0.0%)
+    SwiGLU                        805 306 368  (54.2%)
+    normes de sortie + finale          67 584  (0.0%)
+  OLMo 3 7B : 7 298 011 136 paramètres
+
+## 2. Nos logits contre transformers (Olmo2ForCausalLM, mêmes poids, CPU, float32)
+  transformers chargé en 1.7 s
+  après transformers : mémoire : anonyme 0.28 Gio, fichier (mmap) 4.87 Gio
+  transformers libéré : mémoire : anonyme 0.28 Gio, fichier (mmap) 0.09 Gio
+  notre modèle construit en 0.02 s : mémoire : anonyme 0.28 Gio, fichier (mmap) 0.20 Gio
+  (les tenseurs pointent dans le fichier projeté en mémoire ; lus au premier usage)
+  'The capital of France is' T =  5  écart max 0.00e+00  (|logit| max 32.2)  jeton suivant ' Paris'
+  'def fibonacci(n):'      T =  4  écart max 0.00e+00  (|logit| max 25.3)  jeton suivant ' \n'
+  'Le chat dort sur le'    T =  5  écart max 0.00e+00  (|logit| max 22.8)  jeton suivant ' site'
+  après trois forward : mémoire : anonyme 0.28 Gio, fichier (mmap) 4.87 Gio
+  suite gloutonne de 'The capital of France is' : ' Paris. The French language is spoken in France. The French'
+  tenseur doré golden/S3-4 (mini-OLMo 3, float64 à la main) : écart max 4.41e-06
+
+## 3. Normes à la sortie des branches : le flux résiduel et ses mises à jour, bloc par bloc
+  256 jetons de data/corpus/texte.txt ; racine carrée moyenne (RMS) par bloc
+  bloc    flux x  màj attn  gain attn   màj MLP  gain MLP
+     0     0.145     0.086      0.111     0.067     0.173
+     1     0.158     0.065      0.090     0.083     0.172
+     2     0.173     0.063      0.078     0.095     0.157
+     4     0.197     0.067      0.091     0.108     0.187
+     8     0.235     0.080      0.114     0.102     0.161
+    12     0.368     0.112      0.194     0.224     0.302
+    13     0.459     0.130      0.261     0.269     0.377
+    14     0.580     0.144      0.267     0.425     0.488
+    15     0.739     0.438      0.379     0.654     0.625
+  sortie du dernier bloc : RMS 1.226 ; après model.norm : 2.425
+  RMS de la mise à jour / RMS du gain : de 0.387 à 1.155 sur les 32 branches (vaudrait 1 si le vecteur normé avait des coordonnées de même taille)
+  le flux x n'est jamais normé : RMS de 0.145 (entrée) à 1.226 (sortie)
+
+## 4. QK-norm sur toute la largeur : la part de chaque tête (vrais poids)
+  bloc  0 : RMS par tête (avant gain, moyenne sur 64 jetons) de 0.79 à 1.17 ; moyenne des carrés sur les 16 têtes 1.0000
+  bloc  8 : RMS par tête (avant gain, moyenne sur 64 jetons) de 0.85 à 1.30 ; moyenne des carrés sur les 16 têtes 1.0000
+  bloc 15 : RMS par tête (avant gain, moyenne sur 64 jetons) de 0.83 à 1.51 ; moyenne des carrés sur les 16 têtes 1.0000
+  bloc 0, W_q de la tête 0 × 10 : RMS de la tête 0 × 3.74, des 15 autres × 0.397 (Qwen3, norme par tête : × 1 pour toutes)
+
+## 5. bfloat16 : l'ordre gain / arrondi de la RMSNorm (calcul sur CPU)
+  OLMo (gain en float32, un arrondi)   T =  64 : accord argmax avec float32 0.984, écart max 0.617, écart moyen 0.0583
+  OLMo (gain en float32, un arrondi)   T = 256 : accord argmax avec float32 0.980, écart max 1.010, écart moyen 0.0585
+  Llama (arrondi, puis gain)           T =  64 : accord argmax avec float32 0.984, écart max 0.938, écart moyen 0.0555
+  Llama (arrondi, puis gain)           T = 256 : accord argmax avec float32 0.984, écart max 0.737, écart moyen 0.0606
+  'The capital of France is' jeton suivant en bfloat16 : ' Paris'
+  'def fibonacci(n):'      jeton suivant en bfloat16 : ' \n'
+  'Le chat dort sur le'    jeton suivant en bfloat16 : ' site'
+  modèle bfloat16 (copie convertie) : mémoire : anonyme 3.33 Gio, fichier (mmap) 0.10 Gio
+
+## 6. Fenêtre glissante sur des poids entraînés SANS elle (OLMo 2 1B) : perte sur 1024 jetons
+  OLMo 2 n'a pas été entraîné avec une fenêtre : on mesure ce qu'elle coupe, pas OLMo 3.
+  toutes globales (OLMo 2 tel quel)    perte 3.4515 (perplexité   31.55)  champ réceptif infini    8.6 s
+  3 glissantes : 1 globale, W = 512    perte 3.7003 (perplexité   40.46)  champ réceptif infini    8.8 s
+  3 glissantes : 1 globale, W = 64     perte 4.5388 (perplexité   93.58)  champ réceptif infini    8.0 s
+  toutes glissantes, W = 512           perte 3.7486 (perplexité   42.46)  champ réceptif  8 176    8.1 s
+  toutes glissantes, W = 64            perte 4.6476 (perplexité  104.34)  champ réceptif  1 008    8.0 s
+
+## 7. Cache à fenêtre : mémoire mesurée et calculée
+  OLMo 2 1B au motif 3:1, W = 512, après 1024 jetons (float32) : mesuré 167 575 552 octets, formule 167 575 552
+  le même modèle sans fenêtre : 268 435 456 octets (62.4%)
+  mémoire : anonyme 1.01 Gio, fichier (mmap) 5.06 Gio
+  OLMo 3 7B en bfloat16 (32 couches dont 8 globales, W = 4096) :
+       T    motif 3:1  tout global  rapport
+    1024       512 Mio       512 Mio   100.0%
+    4096      2048 Mio      2048 Mio   100.0%
+    8192      2560 Mio      4096 Mio    62.5%
+   32768      5632 Mio     16384 Mio    34.4%
+   65536      9728 Mio     32768 Mio    29.7%
+
+## 8. Banc d'essai OLMo-2-0425-1B (cpu, float32)
+  forward B = 1, T =  128 :    962.6 ms
+  forward B = 1, T = 1024 :   7889.2 ms
+  forward B = 4, T =  128 :   3493.9 ms
+  decodage_cache_global (après 1024 jetons, 16 pas) :   6.48 jetons/s, cache 260 Mio
+  decodage_cache_fenetre_3_1_W128 (après 1024 jetons, 16 pas) :   6.60 jetons/s, cache 89 Mio
+  écrit : benchmarks/results/s3_4_olmo_cpu.csv
+
+pic de mémoire résidente du processus : 7.6 Gio (transformers compris)
+
+# code de retour : 0

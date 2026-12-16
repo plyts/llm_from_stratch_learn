@@ -29,8 +29,8 @@ jobs:
       - name: Poids publiés de GPT-2 124M (cache)
         uses: actions/cache@v4
         with:
-          path: data/weights
-          key: gpt2-124M-248dfc3911869ec4
+          path: data/weights/gpt2-124M
+          key: gpt2-124M-dir-248dfc3911869ec4
       - name: Poids GPT-2 téléchargés si absents du cache, SHA-256 vérifié (tests « poids »)
         run: uv run python scripts/telecharger_gpt2.py
       - name: Poids SmolLM2-135M (cache)
@@ -54,6 +54,14 @@ jobs:
           key: deepseek-v3-biais-36bab59b0a51ffe5
       - name: config.json et biais de routage de DeepSeek-V3 (61 Ko, lectures partielles) téléchargés si absents, SHA-256 vérifiés (tests « poids » de S3-3)
         run: uv run python scripts/telecharger_deepseek_biais.py
+      - name: Place disque avant OLMo 2 1B (5,9 Go)
+        run: df -h / "$GITHUB_WORKSPACE"
+      # Pas de cache pour OLMo : 5,9 Go ferait dépasser le quota de cache du dépôt (10 Go) et
+      # évincerait les autres poids. Téléchargé à chaque exécution, SHA-256 vérifiés.
+      - name: OLMo-2-0425-1B téléchargé (5,9 Go), SHA-256 vérifiés (tests « poids » de S3-4)
+        run: uv run python scripts/telecharger_olmo2.py
+      - name: Place disque après OLMo 2 1B
+        run: df -h / "$GITHUB_WORKSPACE"
       - name: Jeu SMS Spam Collection (cache)
         uses: actions/cache@v4
         with:

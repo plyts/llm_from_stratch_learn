@@ -175,15 +175,22 @@ window.PARCOURS = [
    },
    {
     "id": "S3-4",
-    "titre": "Gemma 3, OLMo, Mistral, GPT-OSS, GLM, Kimi, Qwen3-Next…",
+    "titre": "OLMo 2 → OLMo 3",
     "ouvert_par": "S3-3",
+    "produit": true,
+    "fichier": "S3-4.html"
+   },
+   {
+    "id": "S3-5",
+    "titre": "Mistral, Gemma 3, GPT-OSS, GLM, Kimi, Qwen3-Next…",
+    "ouvert_par": "S3-4",
     "produit": false,
     "fichier": null
    },
    {
     "id": "S3-EXAM",
     "titre": "Examen S3",
-    "ouvert_par": "S3-4",
+    "ouvert_par": "S3-5",
     "produit": false,
     "fichier": null
    }

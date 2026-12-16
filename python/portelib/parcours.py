@@ -54,7 +54,8 @@ SCENARIOS = [
             ("S3-1", "GPT-2 → Llama 3"),
             ("S3-2", "Qwen3"),
             ("S3-3", "MoE type DeepSeek V3"),
-            ("S3-4", "Gemma 3, OLMo, Mistral, GPT-OSS, GLM, Kimi, Qwen3-Next…"),
+            ("S3-4", "OLMo 2 → OLMo 3"),
+            ("S3-5", "Mistral, Gemma 3, GPT-OSS, GLM, Kimi, Qwen3-Next…"),
             ("S3-EXAM", "Examen S3"),
         ],
     ),
@@ -112,6 +113,7 @@ PRODUITS = {
     "S3-1": "S3-1.html",
     "S3-2": "S3-2.html",
     "S3-3": "S3-3.html",
+    "S3-4": "S3-4.html",
 }
 
 

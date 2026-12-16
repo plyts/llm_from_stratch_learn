@@ -214,7 +214,7 @@ def test_taille_de_chaque_mise_a_jour_fixee_par_le_gain():
         block.post_feedforward_layernorm.weight.fill_(1.0)
     cos, sin, pos = rope_for(cfg, 6)
     rms = lambda t: t.pow(2).mean(-1).sqrt()  # noqa: E731
-    for scale in (1e-2, 1.0, 1e3):  # flux résiduel minuscule ou énorme
+    for scale in (1.0, 30.0, 1e3):  # flux résiduel ordinaire ou énorme
         x = torch.randn(3, 6, cfg.d_model) * scale
         with torch.no_grad():
             h = x + block.post_attention_layernorm(block.self_attn(x, cos, sin, pos))
@@ -222,17 +222,28 @@ def test_taille_de_chaque_mise_a_jour_fixee_par_le_gain():
         # chaque branche ajoute un vecteur de racine carrée moyenne 1 (gain 1), quelle que soit x
         assert torch.allclose(rms(h - x), torch.ones(3, 6), atol=1e-3)
         assert torch.allclose(rms(out - h), torch.ones(3, 6), atol=1e-3)
+    # limite : si la sortie de la branche a une moyenne des carrés proche de eps (1e-6), eps compte
+    # et la mise à jour rétrécit : sqrt(m / (m + eps)) au lieu de 1
+    x = torch.randn(3, 6, cfg.d_model) * 1e-2
+    with torch.no_grad():
+        a = block.self_attn(x, cos, sin, pos)
+        h = x + block.post_attention_layernorm(a)
+    m = a.pow(2).mean(-1)
+    assert torch.allclose(rms(h - x), (m / (m + cfg.rms_eps)).sqrt(), atol=1e-4)
+    assert rms(h - x).min() < 0.99
 
 
 def test_branche_attention_invariante_a_l_echelle_de_x():
     # q et k normés : les poids d'attention ignorent l'échelle de x ; v est linéaire (sans biais) ;
     # la RMSNorm de sortie efface le facteur. Une branche sans norme d'entrée reste donc stable.
     cfg, block = mini_block(seed=2)
+    for norm in (block.post_attention_layernorm, block.self_attn.q_norm, block.self_attn.k_norm):
+        norm.eps = 0.0  # la propriété est exacte sans eps ; eps ne compte que près de zéro
     x = torch.randn(2, 8, cfg.d_model)
     cos, sin, pos = rope_for(cfg, 8)
     with torch.no_grad():
         a = block.post_attention_layernorm(block.self_attn(x, cos, sin, pos))
-        for c in (0.1, 10.0, 300.0):
+        for c in (0.01, 10.0, 300.0):
             b = block.post_attention_layernorm(block.self_attn(c * x, cos, sin, pos))
             assert torch.allclose(a, b, atol=1e-4)
 
@@ -466,6 +477,11 @@ def test_charger_un_dossier_en_plusieurs_morceaux(tmp_path):
     idx = ids(2, 20, seed=7)
     with torch.no_grad():
         assert torch.allclose(m(idx), ref(idx).logits, atol=1e-5, rtol=0)
+    lie = mini_cfg(tie_embeddings=True)  # tête liée : le lien doit survivre au chargement
+    hf_twin(lie, seed=7).save_pretrained(tmp_path / "liee")
+    m2 = OL.from_pretrained(tmp_path / "liee")
+    assert m2.lm_head.weight is m2.embed_tokens.weight
+    assert sum(p.numel() for p in m2.parameters()) == OL.count_params(lie)
     (tmp_path / shards[-1]).unlink()
     with pytest.raises(FileNotFoundError):
         OL.from_pretrained(tmp_path)
@@ -502,9 +518,9 @@ def test_masque_positions_absolues():
 def test_masque_egal_a_transformers():
     from transformers.masking_utils import sliding_window_causal_mask_function
 
+    q_idx, kv_idx, zero = torch.arange(12)[:, None], torch.arange(12)[None, :], torch.tensor(0)
     for W in (1, 2, 5, 9):
-        f = sliding_window_causal_mask_function(W)
-        ref = torch.tensor([[f(0, 0, q, k) for k in range(12)] for q in range(12)])
+        ref = sliding_window_causal_mask_function(W)(zero, zero, q_idx, kv_idx)  # (12, 12)
         assert torch.equal(OL.window_mask(torch.arange(12), torch.arange(12), W), ref)
 
 
@@ -740,14 +756,11 @@ def test_olmo2_suite_gloutonne_egale_a_transformers(notre_olmo, reference_hf):
 
 @pytest.mark.gpu
 @pytest.mark.poids
-def test_olmo2_sur_gpu_en_bfloat16(olmo):
+def test_olmo2_sur_gpu_en_bfloat16(olmo, notre_olmo, reference_hf):
     # 1,48 milliard de paramètres : 5,9 Go en float32, trop pour 6 Go de VRAM ; 3,0 Go en bfloat16.
-    cpu = OL.from_pretrained(olmo)
-    tok = OL.load_tokenizer(olmo)
-    idx = torch.tensor([tok.encode(TEXTES[0]).ids])
+    idx = reference_hf["ids"][0]
     with torch.no_grad():
-        a = cpu(idx)
-    del cpu
+        a = notre_olmo(idx)
     gpu = OL.from_pretrained(olmo, device="cuda", dtype=torch.bfloat16)
     assert next(gpu.parameters()).dtype == torch.bfloat16
     with torch.no_grad():

@@ -1,0 +1,7 @@
+date,machine,mesure,B,T,valeur
+2026-12-16 07:08,"IA cloud Linux CPU 4 vCPU, Python 3.12.13",chargement_s,,,0.021
+2026-12-16 07:08,"IA cloud Linux CPU 4 vCPU, Python 3.12.13",forward_ms,1,128,962.6
+2026-12-16 07:08,"IA cloud Linux CPU 4 vCPU, Python 3.12.13",forward_ms,1,1024,7889.2
+2026-12-16 07:08,"IA cloud Linux CPU 4 vCPU, Python 3.12.13",forward_ms,4,128,3493.9
+2026-12-16 07:08,"IA cloud Linux CPU 4 vCPU, Python 3.12.13",decodage_cache_global_tokens_par_s,1,1024,6.48
+2026-12-16 07:08,"IA cloud Linux CPU 4 vCPU, Python 3.12.13",decodage_cache_fenetre_3_1_W128_tokens_par_s,1,1024,6.60

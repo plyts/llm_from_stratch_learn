@@ -561,3 +561,38 @@ L'expérience d'équilibrage utilise une seule graine : le guide refuse d'en tir
 méthodes. (6) La mise à l'échelle yarn, le module MTP et le FP8 ne sont pas implémentés : dit dans le
 guide, et `config_from_hf` refuse yarn par défaut. (7) Les vitesses du banc sont des mesures CPU de
 cette machine, un seul passage.
+
+## Livraison 21 — S3-4 OLMo 2 → OLMo 3 (2026-12-16)
+
+| Exigence | Statut de preuve | Preuve / écart |
+|---|---|---|
+| Tests d'abord (normes à la sortie, QK-norm sur la largeur, ordre gain / arrondi, modèle, chargement, masque glissant, motif de couches, champ réceptif, cache à fenêtre) | EXÉCUTÉ ET VÉRIFIÉ | CAP-S3-013 : rouge (module absent) ; CAP-S3-014 : 41 tests PASS dont 4 sur les vrais poids, 1 test GPU désélectionné ; un énoncé de test faux près de eps corrigé après l'implémentation, avec la limite calculée exactement (ERR-0028), aucune tolérance relâchée |
+| Logits comparés à Hugging Face sur de vrais poids | EXÉCUTÉ ET VÉRIFIÉ | OLMo-2-0425-1B (Apache-2.0, révision a1847df, 5 SHA-256 vérifiés) contre `Olmo2ForCausalLM`, float32 : écart max 0,00e+00 sur trois textes (CAP-S3-015), tolérance des tests 1e-5 × \|logit\| max et argmax égaux ; suite gloutonne de 10 jetons identique |
+| OLMo 3 (fenêtre glissante) comparé à Hugging Face | EXÉCUTÉ ET VÉRIFIÉ (configuration miniature) | `Olmo3ForCausalLM` instanciée avec la même config et les mêmes poids aléatoires : 4 variantes (MHA, GQA, fenêtre 1, theta local), tolérance 1e-5 ; génération avec cache égale à celle de transformers ; masque glissant égal à `sliding_window_causal_mask_function` case par case ; OLMo 3 7B : config.json lu (révision a81bae4), 7 298 011 136 paramètres, poids non téléchargés ; YaRN lu puis refusé (vu en S3-6) |
+| Tenseur doré S3-4 | EXÉCUTÉ ET VÉRIFIÉ | `golden/S3-4/olmo3_mini.safetensors` calculé en float64 à la main, graine 3401 ; écart 4,41e-06 ; `verify.py` 18 fichiers OK, régénération identique |
+| Sources | EXÉCUTÉ AVEC ANOMALIE | les articles d'OLMo 2 (arXiv 2501.00656) et d'OLMo 3 (page d'Ai2) sont cités par les fiches des modèles mais n'ont pas été lus (arxiv.org injoignable) ; aucun chiffre ni aucune motivation de conception ne leur est attribué ; les conventions viennent du code de transformers 5.27.0, lu, non copié |
+| Mémoire et banc | EXÉCUTÉ ET VÉRIFIÉ (CPU) | cache mesuré = formule (167 575 552 octets, 62,4 % du cache sans fenêtre) ; OLMo 3 7B en bfloat16 : 29,7 % du cache tout global à 65 536 jetons (calcul) ; pic de mémoire des expériences 7,6 Gio (`resource.getrusage`) ; `benchmarks/results/s3_4_olmo_cpu.csv` (un passage, les temps varient) |
+| Mutants | EXÉCUTÉ ET VÉRIFIÉ | CAP-S3-016 : 28/28 tués, avec le nom des tests qui tuent chacun ; le mutant « tête liée non rétablie » a demandé un test de chargement en plus pendant la conception (ERR-0028) |
+| Porte S3-4, bloc scellé par la clé S3-3 | EXÉCUTÉ ET VÉRIFIÉ | ci-verify : S3-4 fragments=OK, mauvaises réponses et mauvaise clé refusées, aucun secret en clair ; CAP-LOCK-S3-4 (0/8 puis 8/8, fragments masqués) ; 30 tirages sur 30 : E2 accepte le module, une variante en morceaux de transformers et une variante en nombres complexes, refuse 6 bogues ; E4 accepte le module et le masque de transformers, refuse 4 bogues ; E3, E5, E6 recalculés par le module ; élève de référence complet |
+| Guide, compagnons, page blanche | EXÉCUTÉ ET VÉRIFIÉ | 13 tests UI PASS ; contraste S3-4 4,86:1 (clair) et 6,41:1 (sombre) ; CAP-UI-S3-4-* dans le bloc ; Anki 18 cartes (les 10 cartes de la porte vérifiées) ; NotebookLM 6 sources ; squelette de page blanche : 39 échecs et 2 erreurs de fixture, tous sur une fonction à écrire, aucune erreur d'import |
+| CI | EXÉCUTÉ AVEC ANOMALIE (à confirmer par la CI) | OLMo 2 1B (5,9 Go) téléchargé à chaque exécution, sans cache, pour ne pas dépasser le quota de cache de 10 Go ; téléchargeur avec reprise (Range, 4 essais), reprise testée sur la machine de l'IA (réponse 206) ; place disque affichée avant et après ; cache GPT-2 restreint à son dossier |
+| Exécution GPU de S3-4 | EXÉCUTÉ PAR L'UTILISATEUR (à venir) / NON TESTÉ par l'IA | test marqué `gpu`, jamais supprimé ; seuil d'accord 0,8 calibré en bfloat16 sur CPU ; l'IA n'a pas de GPU NVIDIA |
+| Épreuves de l'élève (page blanche, Anki J+1/J+7/J+30, oral, récitation) | PROPOSÉ | à réaliser par l'élève (Phase B) |
+
+Compte rendu QA : 514 tests pytest PASS (11 désélectionnés : tests GPU), 13 tests UI PASS, ruff propre, ci-verify OK, tenseurs dorés vérifiés.
+Erreurs de la livraison (ERR-0028) : un énoncé de test faux près de eps, un appel de transformers mal
+typé, un titre de capture écrit avant la sortie, un pic de mémoire dû à des tenseurs projetés en
+mémoire, un bogue de porte qui ne pouvait jamais différer, un test GPU qui rechargeait le modèle.
+
+Compte rendu de l'auditeur : (1) Les articles d'OLMo 2 et d'OLMo 3 n'ont pas été lus : le guide ne
+dit pas pourquoi Ai2 a déplacé les normes ; il décrit seulement la propriété testée et mesurée (une
+mise à jour de la taille de ses gains). (2) L'écart nul avec transformers est un constat sur trois
+textes, présenté comme tel ; les tests gardent une tolérance. (3) La perplexité avec fenêtre est
+mesurée sur OLMo 2, entraîné sans fenêtre : le guide dit qu'elle ne mesure pas OLMo 3. (4) Les deux
+ordres gain / arrondi donnent des accords voisins en bfloat16 : aucun avantage de qualité n'est
+annoncé. (5) Le décodage n'est pas plus rapide avec la fenêtre sur CPU à 1 024 jetons (6,60 contre
+6,48 jetons/s, un passage) : le guide annonce un gain de mémoire, pas de temps. (6) Le pic de 12,4
+Gio de la mise au point n'a pas été capturé : il n'apparaît que dans ERR-0028, signalé comme tel ; le
+guide en parle sans chiffre. (7) Le guide scellé de S3-3 annonce encore « S3-4 Gemma 3, OLMo,
+Mistral… » dans son lien suivant : l'architecte a placé OLMo seul en S3-4 et Mistral et Gemma 3 en
+S3-5 ; le parcours du tableau de bord donne l'ordre à jour, le bloc S3-3 n'a pas été rescellé.

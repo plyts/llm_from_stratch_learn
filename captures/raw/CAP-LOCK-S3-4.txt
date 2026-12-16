@@ -1,0 +1,42 @@
+$ PORTE_MASQUER=1 uv run python scripts/demo_porte_reference.py S3-4
+# date 2026-12-16 07:26 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.10GHz, 4 vCPU, 15.7 Gio RAM)
+### 1. Porte S3-4 fermée : élève sans réponse
+SKIP  E1 Un bloc OLMo 2 à la main (pas de réponse ou exception)
+SKIP  E2 olmo_scores (pas de réponse ou exception)
+SKIP  E3 Paramètres d'un modèle de type OLMo 2 (pas de réponse ou exception)
+SKIP  E4 window_mask (pas de réponse ou exception)
+SKIP  E5 Jusqu'où remonte une pile de couches glissantes (pas de réponse ou exception)
+SKIP  E6 Mémoire du cache avec et sans fenêtre (pas de réponse ou exception)
+SKIP  E7 Explication notée (pas de réponse ou exception)
+SKIP  E8 Cartes Anki J+1 (pas de réponse ou exception)
+
+Fragments gagnés : 0/8 (présentés dans le désordre)
+
+### 2. Porte S3-4 avec les solutions de référence (fragments masqués)
+PASS  E1 Un bloc OLMo 2 à la main
+PASS  E2 olmo_scores
+PASS  E3 Paramètres d'un modèle de type OLMo 2
+PASS  E4 window_mask
+PASS  E5 Jusqu'où remonte une pile de couches glissantes
+PASS  E6 Mémoire du cache avec et sans fenêtre
+PASS  E7 Explication notée
+PASS  E8 Cartes Anki J+1
+
+Fragments gagnés : 8/8 (présentés dans le désordre)
+  [Fenêtre glissante] ■■■
+  [Le modèle OLMo 2] ■■■
+  [Révision J+1] ■■■
+  [Cache à fenêtre] ■■■
+  [QK-norm sur toute la largeur] ■■■
+  [Vrais poids : OLMo 2 1B, et OLMo 3] ■■■
+  [Types de couches et champ réceptif] ■■■
+  [Normes à la sortie des branches] ■■■
+
+Tous les exercices sont réussis. Remets les fragments dans l'ordre logique du module,
+joins-les par des tirets, puis : python porte.py open S3-5 <clé>
+
+### 3. Mauvaise clé pour le bloc suivant
+Le bloc S3-5 n'est pas encore scellé dans le dépôt (pas encore produit).
+Clé : INCORRECTE
+
+# code de retour : 0
