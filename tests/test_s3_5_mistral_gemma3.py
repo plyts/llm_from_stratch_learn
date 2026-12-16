@@ -8,7 +8,8 @@ tableau circulaire de taille fixe : la position p va dans la case p mod (W - 1).
 Gemma 3 garde les têtes groupées et RoPE, et change presque tout le reste : une RMSNorm avant ET après
 chaque branche (normes « sandwich »), des gains 1 + w (w initialisé à 0), un embedding multiplié par
 √d, un MLP GeGLU (gelu tanh), une QK-norm tête par tête, une échelle query_pre_attn_scalar^(-1/2),
-cinq couches locales pour une globale, avec un RoPE par type de couche.
+cinq couches locales pour une globale, avec un RoPE par type de couche, et un plafond tanh optionnel
+des logits finaux.
 
 Oracles indépendants de notre code :
   - des propriétés (case = position mod capacité, mémoire constante sans réallocation, cache par
@@ -148,7 +149,6 @@ def hf_twin(cfg, seed=0):
                 F: full,
                 S: {"rope_type": "default", "rope_theta": cfg.rope_theta_local},
             },
-            attn_logit_softcapping=cfg.attn_softcap,
             final_logit_softcapping=cfg.final_softcap,
             hidden_activation="gelu_pytorch_tanh",
             **_common(cfg),
@@ -268,7 +268,9 @@ def test_mistral_sans_fenetre_egal_au_llama_de_s3_1():
     L3.load_hf_weights(llama, ref.state_dict())
     idx = ids(2, 20, seed=4)
     with torch.no_grad():
-        assert torch.allclose(m(idx), llama(idx), atol=1e-6)
+        # même fonction ; S3-1 divise les scores par √hd, ici on multiplie par hd^(-1/2) comme
+        # transformers : les arrondis diffèrent (2,8e-6 mesuré), d'où la tolérance float32
+        assert torch.allclose(m(idx), llama(idx), atol=1e-5)
         fen = MG.MistralModel(mistral_cfg(sliding_window=4)).eval()
         MG.load_hf_weights(fen, ref.state_dict())
         assert not torch.allclose(fen(idx)[:, -1], llama(idx)[:, -1], atol=1e-3)  # T > W : coupe
@@ -333,6 +335,11 @@ def test_cache_bytes_formule_egale_mesure():
     assert MG.kv_cache_bytes(cfg, 23, bytes_per=4) == (3 * 4 + 23) * 2 * 2 * 8 * 4
     mis = MG.MistralConfig()
     assert MG.kv_cache_bytes(mis, 32768) == 32 * 4095 * 2 * 8 * 128 * 2  # bfloat16, plafonné
+    # texte plus court que la fenêtre : l'anneau est déjà alloué entier (4 cases), pas 2
+    court = MG.RingKVCache()
+    with torch.no_grad():
+        m(ids(1, 2, V=31), cache=court)
+    assert court.nbytes() == MG.kv_cache_bytes(cfg, 2, bytes_per=4) == (3 * 4 + 2) * 2 * 2 * 8 * 4
 
 
 @pytest.mark.parametrize("kind", ["mistral", "gemma3"])
@@ -349,11 +356,13 @@ def test_cache_par_morceaux_egal_au_calcul_complet(kind):
     assert torch.allclose(torch.cat(parts, dim=1), full, atol=1e-5)
 
 
-@pytest.mark.parametrize("kind", ["mistral", "gemma3"])
-def test_generation_egale_a_transformers_avec_son_cache(kind):
+@pytest.mark.parametrize("kind,seed", [("mistral", 6), ("gemma3", 8)])
+def test_generation_egale_a_transformers_avec_son_cache(kind, seed):
+    # un mini-Gemma à tête liée recopie souvent son dernier jeton (l'embedding × √d domine le flux) :
+    # graine choisie pour une suite variée ; l'égalité avec transformers tient sur 20 graines essayées
     cfg = mistral_cfg() if kind == "mistral" else gemma_cfg()
-    m, ref = twins(cfg, seed=6)
-    idx = ids(1, 6, V=cfg.vocab_size, seed=6)
+    m, ref = twins(cfg, seed=seed)
+    idx = ids(1, 6, V=cfg.vocab_size, seed=seed)
     a = MG.generate(m, idx, max_new_tokens=14, use_cache=True)
     b = ref.generate(idx, max_new_tokens=14, do_sample=False, min_new_tokens=14)
     assert torch.equal(a, b)
@@ -520,12 +529,12 @@ def test_echelle_query_pre_attn_scalar():
         assert torch.allclose(attn(x, cos, sin, pos), attn.o_proj(out), atol=1e-6)
 
 
-def test_softcap_attention_et_logits():
+def test_softcap_des_logits_finaux():
     assert torch.allclose(
         MG.softcap(torch.tensor([0.0, 1.0, 1e4]), 30.0),
         torch.tensor([0.0, 30 * math.tanh(1 / 30), 30.0]),
     )
-    cfg = gemma_cfg(attn_softcap=2.0, final_softcap=3.0)  # petits plafonds : ils mordent vraiment
+    cfg = gemma_cfg(final_softcap=3.0)  # petit plafond : il mord vraiment
     m, ref = twins(cfg, seed=13)
     idx = ids(2, 12, V=31, seed=13)
     with torch.no_grad():
@@ -535,6 +544,24 @@ def test_softcap_attention_et_logits():
         sans = MG.Gemma3Model(gemma_cfg()).eval()
         MG.load_hf_weights(sans, ref.state_dict())
         assert (sans(idx) - a).abs().max() > 1e-2
+
+
+def test_plafond_des_scores_lu_mais_jamais_applique_par_transformers():
+    # pourquoi config_from_hf refuse attn_logit_softcapping : transformers le garde dans la config,
+    # mais Gemma3Attention ne le passe pas à la fonction d'attention. Si cela change, ce test le dira.
+    import transformers
+
+    ref = hf_twin(gemma_cfg(), seed=13)
+    d = ref.config.to_dict()
+    d["attn_logit_softcapping"] = 2.0
+    hcfg = transformers.Gemma3TextConfig(**d, attn_implementation="eager")  # to_dict l'oublie
+    cape = transformers.Gemma3ForCausalLM(hcfg).eval()
+    cape.load_state_dict(ref.state_dict())
+    idx = ids(2, 12, V=31, seed=13)
+    with torch.no_grad():
+        assert torch.equal(cape(idx).logits, ref(idx).logits)
+    with pytest.raises(ValueError):
+        MG.config_from_hf(d)
 
 
 # ------------------------------------------------------------------ 4.6 local / global 5:1

@@ -1,0 +1,83 @@
+$ uv run python python/s3/s3_5_experiences.py --bench
+# date 2026-12-16 12:57 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.10GHz, 4 vCPU, 15.7 Gio RAM)
+
+## 1. Mistral 7B (config.json publié) et Gemma3TextConfig (défauts de transformers 5.27)
+                                Mistral-7B-v0.1   Gemma3TextConfig()
+  d_model                                  4096                 2304
+  couches                                    32                   26
+  têtes q / kv                           32 / 8                8 / 4
+  head_dim                                  128                  256
+  n_heads × head_dim                       4096                 2048
+  largeur MLP                             14336                 9216
+  vocabulaire                             32000               262208
+  fenêtre W                                4096                 4096
+  couches locales / globales             32 / 0               22 / 4
+  RoPE theta (global / local)             10000        1e+06 / 10000
+  échelle des scores                     1/√128               1/√256
+  tête liée                               False                 True
+  Mistral 7B : 7 241 732 096 paramètres ; total_size de l'index / 2 (bfloat16) = 7 241 732 096 ; transformers (meta) = 7 241 732 096
+  Gemma3TextConfig() : 2 628 658 432 paramètres (transformers, meta : 2 628 658 432), dont table d'embedding 604 127 232 (23.0%) — liée : comptée une fois
+  Mistral 7B : embeddings + tête 262 144 000 (3.6%)
+
+## 2. Nos logits contre transformers (miniatures, poids aléatoires, CPU, float32)
+  Mistral GQA, W = 4               T = 64  écart max 0.00e+00  (|logit| max 6.4)
+  Mistral MQA, W = 1               T = 64  écart max 0.00e+00  (|logit| max 7.7)
+  Mistral sans fenêtre             T = 64  écart max 0.00e+00  (|logit| max 6.7)
+  Gemma 3, 5 locales + 1 globale   T = 64  écart max 0.00e+00  (|logit| max 6.5)
+  Gemma 3, tête non liée           T = 64  écart max 0.00e+00  (|logit| max 5.3)
+  Gemma 3, plafond final 5         T = 64  écart max 0.00e+00  (|logit| max 4.3)
+  tenseur doré golden/S3-5 (mini-Gemma 3, float64 à la main) : écart max 2.86e-06
+
+## 3. Champ réceptif mesuré : changer UN jeton à distance d de la dernière position
+  écart max des logits de la dernière position (0 exactement : le jeton est hors de portée)
+  Mistral mini, 3 couches, W = 4 (champ calculé 9)
+    d=1: 3.3e+00  d=9: 3.3e-01  d=10: 0.0e+00  d=42: 0.0e+00  d=43: 0.0e+00  d=63: 0.0e+00
+  Gemma 3 mini, W = 8, 5 locales + 1 globale (champ calculé inf)
+    d=1: 1.2e+00  d=9: 1.8e+00  d=10: 2.1e+00  d=42: 2.3e-01  d=43: 8.7e-02  d=63: 7.6e-01
+  Gemma 3 mini, W = 8, 6 locales (champ calculé 42)
+    d=1: 1.3e+00  d=9: 2.1e+00  d=10: 2.4e+00  d=42: 8.0e-06  d=43: 0.0e+00  d=63: 0.0e+00
+  Mistral 7B : 32 couches × (W - 1 = 4 095) = 131 040
+
+## 4. Le cache circulaire : mémoire fixe, aucune réallocation (mesuré)
+  anneau (S3-5)   600 jetons après 16 : cache 129024 octets, 1 adresse(s) distincte(s) du tampon k (couche 0), 538 jetons/s
+  fenêtre (S3-4)  600 jetons après 16 : cache 129024 octets, 71 adresse(s) distincte(s) du tampon k (couche 0), 554 jetons/s
+  mêmes jetons : anneau = fenêtre S3-4 : True, anneau = sans cache : True
+  formule : 129024 octets (4 couches × 63 cases)
+
+## 5. Taille du cache KV (calculée, bfloat16, un seul texte)
+  Mistral 7B                            T = 4 096    T = 8 192   T = 32 768
+  sans fenêtre                           0.50 Gio    1.00 Gio    4.00 Gio
+  fenêtre 4 096, anneau                  0.50 Gio    0.50 Gio    0.50 Gio
+  Gemma3TextConfig(), W = 4 096         T = 8 192   T = 32 768  T = 131 072
+  toutes globales                        0.81 Gio    3.25 Gio   13.00 Gio
+  3 locales : 1 globale                  0.50 Gio    1.06 Gio    3.31 Gio
+  5 locales : 1 globale (défaut)         0.47 Gio    0.84 Gio    2.34 Gio
+  toutes locales                         0.41 Gio    0.41 Gio    0.41 Gio
+  plus longue période RoPE (2π / plus petite fréquence) : locales θ = 1e4 → 58 470 positions ; globales θ = 1e6 → 5 640 334 ; linéaire × 8 → 45 122 675
+
+## 6. Normes sandwich : la taille de la mise à jour ne dépend plus des poids (mesuré)
+  poids o_proj et down_proj × c ; RMS de ce que chaque branche ajoute au flux
+       c   attn : pré-norme seule   sandwich   MLP : pré-norme seule   sandwich
+       1                    1.205      1.006                   2.686      1.055
+      10                   12.054      1.006                  26.859      1.055
+     100                  120.535      1.006                 268.594      1.055
+  (gain 1 + w de post_attention_layernorm : RMS 1.001)
+
+## 7. Gains en bfloat16 : stocker 1 + w ou w (mesuré)
+  gain stocké (Llama)      erreur max 3.9e-03, moyenne 1.5e-03, 18 valeurs distinctes sur 100 000
+  écart w stocké (Gemma)   erreur max 1.2e-04, moyenne 1.1e-05, 2675 valeurs distinctes sur 100 000
+  (gains tirés autour de 1, écart-type 0,01 ; bfloat16 : 7 bits de mantisse stockés, pas de 2^-7 juste au-dessus de 1)
+  AdamW, décroissance 0,1, lr 1e-2, gradient nul, 1 000 pas : gain Llama 0.368, gain Gemma 1 + w = 1.000
+  GeGLU : |gelu tanh − gelu exacte| ≤ 4.7e-04 sur [−6, 6], atteint en x = 2.70
+
+## 8. Banc d'essai CPU (miniatures, float32) : décodage avec les trois caches
+  forward mistral_W128  B = 1, T =  256 :     24.8 ms
+  forward gemma3_W128   B = 1, T =  256 :     30.2 ms
+  forward mistral_W128  B = 1, T = 1024 :    293.4 ms
+  forward gemma3_W128   B = 1, T = 1024 :    304.4 ms
+  décodage anneau_W128          1000 jetons :   210.4 jetons/s, cache final   0.37 Mio, 1 adresse(s) du tampon k
+  décodage fenetre_S3_4_W128    1000 jetons :   270.5 jetons/s, cache final   0.37 Mio, 144 adresse(s) du tampon k
+  décodage global_sans_fenetre  1000 jetons :   235.8 jetons/s, cache final   2.97 Mio, 818 adresse(s) du tampon k
+  écrit : benchmarks/results/s3_5_mistral_gemma3_cpu.csv
+
+# code de retour : 0

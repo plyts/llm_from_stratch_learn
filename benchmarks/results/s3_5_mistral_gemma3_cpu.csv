@@ -1,0 +1,11 @@
+date,machine,mesure,B,T,valeur
+2026-12-16 12:57,"IA cloud Linux CPU 4 vCPU, Python 3.12.13",forward_ms_mistral_W128,1,256,24.8
+2026-12-16 12:57,"IA cloud Linux CPU 4 vCPU, Python 3.12.13",forward_ms_gemma3_W128,1,256,30.2
+2026-12-16 12:57,"IA cloud Linux CPU 4 vCPU, Python 3.12.13",forward_ms_mistral_W128,1,1024,293.4
+2026-12-16 12:57,"IA cloud Linux CPU 4 vCPU, Python 3.12.13",forward_ms_gemma3_W128,1,1024,304.4
+2026-12-16 12:57,"IA cloud Linux CPU 4 vCPU, Python 3.12.13",decodage_anneau_W128_tokens_par_s,1,1016,210.4
+2026-12-16 12:57,"IA cloud Linux CPU 4 vCPU, Python 3.12.13",cache_anneau_W128_mio,1,1016,0.37
+2026-12-16 12:57,"IA cloud Linux CPU 4 vCPU, Python 3.12.13",decodage_fenetre_S3_4_W128_tokens_par_s,1,1016,270.5
+2026-12-16 12:57,"IA cloud Linux CPU 4 vCPU, Python 3.12.13",cache_fenetre_S3_4_W128_mio,1,1016,0.37
+2026-12-16 12:57,"IA cloud Linux CPU 4 vCPU, Python 3.12.13",decodage_global_sans_fenetre_tokens_par_s,1,1016,235.8
+2026-12-16 12:57,"IA cloud Linux CPU 4 vCPU, Python 3.12.13",cache_global_sans_fenetre_mio,1,1016,2.97

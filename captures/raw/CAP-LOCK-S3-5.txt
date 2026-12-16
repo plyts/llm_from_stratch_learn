@@ -1,0 +1,42 @@
+$ PORTE_MASQUER=1 uv run python scripts/demo_porte_reference.py S3-5
+# date 2026-12-16 12:53 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.10GHz, 4 vCPU, 15.7 Gio RAM)
+### 1. Porte S3-5 fermée : élève sans réponse
+SKIP  E1 Un modèle de type Mistral à la main (pas de réponse ou exception)
+SKIP  E2 ring_update (pas de réponse ou exception)
+SKIP  E3 Un bloc Gemma 3 à la main (pas de réponse ou exception)
+SKIP  E4 geglu (pas de réponse ou exception)
+SKIP  E5 gemma_scores (pas de réponse ou exception)
+SKIP  E6 Mémoire du cache au motif 5:1 (pas de réponse ou exception)
+SKIP  E7 Explication notée (pas de réponse ou exception)
+SKIP  E8 Cartes Anki J+1 (pas de réponse ou exception)
+
+Fragments gagnés : 0/8 (présentés dans le désordre)
+
+### 2. Porte S3-5 avec les solutions de référence (fragments masqués)
+PASS  E1 Un modèle de type Mistral à la main
+PASS  E2 ring_update
+PASS  E3 Un bloc Gemma 3 à la main
+PASS  E4 geglu
+PASS  E5 gemma_scores
+PASS  E6 Mémoire du cache au motif 5:1
+PASS  E7 Explication notée
+PASS  E8 Cartes Anki J+1
+
+Fragments gagnés : 8/8 (présentés dans le désordre)
+  [Cinq locales pour une globale] ■■■
+  [L'attention de Gemma 3] ■■■
+  [Les modèles complets] ■■■
+  [√d et GeGLU] ■■■
+  [Le cache circulaire] ■■■
+  [Révision J+1] ■■■
+  [RMSNorm (1 + w) et normes sandwich] ■■■
+  [Mistral : la fenêtre partout] ■■■
+
+Tous les exercices sont réussis. Remets les fragments dans l'ordre logique du module,
+joins-les par des tirets, puis : python porte.py open S3-6 <clé>
+
+### 3. Mauvaise clé pour le bloc suivant
+Le bloc S3-6 n'est pas encore scellé dans le dépôt (pas encore produit).
+Clé : INCORRECTE
+
+# code de retour : 0

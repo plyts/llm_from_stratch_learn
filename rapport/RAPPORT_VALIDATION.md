@@ -596,3 +596,38 @@ Gio de la mise au point n'a pas été capturé : il n'apparaît que dans ERR-002
 guide en parle sans chiffre. (7) Le guide scellé de S3-3 annonce encore « S3-4 Gemma 3, OLMo,
 Mistral… » dans son lien suivant : l'architecte a placé OLMo seul en S3-4 et Mistral et Gemma 3 en
 S3-5 ; le parcours du tableau de bord donne l'ordre à jour, le bloc S3-3 n'a pas été rescellé.
+
+
+## Livraison 22 — S3-5 Mistral et Gemma 3 (2026-12-16)
+
+| Exigence | Statut de preuve | Preuve / écart |
+|---|---|---|
+| Tests d'abord (Mistral, anneau, RMSNorm 1 + w, normes sandwich, √d, GeGLU, attention de Gemma 3, motif 5:1, RoPE par type de couche, configurations, chargement) | EXÉCUTÉ ET VÉRIFIÉ | CAP-S3-017 : rouge (module absent, commit 1f717fe) ; CAP-S3-018 : 48 tests PASS, 1 test GPU désélectionné ; après le commit des tests : une tolérance trop serrée (1e-6 → 1e-5, l'écart vient du Llama de S3-1), un test fondé sur une hypothèse fausse (plafond des scores) réécrit, une graine de génération dégénérée changée, un test ajouté pour un mutant survivant (ERR-0029) |
+| Logits comparés à Hugging Face | EXÉCUTÉ ET VÉRIFIÉ (configurations miniatures) | aucun poids réel : Mistral-7B-v0.1 lu par son config.json (révision 27d67f1) ; Gemma 3 protégé chez Google, aucun fichier lu. `MistralForCausalLM` (5 variantes) et `Gemma3ForCausalLM` (7 variantes) instanciées avec la même config et les mêmes poids aléatoires, tolérance 1e-5 ; écart 0,00e+00 sur les six mini-modèles de CAP-S3-019 ; génération avec l'anneau égale à celle de transformers |
+| Tenseur doré S3-5 | EXÉCUTÉ ET VÉRIFIÉ | `golden/S3-5/gemma3_mini.safetensors` calculé en float64 à la main, graine 3501 ; écart 2,86e-06 ; `verify.py` 19 fichiers OK, régénération identique |
+| Comptes de paramètres | EXÉCUTÉ ET VÉRIFIÉ | Mistral 7B : 7 241 732 096 = total_size / 2 de l'index = compte de transformers sur « meta » ; `Gemma3TextConfig()` : 2 628 658 432 = compte de transformers |
+| Sources | EXÉCUTÉ AVEC ANOMALIE | résumés des articles de Mistral 7B et de Gemma 3 lus sur Hugging Face Papers ; articles non lus ; aucun chiffre ne leur est attribué ; les valeurs de Gemma 3 sont les défauts de `Gemma3TextConfig` (transformers 5.27), pas celles d'un modèle publié vérifié ; le facteur RoPE des Gemma 3 publiés n'a pas été lu et n'est plus affirmé |
+| Mémoire et banc | EXÉCUTÉ ET VÉRIFIÉ (CPU) | anneau : 1 adresse de tampon contre 71 pour le cache de S3-4, mêmes jetons, même taille (129 024 octets = formule) ; tailles de cache de Mistral 7B et de `Gemma3TextConfig()` calculées (2,34 Gio au motif 5:1 contre 13,00 Gio tout global à 131 072 jetons) ; pic de mémoire des expériences 0,46 Gio ; `benchmarks/results/s3_5_mistral_gemma3_cpu.csv` (un passage, CPU au repos) |
+| Mutants | EXÉCUTÉ ET VÉRIFIÉ | CAP-S3-020 : 32/32 tués, avec le nom des tests qui tuent chacun ; le mutant `kv_cache_bytes` « min(T, W − 1) » survivait au premier passage, tué par un test sur un texte de 2 jetons (ERR-0029) |
+| Porte S3-5, bloc scellé par la clé S3-4 | EXÉCUTÉ ET VÉRIFIÉ | ci-verify : S3-5 fragments=OK, mauvaises réponses et mauvaise clé refusées, aucun secret en clair ; CAP-LOCK-S3-5 (0/8 puis 8/8, fragments masqués) ; 30 tirages sur 30 : E1 et E6 recalculés par le module ; E2 accepte l'anneau du module et refuse 4 bogues ; E3 recalculé par le bloc du module, refuse 4 bogues ; E4 accepte le module et une version écrite avec l'activation `gelu_pytorch_tanh` de transformers, refuse 3 bogues ; E5 accepte le module et une version faite de pièces de transformers, refuse 6 bogues ; élève de référence complet ; un bogue de la référence de E2 trouvé par ce contrôle avant le scellement (ERR-0029) |
+| Guide, compagnons, page blanche | EXÉCUTÉ ET VÉRIFIÉ | 13 tests UI PASS ; contraste S3-5 4,86:1 (clair) et 6,41:1 (sombre) ; CAP-UI-S3-5-* dans le bloc ; Anki 18 cartes (les 10 cartes de la porte vérifiées) ; NotebookLM 6 sources ; squelette de page blanche : 48 échecs, tous sur une fonction à écrire, aucune erreur d'import |
+| Exécution GPU de S3-5 | EXÉCUTÉ PAR L'UTILISATEUR (à venir) / NON TESTÉ par l'IA | test marqué `gpu` (mini-Gemma 3, GPU contre CPU, 1e-4), jamais supprimé ; l'IA n'a pas de GPU NVIDIA |
+| Épreuves de l'élève (page blanche, Anki J+1/J+7/J+30, oral, récitation) | PROPOSÉ | à réaliser par l'élève (Phase B) |
+
+Compte rendu QA : 564 tests pytest PASS (12 désélectionnés : tests GPU), 13 tests UI PASS, ruff propre, ci-verify OK, tenseurs dorés vérifiés.
+Erreurs de la livraison (ERR-0029) : une hypothèse fausse sur transformers, une tolérance trop serrée,
+une graine dégénérée, un mutant survivant, un bogue de la référence de la porte, une mémoire annoncée
+avant la mesure, un banc mesuré sur un CPU chargé, une affirmation non vérifiée sur les Gemma 3
+publiés.
+
+Compte rendu de l'auditeur : (1) Aucun poids réel dans ce module : la comparaison à Hugging Face se
+fait sur des configurations miniatures, comme le cahier des charges le permet ; le guide le dit en
+tête. (2) Les valeurs de Gemma 3 sont celles de `Gemma3TextConfig()` ; le guide ne les attribue à aucun
+modèle publié. (3) L'anneau n'a pas été plus rapide que le cache de S3-4 (210,4 contre 270,5 jetons/s
+dans le banc, 538 contre 554 dans l'expérience 4) : le guide annonce une mémoire fixe, pas un gain de
+temps. (4) Les tailles de cache de la section 5 sont calculées, pas mesurées ; la seule taille mesurée
+(129 024 octets) est égale à la formule. (5) Le plafond des scores d'attention n'est pas appliqué par
+transformers 5.27 : le module le refuse ; le guide le dit sans prétendre savoir ce que fait Google
+dans ses propres implémentations. (6) L'écart de 2,8e-6 avec le Llama de S3-1 est une mesure de mise
+au point, non capturée : il n'apparaît que dans ERR-0029. (7) Le guide scellé de S3-4 annonce encore
+« S3-5 Mistral, Gemma 3… » dans son lien suivant : il reste juste.

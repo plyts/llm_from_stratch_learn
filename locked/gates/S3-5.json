@@ -1,0 +1,322 @@
+{
+ "format": 1,
+ "porte": "S3-5",
+ "titre": "S3-5 Mistral et Gemma 3 : cache circulaire, normes sandwich, GeGLU, local/global 5:1",
+ "bloc_suivant": "S3-6",
+ "genere_le": "2026-12-16",
+ "exercices": [
+  {
+   "id": "E1",
+   "type": "calcul",
+   "etape": "Mistral : la fenêtre partout",
+   "titre": "Un modèle de type Mistral à la main",
+   "enonce": "Un modèle de type Mistral : le Llama de S3-1 (V jetons, dimension C, L blocs, h têtes de requêtes et kv têtes de clés/valeurs de taille hd = C / h, SwiGLU de largeur H, aucun biais, deux RMSNorm de C gains par bloc, une RMSNorm finale, tête de sortie sauf si liee = true), avec une fenêtre glissante de W clés sur TOUTES les couches. Donne le nombre total de paramètres, celui d'un bloc, puis le champ réceptif de la dernière couche en positions. `E1 = [total, par_bloc, champ_receptif]`.",
+   "donnees": {
+    "V": 131072,
+    "C": 2048,
+    "L": 24,
+    "h": 16,
+    "kv": 4,
+    "H": 14336,
+    "W": 8192,
+    "liee": true
+   },
+   "indices": [
+    "q et o : C × h·hd chacune ; k et v : C × kv·hd chacune.",
+    "La fenêtre n'ajoute aucun paramètre : seul le masque change.",
+    "Chaque couche recule d'au plus W − 1 positions ; Mistral 7B : 32 × 4 095."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "KTcFu6iD71UD/Vu0/LPvhA==",
+    "nonce": "en1d8S7R7FDOFRfY",
+    "aad": "S3-5/E1",
+    "ct": "j+YXoTp+kdZJHFSCiuYSjtZCS6r3Fcx6dhuLVH2aCbOuheUOI+MZ1MfdXAh6k0OaaIxf6A6BqtNRj2gGVmzoUMir1+C4RCUWt740wdrfBwp8"
+   }
+  },
+  {
+   "id": "E2",
+   "type": "code",
+   "etape": "Le cache circulaire",
+   "titre": "ring_update",
+   "enonce": "Dans `exercises/S3-5/porte_s3_5.py`, écris `ring_update(buf, positions)` pour UNE couche glissante, sans tenseurs : buf est une liste Python de W − 1 cases (−1 = case vide) que tu modifies EN PLACE ; positions est la liste des positions absolues du morceau (consécutives, croissantes). Rends ce que voit ce pas : les positions des cases pleines dans l'ordre des cases, puis celles du morceau. Ensuite seulement, écris : la position p va dans la case p mod (W − 1), et seules les W − 1 dernières positions du morceau restent.",
+   "donnees": {
+    "cap": 4,
+    "morceaux": [
+     2,
+     1,
+     6,
+     1,
+     1,
+     3
+    ]
+   },
+   "indices": [
+    "Lis d'abord, écris ensuite : le morceau voit tout le passé gardé, puis lui-même.",
+    "Une case à −1 n'a jamais été écrite : ne la rends pas.",
+    "Morceau plus long que l'anneau : seules ses W − 1 dernières positions restent."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "6kO9lr66MTmJi0mEWu3zdA==",
+    "nonce": "/EWGoZoWjVVySvHT",
+    "aad": "S3-5/E2",
+    "ct": "1A7JWRqUFlyrZs4dryi5wgNxD/191WmVYLSKTXOUzUvf6UdTPRmiZkOo3pcHCgz+PVijRiQIC1pZL8BK8WNXSnsnig=="
+   }
+  },
+  {
+   "id": "E3",
+   "type": "calcul",
+   "etape": "RMSNorm (1 + w) et normes sandwich",
+   "titre": "Un bloc Gemma 3 à la main",
+   "enonce": "Un seul jeton x (dimension 4) ; la branche d'attention est réduite à une matrice A, la branche MLP à une matrice M. RMSNorm de Gemma : N(v, w) = (1 + w) ⊙ v / √(moyenne(v²) + 1e-6). Bloc sandwich : h = x + N(A·N(x, w1), w2), puis sortie = h + N(M·N(h, w3), w4). Donne les 4 coordonnées de la sortie en floor(1000·x). `E3 = [y0, y1, y2, y3]`.",
+   "donnees": {
+    "x": [
+     -2,
+     2,
+     3,
+     0
+    ],
+    "A": [
+     [
+      -2,
+      1,
+      1,
+      1
+     ],
+     [
+      -2,
+      1,
+      -1,
+      1
+     ],
+     [
+      0,
+      -1,
+      -1,
+      -1
+     ],
+     [
+      1,
+      0,
+      -2,
+      1
+     ]
+    ],
+    "M": [
+     [
+      2,
+      -1,
+      2,
+      0
+     ],
+     [
+      -1,
+      -1,
+      -1,
+      -1
+     ],
+     [
+      1,
+      -2,
+      1,
+      -2
+     ],
+     [
+      0,
+      -1,
+      1,
+      1
+     ]
+    ],
+    "w1": [
+     -0.5,
+     0.5,
+     1.0,
+     -0.25
+    ],
+    "w2": [
+     1.0,
+     -0.25,
+     -0.25,
+     -0.25
+    ],
+    "w3": [
+     -0.5,
+     -0.25,
+     0.25,
+     0.5
+    ],
+    "w4": [
+     -0.25,
+     -0.5,
+     0.5,
+     -0.25
+    ]
+   },
+   "indices": [
+    "Quatre normes : avant ET après chaque branche ; le flux x n'est jamais normé.",
+    "Le gain est 1 + w : w = −0,5 divise par deux, w = 1 double.",
+    "La deuxième branche lit h, après la première addition."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "ct9vsfzni1uUkBLfPIoqJQ==",
+    "nonce": "UeyFBPiPRiuoEFtP",
+    "aad": "S3-5/E3",
+    "ct": "Z8fajfoF46xX9YqzNNBQvZRQugOq8h2/XPVzd1GzQ+p1kl9ZWadgDAyxxAS8qjOuvLbObBC4ig9ukx8j8GXH1wRurK7Wlm7RWe0GC8gV7OEWnlc4"
+   }
+  },
+  {
+   "id": "E4",
+   "type": "code",
+   "etape": "√d et GeGLU",
+   "titre": "geglu",
+   "enonce": "Dans le même fichier, écris `geglu(x, w_gate, w_up, w_down)` : x (T, C), w_gate et w_up (H, C), w_down (C, H), en float64. Sortie (T, C) = (gelu(x·w_gateᵀ) ⊙ x·w_upᵀ)·w_downᵀ, avec la GELU approchée par tanh : gelu(a) = 0,5·a·(1 + tanh(√(2/π)·(a + 0,044715·a³))).",
+   "donnees": {
+    "seed": 640788,
+    "T": 3,
+    "C": 4,
+    "H": 6
+   },
+   "indices": [
+    "La GELU s'applique à la branche gate, pas à up.",
+    "torch.nn.functional.gelu(a, approximate=\"tanh\") calcule la même chose.",
+    "La GELU exacte (avec erf) diffère de moins de 5e-4 : assez pour changer floor."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "oLhRVP4KEWzW5bHN9lOt5w==",
+    "nonce": "9Rx8eSmHYZrn3w1e",
+    "aad": "S3-5/E4",
+    "ct": "ENavtPEsnwXlu/q4xUisyrimpdTOyz2sYAdOpLLZab4AxL9ADfsoqGKRGbNj8y+A/X0DWqz33gsgQaXiyVga/A=="
+   }
+  },
+  {
+   "id": "E5",
+   "type": "code",
+   "etape": "L'attention de Gemma 3",
+   "titre": "gemma_scores",
+   "enonce": "Dans le même fichier, écris `gemma_scores(x, wq, wk, gq, gk, n_heads, n_kv_heads, qpas, theta)` : x (1, T, C) ; wq (h·hd, C) ; wk (kv·hd, C) ; gq et gk (hd,) les paramètres w de q_norm et k_norm (gain 1 + w), en float64. Comme Gemma 3 : q = x·wqᵀ et k = x·wkᵀ, découpés en têtes de hd ; RMSNorm TÊTE PAR TÊTE (moyenne des carrés sur hd valeurs, eps = 1e-6, mêmes gains pour toutes les têtes) ; puis RoPE par moitiés (la coordonnée i tourne avec i + hd/2, fréquences theta^(−2i/hd), positions 0 .. T − 1) ; la tête i de q face à la tête i // (h / kv) de k ; scores q·kᵀ × qpas^(−1/2) (pas hd^(−1/2)), SANS masque. Sortie (n_heads, T, T).",
+   "donnees": {
+    "seed": 854925,
+    "C": 8,
+    "h": 4,
+    "kv": 2,
+    "hd": 6,
+    "T": 3,
+    "qpas": 12,
+    "theta": 100.0
+   },
+   "indices": [
+    "Norme d'abord, RoPE ensuite, comme dans Qwen3 (S3-2) — mais gain 1 + w.",
+    "L'échelle vient de query_pre_attn_scalar, découplée de head_dim.",
+    "Têtes 0 et 1 de q -> tête 0 de k ; têtes 2 et 3 -> tête 1 (h = 4, kv = 2)."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "KELx0CD05BRIOOlaD711Lw==",
+    "nonce": "AmUzCgd64PDOfrId",
+    "aad": "S3-5/E5",
+    "ct": "aRgNxG+9WJTIIfJfgsPN8qz9R8w+058davIaV9ZvkwC7156TC7O5/seSdtQ1optEPIkg8vBaIMTYZ0eO6lTw6rOvO+pmkA=="
+   }
+  },
+  {
+   "id": "E6",
+   "type": "calcul",
+   "etape": "Cinq locales pour une globale",
+   "titre": "Mémoire du cache au motif 5:1",
+   "enonce": "Un modèle de L couches au motif de Gemma 3 : la couche numéro i (à partir de 0) est globale si (i + 1) est un multiple de 6, locale sinon. Les locales ont une fenêtre de W clés et un cache circulaire ; kv têtes de clés/valeurs de taille hd ; bfloat16 (2 octets) ; lot de b séquences ; T jetons déjà vus (T > W). Donne le nombre de couches globales, la taille du cache, celle qu'il aurait si toutes les couches étaient globales, puis floor(1000 · rapport). `E6 = [globales, octets_5_1, octets_tout_global, rapport]`.",
+   "donnees": {
+    "L": 34,
+    "kv": 8,
+    "hd": 128,
+    "W": 4096,
+    "T": 131072,
+    "b": 2
+   },
+   "indices": [
+    "26 couches : les globales sont les numéros 5, 11, 17 et 23.",
+    "Une couche locale garde W − 1 cases ; une globale, les T jetons.",
+    "Par couche et par jeton : 2 (k et v) × b × kv × hd × 2 octets."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "g8129Ej2Lm09jn54PUIr4A==",
+    "nonce": "C83ymIpWJOs841zJ",
+    "aad": "S3-5/E6",
+    "ct": "anKdRj6xnCCa211Efry5TFJijVRB0QweX1bYPrwb7RRnAKN1vbxP+pUFb6MI7Tj6tZdeShxFOVvRM72Pu8VT/0k3zMQ4j6zxdTvmOA=="
+   }
+  },
+  {
+   "id": "E7",
+   "type": "expliquer",
+   "etape": "Les modèles complets",
+   "titre": "Explication notée",
+   "enonce": "Explique au tuteur (10 à 20 lignes) ce que Mistral change au Llama de S3-1, puis ce que Gemma 3 change, et pourquoi : fenêtre sur toutes les couches et champ réceptif, cache circulaire (ce qu'il apporte, ce qu'il n'apporte pas), normes sandwich, gain 1 + w, embedding × √d arrondi au type des poids, GeGLU, QK-norm par tête et query_pre_attn_scalar, motif 5:1 avec deux RoPE, plafond des logits finaux (et pourquoi on refuse attn_logit_softcapping). Appuie-toi sur CAP-S3-019. Grille /20 : exactitude 8, pourquoi 6, limites 4, clarté 2. Note ≥ 16 -> jeton `E7 = \"...\"`.",
+   "donnees": {
+    "sel_tuteur": "23cd4ceac7819a5b",
+    "note_min": 16
+   },
+   "indices": [
+    "CAP-S3-019 section 3 : Mistral mini, un jeton à distance 10 ne change rien (0).",
+    "Section 5 : Gemma3TextConfig() à 131 072 jetons, 2,34 Gio au motif 5:1, 13,00 tout global.",
+    "Section 8 : l'anneau ne décode pas plus vite ici ; il écrit en place, une fois alloué."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "GQh3Yg6NyIwleywQ/9P3QQ==",
+    "nonce": "VKM5nRxhsAvt53+k",
+    "aad": "S3-5/E7",
+    "ct": "2cijjtqfATB+7rBT9V4MgJkLOha38zmAITylqwSEi0J45aB1SaCztlOGrw3bN5/pw3kIt8pwtr+cE7C9Fm8cD/ti7Qhhkr3aBw=="
+   }
+  },
+  {
+   "id": "E8",
+   "type": "anki",
+   "etape": "Révision J+1",
+   "titre": "Cartes Anki J+1",
+   "enonce": "Au moins un jour après le début de S3-5, sans notes : `E8 = [r1, r2, r3, r4]`.",
+   "donnees": {
+    "cartes": [
+     "RMSNorm de largeur d_model dans un bloc de Gemma 3 ?",
+     "Cases de l'anneau d'une couche glissante de fenêtre 4096 ?",
+     "Couches locales pour une globale dans le motif de Gemma3TextConfig ?",
+     "Valeur initiale de w dans une RMSNorm de Gemma (gain 1 + w) ?"
+    ],
+    "idx": [
+     7,
+     1,
+     5,
+     6
+    ]
+   },
+   "indices": [
+    "Révise companions/anki/S3-5.csv.",
+    "La réponse attendue est le début du dos de la carte, avant le tiret long.",
+    "Les nombres sans guillemets ni espaces, les mots entre guillemets."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "3kdTFVa/wvU9Abl0m6hVwg==",
+    "nonce": "8tc07HVFqbU4EZcs",
+    "aad": "S3-5/E8",
+    "ct": "vnFE29hBTwoKvfOaa2Td0Xx5+UrVsJTSZnpWulT6qw28uhuoyk2t4VXA6sZ4fOA8FW3piXi2RRgSntpodfAGAlK+84U="
+   }
+  }
+ ],
+ "cle": {
+  "kdf": "pbkdf2-sha256",
+  "iter": 200000,
+  "salt": "fcVa6aiHl8cXgx9YhB1QWg==",
+  "hash": "9vHDeLYVhL9mdslQ7lwNOls0Wvz5PC5VBIwfZolavcM="
+ }
+}
