@@ -52,7 +52,7 @@ pythonpath = ["."]
 markers = [
     "gpu: test qui demande un GPU CUDA (exclu de la CI, jamais supprimé)",
     "slow: test long (> 30 s)",
-    "poids: demande des poids publiés (GPT-2 548 Mo, SmolLM2-135M 271 Mo, Qwen3-0.6B 1,5 Go, biais de routage de DeepSeek-V3 59 Ko ; scripts/telecharger_*.py)",
+    "poids: demande des poids publiés (GPT-2 548 Mo, SmolLM2-135M 271 Mo, Qwen3-0.6B 1,5 Go, biais de routage de DeepSeek-V3 59 Ko, OLMo-2-0425-1B 5,9 Go ; scripts/telecharger_*.py)",
     "donnees: demande le jeu SMS Spam Collection (478 Ko, scripts/telecharger_sms.py)",
 ]
 addopts = "-m 'not gpu'"
