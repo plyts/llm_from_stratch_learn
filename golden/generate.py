@@ -1293,7 +1293,213 @@ def gen_s3_6() -> dict[str, bytes]:
     return {"S3-6/gptoss_mini.safetensors": save(tensors)}
 
 
+def gen_s3_7() -> dict[str, bytes]:
+    """Trois oracles pour S3-7, calculés à la main en float64 (ni transformers ni notre modèle).
+
+    glm.* : mini-GLM-4.5 au format transformers : 3 blocs dont 1 dense, têtes de 12 (4 × 12 = 48 >
+    24 de largeur), 2 têtes kv, biais sur q k v (pas sur o), QK-norm par tête AVANT RoPE, RoPE
+    partiel (6 premières coordonnées de chaque tête, paires (i, i + 3)), routeur sigmoïde à biais de
+    correction en un seul groupe (top-2 sur 6, poids normalisés × 2,5), expert partagé.
+    kimi.* : tables YaRN de MLA pour la configuration de Kimi K2 (64 coordonnées tournées, facteur
+    32, 4 096 positions d'origine, beta 1 / 1, mscale 1 / 1) : fréquences, facteur de cos / sin,
+    échelle du softmax.
+    fp8.* : 130 × 200 octets e4m3 (codes NaN exclus, codes remarquables forcés), une échelle float32
+    par bloc de 128 × 128 ; chaque octet décodé bit à bit, produit exact arrondi une fois en float32.
+    """
+    import math
+
+    g = torch.Generator().manual_seed(3701)
+    V, C, L, h, kv, hd, F_, Fm, E, k, kd = 23, 24, 3, 4, 2, 12, 36, 10, 6, 2, 1
+    theta, prf, scaling, eps = 1e4, 0.5, 2.5, 1e-5
+    rd = int(hd * prf)
+    B, T = 2, 9
+
+    def r(*shape, s=0.3):
+        return torch.randn(*shape, generator=g) * s
+
+    p = {
+        "model.embed_tokens.weight": r(V, C, s=0.5),
+        "model.norm.weight": 1 + r(C, s=0.2),
+        "lm_head.weight": r(V, C, s=0.5),
+    }
+    for i in range(L):
+        q = f"model.layers.{i}."
+        p.update(
+            {
+                q + "input_layernorm.weight": 1 + r(C, s=0.2),
+                q + "self_attn.q_proj.weight": r(h * hd, C),
+                q + "self_attn.q_proj.bias": r(h * hd, s=0.2),
+                q + "self_attn.k_proj.weight": r(kv * hd, C),
+                q + "self_attn.k_proj.bias": r(kv * hd, s=0.2),
+                q + "self_attn.v_proj.weight": r(kv * hd, C),
+                q + "self_attn.v_proj.bias": r(kv * hd, s=0.2),
+                q + "self_attn.o_proj.weight": r(C, h * hd),
+                q + "self_attn.q_norm.weight": 1 + r(hd, s=0.2),
+                q + "self_attn.k_norm.weight": 1 + r(hd, s=0.2),
+                q + "post_attention_layernorm.weight": 1 + r(C, s=0.2),
+            }
+        )
+        if i < kd:
+            p.update(
+                {
+                    q + "mlp.gate_proj.weight": r(F_, C),
+                    q + "mlp.up_proj.weight": r(F_, C),
+                    q + "mlp.down_proj.weight": r(C, F_),
+                }
+            )
+        else:
+            p.update(
+                {
+                    q + "mlp.gate.weight": r(E, C, s=0.6),
+                    q + "mlp.gate.e_score_correction_bias": r(E, s=0.1),
+                    # rangement de transformers en mémoire : porte puis « up » ; down par expert
+                    q + "mlp.experts.gate_up_proj": r(E, 2 * Fm, C),
+                    q + "mlp.experts.down_proj": r(E, C, Fm),
+                    q + "mlp.shared_experts.gate_proj.weight": r(Fm, C),
+                    q + "mlp.shared_experts.up_proj.weight": r(Fm, C),
+                    q + "mlp.shared_experts.down_proj.weight": r(C, Fm),
+                }
+            )
+    idx = torch.randint(0, V, (B, T), generator=g)
+    P = {key: v.double() for key, v in p.items()}
+    inv = [theta ** (-2 * i / rd) for i in range(rd // 2)]  # sur les rd coordonnées tournées
+
+    def rms(z, w):
+        return z / torch.sqrt((z * z).mean(-1, keepdim=True) + eps) * w
+
+    def rope(vec, pos):  # paires (i, i + rd/2) des rd premières coordonnées ; le reste intact
+        out = vec.clone()
+        for i, f in enumerate(inv):
+            a, b = vec[i], vec[i + rd // 2]
+            c, s = math.cos(pos * f), math.sin(pos * f)
+            out[i], out[i + rd // 2] = a * c - b * s, b * c + a * s
+        return out
+
+    def swiglu(z, wg, wu, wd):
+        a, u = z @ wg.T, z @ wu.T
+        return (a / (1 + torch.exp(-a)) * u) @ wd.T
+
+    def attn(z, q):
+        a = q + "self_attn."
+        Q = z @ P[a + "q_proj.weight"].T + P[a + "q_proj.bias"]
+        K = z @ P[a + "k_proj.weight"].T + P[a + "k_proj.bias"]
+        Vv = z @ P[a + "v_proj.weight"].T + P[a + "v_proj.bias"]
+        cat = torch.empty(T, h * hd, dtype=torch.float64)
+        for head in range(h):
+            gk = head // (h // kv)
+            sq, sk = slice(head * hd, (head + 1) * hd), slice(gk * hd, (gk + 1) * hd)
+            qs = [rope(rms(Q[t, sq], P[a + "q_norm.weight"]), t) for t in range(T)]
+            ks = [rope(rms(K[j, sk], P[a + "k_norm.weight"]), j) for j in range(T)]
+            for t in range(T):
+                sc = [float(qs[t] @ ks[j]) / math.sqrt(hd) for j in range(t + 1)]
+                m = max(sc)
+                ex = [math.exp(x - m) for x in sc]
+                cat[t, sq] = sum((ex[j] / sum(ex)) * Vv[j, sk] for j in range(t + 1))
+        return cat @ P[a + "o_proj.weight"].T
+
+    gap = [math.inf]
+
+    def moe(z, q):
+        a = q + "mlp."
+        out = torch.empty_like(z)
+        for t in range(T):
+            x = z[t]
+            s = [1 / (1 + math.exp(-float(P[a + "gate.weight"][e] @ x))) for e in range(E)]
+            ch = [s[e] + float(P[a + "gate.e_score_correction_bias"][e]) for e in range(E)]
+            best = sorted(range(E), key=lambda e: -ch[e])
+            gap[0] = min(gap[0], ch[best[k - 1]] - ch[best[k]])
+            tot = sum(s[e] for e in best[:k])
+            y = swiglu(
+                x,
+                P[a + "shared_experts.gate_proj.weight"],
+                P[a + "shared_experts.up_proj.weight"],
+                P[a + "shared_experts.down_proj.weight"],
+            )
+            for e in best[:k]:
+                gu = P[a + "experts.gate_up_proj"][e]
+                ye = swiglu(x, gu[:Fm], gu[Fm:], P[a + "experts.down_proj"][e])
+                y = y + (s[e] / tot * scaling) * ye
+            out[t] = y
+        return out
+
+    out = torch.empty(B, T, V, dtype=torch.float64)
+    for b in range(B):
+        z = torch.stack([P["model.embed_tokens.weight"][int(idx[b, t])] for t in range(T)])
+        for i in range(L):
+            q = f"model.layers.{i}."
+            z = z + attn(rms(z, P[q + "input_layernorm.weight"]), q)
+            zn = rms(z, P[q + "post_attention_layernorm.weight"])
+            if i < kd:
+                z = z + swiglu(
+                    zn,
+                    P[q + "mlp.gate_proj.weight"],
+                    P[q + "mlp.up_proj.weight"],
+                    P[q + "mlp.down_proj.weight"],
+                )
+            else:
+                z = z + moe(zn, q)
+        out[b] = rms(z, P["model.norm.weight"]) @ P["lm_head.weight"].T
+    assert gap[0] > 1e-3, gap  # aucun choix d'expert à égalité près
+
+    # YaRN de MLA, configuration de Kimi K2 : bornes floor / ceil des dimensions de correction
+    dim, base, factor, orig, bf, bs, nope = 64, 50000.0, 32.0, 4096, 1.0, 1.0, 128
+
+    def corr(rot):
+        return dim * math.log(orig / (rot * 2 * math.pi)) / (2 * math.log(base))
+
+    low, high = max(math.floor(corr(bf)), 0), min(math.ceil(corr(bs)), dim - 1)
+    high = high + 0.001 if low == high else high
+    kinv = []
+    for i in range(dim // 2):
+        f = base ** (-2 * i / dim)
+        ramp = min(max((i - low) / (high - low), 0.0), 1.0)
+        kinv.append(f / factor * ramp + f * (1 - ramp))
+    msc = 0.1 * 1.0 * math.log(factor) + 1  # mscale = mscale_all_dim = 1
+    kaf, kscale = msc / msc, (nope + dim) ** -0.5 * msc * msc
+
+    # FP8 e4m3 : décodage bit à bit, produit exact (4 + 24 bits < 53) arrondi une seule fois
+    rows, cols = 130, 200
+    codes = torch.randint(0, 254, (rows, cols), generator=g)
+    codes = codes + (codes >= 0x7F).long()  # saute 0x7F ; 0xFF (= 254 + 1) jamais tiré
+    special = [0x00, 0x80, 0x01, 0x81, 0x07, 0x08, 0x38, 0xC0, 0x7E, 0xFE]
+    for j, c in enumerate(special):
+        codes[j * 13, (j * 37) % cols] = c
+    scales = (torch.rand(2, 2, generator=g) * 0.1 + 1e-3).float()
+
+    def e4m3(byte):
+        sign = -1.0 if byte >> 7 else 1.0
+        ex, man = (byte >> 3) & 0xF, byte & 7
+        if ex == 0:
+            return sign * (man / 8) * 2.0**-6
+        return sign * (1 + man / 8) * 2.0 ** (ex - 7)
+
+    dec = torch.empty(rows, cols, dtype=torch.float64)
+    for i in range(rows):
+        for j in range(cols):
+            exact = e4m3(int(codes[i, j])) * float(scales[i // 128, j // 128])
+            dec[i, j] = float(torch.tensor(exact, dtype=torch.float64).float())
+    fq = codes.to(torch.uint8).view(torch.float8_e4m3fn)
+
+    tensors = {f"glm.hf.{key}": v for key, v in p.items()}
+    tensors.update(
+        {
+            "glm.idx": idx,
+            "glm.cfg": torch.tensor([V, C, L, h, kv, hd, F_, Fm, E, k, kd]),
+            "glm.hyper": torch.tensor([theta, prf, scaling, eps], dtype=torch.float64),
+            "glm.out": out.float(),
+            "kimi.inv_freq": torch.tensor(kinv, dtype=torch.float64),
+            "kimi.af": torch.tensor(kaf, dtype=torch.float64),
+            "kimi.scale": torch.tensor(kscale, dtype=torch.float64),
+            "fp8.q": fq,
+            "fp8.s": scales,
+            "fp8.out": dec,
+        }
+    )
+    return {"S3-7/glm_kimi_mini.safetensors": save(tensors)}
+
+
 GENERATORS = {
+    "S3-7": gen_s3_7,
     "S3-6": gen_s3_6,
     "S3-5": gen_s3_5,
     "S3-4": gen_s3_4,

@@ -1,0 +1,8 @@
+$ uv run pytest tests/test_s3_7_glm_kimi.py -q 2>&1 | tail -4
+# date 2026-12-22 18:29 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.10GHz, 4 vCPU, 15.7 Gio RAM)
+=========================== short test summary info ============================
+ERROR tests/test_s3_7_glm_kimi.py
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+1 error in 1.56s
+
+# code de retour : 0
