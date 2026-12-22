@@ -19,7 +19,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 INLINE_CSS = ("style.css",)
-INLINE_JS = ("parcours.js", "gates-data.js", "app.js")
+INLINE_JS = ("parcours.js", "gates-data.js", "app.js", "portal.js")
 
 _CSS_RE = re.compile(
     r'<link rel="stylesheet" href="assets/(?P<n1>[\w.-]+)">'

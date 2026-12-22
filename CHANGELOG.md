@@ -1,5 +1,17 @@
 # Journal des modifications
 
+## [0.26.0] — 2026-12-22
+### Ajouté
+- Portail en React (choix de l'élève) : `portal/` (React 19.3.1, Vite 8.4.5, TypeScript 7.1.2, Vitest 5.1.2, versions figées dans `portal/package-lock.json`). Il est la source de `guides/index.html` (parcours, saisie des clés, tableau de bord). Le script compilé `guides/assets/portal.js` (IIFE, 238 Ko, s'exécute depuis `file://`) est commité et intégré à la page : l'élève n'a pas besoin de Node, et la page s'ouvre seule, hors ligne, comme avant.
+- `portal/src/lib/` sans DOM, testé sous Node : 31 tests unitaires écrits avant le code (CAP-TEST-PORTAIL-01 rouge, CAP-TEST-PORTAIL-03 vert) : clés et blocs (PBKDF2 puis AES-GCM sur le bloc factice scellé par Python), lecteur tar (champ prefix, noms longs pax), dates de révision, état des modules et règles de validation, import JSON, stockage refusé toléré.
+- Test de l'interface « clé correcte saisie dans le tableau de bord : le lien d'aperçu reste affiché » (14 tests au total).
+- `portal/README.md`, `portal/LICENCES-TIERS.md` (licence MIT de React, avis gardés dans le script) ; CREDITS et versions figées du README.
+### Modifié
+- `guides/assets/app.js` garde les comportements des guides (thème, copier, zoom, indices) ; le tableau de bord, les clés et WebCrypto sont dans le portail. Les guides déjà scellés gardent leur copie intégrée de l'ancien app.js.
+- CI : types, tests unitaires et recompilation du portail, avec un script identique au fichier commité.
+### Corrigé
+- ERR-0033 : après une clé correcte saisie dans le tableau de bord, le message et le lien « Ouvrir guides/<bloc>.html » disparaissaient aussitôt affichés (reconstruction de toutes les cartes). Le résultat reste maintenant affiché sous le module ouvert.
+
 ## [0.25.0] — 2026-12-22
 ### Ajouté
 - S3-7 GLM-4.5 et Kimi K2 : `python/s3/s3_7_glm_kimi.py` (tests d'abord : 71 tests sur CPU dont 10 sur de vrais poids ; 1 test GPU marqué, exclu de la CI), qui réutilise RMSNorm, SwiGLU, RoPE, `repeat_kv` et `KVCache` de S3-1, le MoE, le routeur par groupes, MLA et le chargement de S3-3 : `config_diff` (lecture d'une architecture par les clés qui changent), `GlmConfig` et `glm_config_from_hf` (tête liée, autre activation et autre RoPE refusés), comptes de paramètres, d'actifs et des nombres du fichier (biais de correction et couche MTP compris), `KimiConfig` et `kimi_config_from_hf` (YaRN lu), octets du fichier FP8, RoPE partiel (fréquences sur les coordonnées qui tournent), attention GLM (biais q k v, QK-norm par tête avant RoPE, têtes plus larges que le flux), routeur à un seul groupe (le biais choisit, les sigmoïdes sans biais pèsent), YaRN de MLA (bornes arrondies, facteur de cos et sin, échelle du softmax × mscale² ; égal à transformers), décodage e4m3fn bit à bit, déquantification et quantification FP8 par blocs de 128 × 128, conversion d'un fichier FP8, `GlmModel` et `KimiModel`, chargement tout ou rien (couche MTP écartée), génération avec cache.

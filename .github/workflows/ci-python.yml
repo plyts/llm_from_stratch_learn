@@ -111,6 +111,14 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: "22"
+      - name: Portail React (types, tests unitaires, script compilé identique au fichier commité)
+        working-directory: portal
+        run: |
+          npm ci
+          npm run typecheck
+          npm test
+          npm run build
+          git diff --exit-code -- ../guides/assets/portal.js
       - name: Installer Playwright (version figée)
         working-directory: tests/ui
         run: |

@@ -698,3 +698,25 @@ couche MTP est décrite d'après les noms de tenseurs du fichier et la configura
 l'entraînement n'est pas vérifié (article non lu), et le guide le formule avec prudence. (5) Les
 vitesses du banc viennent d'un seul passage et varient d'une exécution à l'autre ; le guide ne les
 présente pas comme celles de la machine de l'élève.
+
+## Livraison 25 — Portail en React (2026-12-22)
+
+| Exigence | Statut de preuve | Preuve / écart |
+|---|---|---|
+| Choix de l'élève : portail et tableau de bord en React, guides en HTML statique | EXÉCUTÉ ET VÉRIFIÉ | réponse « Portail en React » ; `portal/` est la source de `guides/index.html` ; les guides des modules restent en HTML généré (leurs blocs scellés doivent se déchiffrer hors ligne) |
+| Tests d'abord | EXÉCUTÉ ET VÉRIFIÉ | CAP-TEST-PORTAIL-01 : 31 tests unitaires rouges (modules absents) ; CAP-TEST-PORTAIL-02 : nouveau test de l'interface rouge sur l'ancien portail (bogue ERR-0033 reproduit), les 13 autres verts |
+| Comportement inchangé | EXÉCUTÉ ET VÉRIFIÉ | CAP-TEST-PORTAIL-04 : 14 tests de l'interface PASS sur les guides publics et les 24 guides scellés déchiffrés en mémoire (chargement sans erreur JS, page ouverte seule et en aperçu blob, cartes et états, thème mémorisé, mauvaise clé et essais comptés, blocs chiffrés chargés à la demande, WebCrypto sur le bloc factice, saisie / export / import JSON, mobile sans débordement, contraste WCAG AA) ; contraste du portail inchangé : 272 éléments de texte, ratio minimal 4,52:1 dans les deux thèmes |
+| Tests unitaires et types | EXÉCUTÉ ET VÉRIFIÉ | CAP-TEST-PORTAIL-03 : `tsc --noEmit` sans erreur, 31 tests Vitest PASS |
+| Hors ligne, sans Node pour l'élève | EXÉCUTÉ ET VÉRIFIÉ | script IIFE (aucun module ES), intégré à la page par `build_guides_data.py` ; test « page autonome » PASS sur la page copiée seule hors du dépôt |
+| Script compilé reproductible | EXÉCUTÉ ET VÉRIFIÉ (machine de l'IA) / CI à venir | deux compilations successives : même SHA-256 ; la CI recompile et compare au fichier commité |
+| Licences | EXÉCUTÉ ET VÉRIFIÉ | 5 avis MIT de React gardés dans le script ; texte complet dans `portal/LICENCES-TIERS.md` ; CREDITS complété |
+| Site GitHub Pages | EXÉCUTÉ ET VÉRIFIÉ (construction) / NON TESTÉ en ligne | `build_site.py --check` : 32 fichiers, aucun guide scellé en clair ; le site n'est pas encore en ligne : Pages doit être activé par l'élève |
+
+Compte rendu QA : 696 tests pytest PASS (14 désélectionnés : tests GPU), 31 tests Vitest PASS, `tsc --noEmit` sans erreur, 14 tests UI PASS, ruff propre, ci-verify OK, données des guides et site vérifiés, publications OK ; réinstallation depuis le lockfile (`npm ci`) puis recompilation : script identique (SHA-256).
+
+Compte rendu de l'auditeur : (1) Le texte affiché par le portail est identique à celui de l'ancienne
+page : comparaison du texte rendu par Chromium, 5 894 caractères de part et d'autre ; même feuille de
+style et mêmes classes (captures CAP-UI-index-*). (2) Le bogue ERR-0033 a été trouvé en lisant l'ancien code, puis reproduit par un
+test avant toute correction. (3) La reproductibilité du script compilé n'est vérifiée que sur la
+machine de l'IA tant que la CI n'a pas tourné. (4) Le portail ajoute 238 Ko à `guides/index.html`
+(262 Ko au total) ; la page reste un fichier unique.

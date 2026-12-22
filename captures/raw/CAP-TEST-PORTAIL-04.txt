@@ -1,0 +1,75 @@
+$ cd tests/ui && GUIDES_DIR=build/ui/guides node run-ui-tests.mjs --captures
+# date 2026-12-22 22:43 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.10GHz, 4 vCPU, 15.7 Gio RAM)
+pages testées : index.html, I-1.html, I-2.html, I-3.html, I-EXAM.html, S1-1.html, S1-2.html, S1-3.html, S1-4.html, S1-5.html, S1-6.html, S1-EXAM.html, S2-1.html, S2-2.html, S2-3.html, S2-4.html, S2-5.html, S2-6.html, S2-EXAM.html, S3-1.html, S3-2.html, S3-3.html, S3-4.html, S3-5.html, S3-6.html, S3-7.html
+PASS  les pages se chargent sans erreur JS ni image cassée
+PASS  page autonome : styles, JS et images actifs hors de guides/ et en aperçu blob
+PASS  tableau de bord : I-1 en cours, I-2 verrouillé avec champ de clé, 6 scénarios
+PASS  bascule de thème + mémorisation après rechargement
+PASS  boutons Copier (code) et NotebookLM
+PASS  mauvaise clé refusée, essais comptés
+PASS  blocs chiffrés chargés à la demande, un fichier par bloc (assets/locked/)
+PASS  WebCrypto ouvre un bloc scellé par Python (porte factice, clé connue)
+PASS  clé correcte saisie dans le tableau de bord : le lien d'aperçu reste affiché
+PASS  tableau de bord : saisie -> validé, export JSON, import JSON
+PASS  indices gradués cachés par défaut, révélés un par un
+PASS  zoom des captures au clic
+PASS  mobile : pas de défilement horizontal
+PASS  contraste WCAG AA (texte ≥ 4,5:1 ; grand texte ≥ 3:1) dans les deux thèmes
+
+14 PASS, 0 ERROR
+
+Contraste mesuré (ratio WCAG minimal par page et par thème) :
+  light index.html  éléments texte= 272  ratio min=4.52:1  (« S3 #16A34A »)
+  light I-1.html    éléments texte= 273  ratio min=4.86:1  (« PASS »)
+  light I-2.html    éléments texte= 229  ratio min=4.86:1  (« PASS »)
+  light I-3.html    éléments texte= 298  ratio min=4.86:1  (« PASS »)
+  light I-EXAM.html éléments texte= 130  ratio min=5.47:1  (« EXÉCUTÉ ET VÉRIFIÉ »)
+  light S1-1.html   éléments texte= 292  ratio min=4.86:1  (« PASS »)
+  light S1-2.html   éléments texte= 300  ratio min=4.86:1  (« PASS »)
+  light S1-3.html   éléments texte= 250  ratio min=4.86:1  (« PASS »)
+  light S1-4.html   éléments texte= 312  ratio min=4.86:1  (« PASS »)
+  light S1-5.html   éléments texte= 287  ratio min=4.86:1  (« PASS »)
+  light S1-6.html   éléments texte= 299  ratio min=4.86:1  (« PASS »)
+  light S1-EXAM.html éléments texte= 130  ratio min=5.47:1  (« EXÉCUTÉ ET VÉRIFIÉ »)
+  light S2-1.html   éléments texte= 498  ratio min=4.86:1  (« PASS »)
+  light S2-2.html   éléments texte= 278  ratio min=4.86:1  (« PASS »)
+  light S2-3.html   éléments texte= 349  ratio min=4.86:1  (« PASS »)
+  light S2-4.html   éléments texte= 438  ratio min=4.86:1  (« PASS »)
+  light S2-5.html   éléments texte= 354  ratio min=4.86:1  (« PASS »)
+  light S2-6.html   éléments texte= 456  ratio min=4.86:1  (« PASS »)
+  light S2-EXAM.html éléments texte= 142  ratio min=5.47:1  (« EXÉCUTÉ ET VÉRIFIÉ »)
+  light S3-1.html   éléments texte= 370  ratio min=4.86:1  (« PASS »)
+  light S3-2.html   éléments texte= 417  ratio min=4.86:1  (« PASS »)
+  light S3-3.html   éléments texte= 495  ratio min=4.86:1  (« PASS »)
+  light S3-4.html   éléments texte= 492  ratio min=4.86:1  (« PASS »)
+  light S3-5.html   éléments texte= 476  ratio min=4.86:1  (« PASS »)
+  light S3-6.html   éléments texte= 477  ratio min=4.86:1  (« PASS »)
+  light S3-7.html   éléments texte= 432  ratio min=4.86:1  (« PASS »)
+  dark  index.html  éléments texte= 272  ratio min=4.52:1  (« S3 #16A34A »)
+  dark  I-1.html    éléments texte= 273  ratio min=6.41:1  (« PASS »)
+  dark  I-2.html    éléments texte= 229  ratio min=6.41:1  (« PASS »)
+  dark  I-3.html    éléments texte= 298  ratio min=6.41:1  (« PASS »)
+  dark  I-EXAM.html éléments texte= 130  ratio min=10.44:1  (« texte brut »)
+  dark  S1-1.html   éléments texte= 292  ratio min=6.41:1  (« PASS »)
+  dark  S1-2.html   éléments texte= 300  ratio min=6.41:1  (« PASS »)
+  dark  S1-3.html   éléments texte= 250  ratio min=6.41:1  (« PASS »)
+  dark  S1-4.html   éléments texte= 312  ratio min=6.41:1  (« PASS »)
+  dark  S1-5.html   éléments texte= 287  ratio min=6.41:1  (« PASS »)
+  dark  S1-6.html   éléments texte= 299  ratio min=6.41:1  (« PASS »)
+  dark  S1-EXAM.html éléments texte= 130  ratio min=9.52:1  (« S1 Fondamentaux · S1-EXAM »)
+  dark  S2-1.html   éléments texte= 498  ratio min=6.41:1  (« PASS »)
+  dark  S2-2.html   éléments texte= 278  ratio min=6.41:1  (« PASS »)
+  dark  S2-3.html   éléments texte= 349  ratio min=6.41:1  (« PASS »)
+  dark  S2-4.html   éléments texte= 438  ratio min=6.41:1  (« PASS »)
+  dark  S2-5.html   éléments texte= 354  ratio min=6.41:1  (« PASS »)
+  dark  S2-6.html   éléments texte= 456  ratio min=6.41:1  (« PASS »)
+  dark  S2-EXAM.html éléments texte= 142  ratio min=8.38:1  (« S2 Construction · S2-EXAM »)
+  dark  S3-1.html   éléments texte= 370  ratio min=6.41:1  (« PASS »)
+  dark  S3-2.html   éléments texte= 417  ratio min=6.41:1  (« PASS »)
+  dark  S3-3.html   éléments texte= 495  ratio min=6.41:1  (« PASS »)
+  dark  S3-4.html   éléments texte= 492  ratio min=6.41:1  (« PASS »)
+  dark  S3-5.html   éléments texte= 476  ratio min=6.41:1  (« PASS »)
+  dark  S3-6.html   éléments texte= 477  ratio min=6.41:1  (« PASS »)
+  dark  S3-7.html   éléments texte= 432  ratio min=6.41:1  (« PASS »)
+
+# code de retour : 0

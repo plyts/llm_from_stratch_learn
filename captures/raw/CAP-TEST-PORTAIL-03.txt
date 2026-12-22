@@ -1,0 +1,13 @@
+$ bash -o pipefail -c 'cd portal && npm run --silent typecheck && npx vitest run 2>&1 | sed "s#$PWD#.#g"'
+# date 2026-12-22 22:41 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.10GHz, 4 vCPU, 15.7 Gio RAM)
+
+ RUN  v5.1.2 .
+
+
+ Test Files  3 passed (3)
+      Tests  31 passed (31)
+   Start at  22:41:14
+   Duration  566ms (tests 66%, transform 26%, import 7%, worker 1%)
+
+
+# code de retour : 0

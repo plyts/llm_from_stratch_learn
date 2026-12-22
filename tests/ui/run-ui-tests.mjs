@@ -208,6 +208,25 @@ await test("WebCrypto ouvre un bloc scellé par Python (porte factice, clé conn
   await ctx.close();
 });
 
+// Ajouté avec le portail React : avant lui, le tableau de bord était reconstruit juste après une
+// bonne clé, et le lien d'aperçu du bloc déchiffré disparaissait aussitôt affiché.
+await test("clé correcte saisie dans le tableau de bord : le lien d'aperçu reste affiché", async () => {
+  const { ctx, page } = await newPage();
+  await page.goto(url("index.html"));
+  await page.evaluate((fx) => { window.GATES = fx.gates; window.LOCKED_BLOCKS = fx.blocks; }, fixture);
+  await page.fill('li[data-module="I-2"] form.keyform input', " KA LO-test ");
+  await page.click('li[data-module="I-2"] form.keyform button');
+  const link = 'li[data-module="I-2"] a:has-text("Ouvrir guides/I-2.html")';
+  await page.waitForSelector(link, { timeout: 15000 });
+  const st = await page.textContent('li[data-module="I-2"] .state');
+  assert(st.includes("en cours"), "I-2 doit passer « en cours » : " + st);
+  assert(await page.$('li[data-module="I-2"] .status.pass'), "statut PASS affiché");
+  assert(!(await page.$('li[data-module="I-2"] form.keyform')), "le champ de clé disparaît une fois le bloc ouvert");
+  await page.waitForTimeout(300);
+  assert(await page.$(link), "le lien d'aperçu doit rester affiché");
+  await ctx.close();
+});
+
 await test("tableau de bord : saisie -> validé, export JSON, import JSON", async () => {
   const { ctx, page } = await newPage();
   await page.goto(url("index.html"));

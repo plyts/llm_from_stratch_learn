@@ -40,6 +40,7 @@ Guide : ouvrir `guides/index.html` dans un navigateur (fonctionne hors ligne).
 | PyTorch | 2.15.0 (CPU sous Linux, cu132 sous Windows) | `pyproject.toml`, `uv.lock` |
 | Rust | 1.97.0 | `rust-toolchain.toml`, `rust/Cargo.lock` |
 | Playwright (tests UI) | 1.63.0 | `tests/ui/package-lock.json` |
+| React · Vite · TypeScript (portail, Node 22 pour le modifier seulement) | 19.3.1 · 8.4.5 · 7.1.2 | `portal/package-lock.json` |
 
 ## Portes et clés
 
@@ -59,7 +60,7 @@ C'est un verrou pédagogique, pas une sécurité forte : les solutions de réfé
 ## Organisation
 
 `python/` référence · `exercises/` pages blanches · `rust/` portage · `golden/` tenseurs dorés ·
-`guides/` HTML · `companions/` Anki, NotebookLM, glossaire · `captures/` preuves (`INVENTAIRE.md`) ·
+`guides/` HTML · `portal/` portail React (source de `guides/index.html`) · `companions/` Anki, NotebookLM, glossaire · `captures/` preuves (`INVENTAIRE.md`) ·
 `journal/ERREURS.md` · `rapport/RAPPORT_VALIDATION.md` · `locked/` portes et blocs scellés.
 
 Licence MIT — crédits dans `CREDITS.md`.

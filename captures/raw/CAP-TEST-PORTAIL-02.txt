@@ -1,0 +1,31 @@
+$ cd tests/ui && node run-ui-tests.mjs
+# date 2026-12-22 22:32 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.10GHz, 4 vCPU, 15.7 Gio RAM)
+pages testées : index.html, I-1.html
+PASS  les pages se chargent sans erreur JS ni image cassée
+PASS  page autonome : styles, JS et images actifs hors de guides/ et en aperçu blob
+PASS  tableau de bord : I-1 en cours, I-2 verrouillé avec champ de clé, 6 scénarios
+PASS  bascule de thème + mémorisation après rechargement
+PASS  boutons Copier (code) et NotebookLM
+PASS  mauvaise clé refusée, essais comptés
+PASS  blocs chiffrés chargés à la demande, un fichier par bloc (assets/locked/)
+PASS  WebCrypto ouvre un bloc scellé par Python (porte factice, clé connue)
+ERROR clé correcte saisie dans le tableau de bord : le lien d'aperçu reste affiché
+      page.waitForSelector: Timeout 15000ms exceeded.
+Call log:
+[2m  - waiting for locator('li[data-module="I-2"] a:has-text("Ouvrir guides/I-2.html")') to be visible[22m
+
+PASS  tableau de bord : saisie -> validé, export JSON, import JSON
+PASS  indices gradués cachés par défaut, révélés un par un
+PASS  zoom des captures au clic
+PASS  mobile : pas de défilement horizontal
+PASS  contraste WCAG AA (texte ≥ 4,5:1 ; grand texte ≥ 3:1) dans les deux thèmes
+
+13 PASS, 1 ERROR
+
+Contraste mesuré (ratio WCAG minimal par page et par thème) :
+  light index.html  éléments texte= 272  ratio min=4.52:1  (« S3 #16A34A »)
+  light I-1.html    éléments texte= 273  ratio min=4.86:1  (« PASS »)
+  dark  index.html  éléments texte= 272  ratio min=4.52:1  (« S3 #16A34A »)
+  dark  I-1.html    éléments texte= 273  ratio min=6.41:1  (« PASS »)
+
+# code de retour : 1

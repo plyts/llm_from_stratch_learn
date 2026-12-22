@@ -1392,6 +1392,54 @@
   "origine": "IA"
  },
  {
+  "id": "CAP-TEST-PORTAIL-01",
+  "fichiers": [
+   "raw/CAP-TEST-PORTAIL-01.txt",
+   "CAP-TEST-PORTAIL-01.png"
+  ],
+  "date": "2026-12-22 22:33",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.10GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "bash -o pipefail -c 'cd portal && npx vitest run 2>&1 | sed \"s#$PWD#.#g\"'",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
+  "id": "CAP-TEST-PORTAIL-02",
+  "fichiers": [
+   "raw/CAP-TEST-PORTAIL-02.txt",
+   "CAP-TEST-PORTAIL-02.png"
+  ],
+  "date": "2026-12-22 22:32",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.10GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "cd tests/ui && node run-ui-tests.mjs",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
+  "id": "CAP-TEST-PORTAIL-03",
+  "fichiers": [
+   "raw/CAP-TEST-PORTAIL-03.txt",
+   "CAP-TEST-PORTAIL-03.png"
+  ],
+  "date": "2026-12-22 22:41",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.10GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "bash -o pipefail -c 'cd portal && npm run --silent typecheck && npx vitest run 2>&1 | sed \"s#$PWD#.#g\"'",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
+  "id": "CAP-TEST-PORTAIL-04",
+  "fichiers": [
+   "raw/CAP-TEST-PORTAIL-04.txt",
+   "CAP-TEST-PORTAIL-04.png"
+  ],
+  "date": "2026-12-22 22:43",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.10GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "cd tests/ui && GUIDES_DIR=build/ui/guides node run-ui-tests.mjs --captures",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
   "id": "CAP-TEST-S1",
   "fichiers": [
    "raw/CAP-TEST-S1.txt",
