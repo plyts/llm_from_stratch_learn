@@ -27,9 +27,8 @@ jobs:
           python-version: "3.12"
       - name: Construire et vérifier le site (aucun guide scellé en clair)
         run: python scripts/build_site.py
+      # le jeton du workflow ne peut pas activer Pages (« Resource not accessible by integration »)
       - uses: actions/configure-pages@v5
-        with:
-          enablement: true # active Pages (source GitHub Actions) si le jeton le permet
       - uses: actions/upload-pages-artifact@v4
         with:
           path: build/site
