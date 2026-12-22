@@ -19,6 +19,7 @@ uv run python scripts/telecharger_deepseek_biais.py
 uv run python scripts/telecharger_olmo2.py
 uv run python scripts/telecharger_gptoss.py
 uv run python scripts/telecharger_glm_kimi.py
+uv run python scripts/telecharger_qwen35.py
 uv run python scripts/telecharger_sms.py
 echo "== 4. Tests Python (CPU)"
 uv run pytest -q

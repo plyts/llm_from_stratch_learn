@@ -1498,7 +1498,232 @@ def gen_s3_7() -> dict[str, bytes]:
     return {"S3-7/glm_kimi_mini.safetensors": save(tensors)}
 
 
+def gen_s3_8() -> dict[str, bytes]:
+    """Trois oracles pour S3-8, calculés à la main en float64 (ni transformers ni notre modèle).
+
+    delta.* : règle delta à porte écrite comme dans l'article (forme matricielle, boucle sur les
+    jetons) : S_t = α_t (I - β_t k_t k_tᵀ) S_(t-1) + β_t k_t v_tᵀ, o_t = S_tᵀ q_t, avec α_t = exp(g_t)
+    et un état initial S_0 non nul (B 2, T 7, 3 têtes, clés de 4, valeurs de 3). L'état est rangé
+    (dk, dv) : une ligne par coordonnée de clé.
+    conv.* : convolution causale par canal (noyau 4, 5 canaux, T 6) puis SiLU, sans état puis avec
+    les 3 entrées précédentes en état ; nouvel état = 3 dernières entrées.
+    mini.* : mini-Qwen3.5 au format transformers : 4 blocs (3 Gated DeltaNet, puis 1 attention
+    complète à porte), RMSNorm (1 + w), têtes q de 8 (1 tête kv), RoPE sur les 4 premières
+    coordonnées, porte sigmoïde sur la sortie ; DeltaNet à 2 têtes de clés et 4 de valeurs, toutes
+    de 8 (chaque clé sert 2 valeurs consécutives), conv de 4, L2-norm de q et k, q × dk^-1/2, décroissance
+    g = -exp(A_log) · softplus(a + dt_bias), β = sigmoïde(b), RMSNorm à porte silu(z) ; MLP SwiGLU.
+    """
+    import math
+
+    # Graine et taille des têtes choisies pour un mini-modèle bien conditionné. Sur 10 graines et
+    # 3 tailles, l'écart relatif des logits float32 / float64 allait de 1,3e-6 à 2,7e-5 (têtes de
+    # valeurs de 3 coordonnées : un vecteur presque nul que la RMSNorm à porte agrandit). Ici, têtes
+    # de 8 et graine 3811 : 1,3e-6 calculé en float32, 1,3e-6 avec transformers en float32.
+    g = torch.Generator().manual_seed(3811)
+
+    def r(*shape, s=0.3):
+        return torch.randn(*shape, generator=g, dtype=torch.float64) * s
+
+    def silu(x):
+        return x / (1 + torch.exp(-x))
+
+    def softplus(x):
+        return torch.log1p(torch.exp(x))
+
+    # --- delta : forme matricielle, jeton par jeton
+    B, T, H, dk, dv = 2, 7, 3, 4, 3
+    q, k, v = r(B, T, H, dk, s=0.5), r(B, T, H, dk, s=0.5), r(B, T, H, dv)
+    k = k / k.norm(dim=-1, keepdim=True)  # clés unitaires, comme après la L2-norm du modèle
+    gl = -torch.rand(B, T, H, generator=g, dtype=torch.float64) * 1.5  # log α ≤ 0
+    beta = torch.rand(B, T, H, generator=g, dtype=torch.float64)
+    s0 = r(B, H, dk, dv)
+    o = torch.zeros(B, T, H, dv, dtype=torch.float64)
+    sT = torch.zeros(B, H, dk, dv, dtype=torch.float64)
+    eye = torch.eye(dk, dtype=torch.float64)
+    for b in range(B):
+        for h in range(H):
+            S = s0[b, h].clone()
+            for t in range(T):
+                kt, vt, bt = k[b, t, h][:, None], v[b, t, h][:, None], beta[b, t, h]
+                S = math.exp(gl[b, t, h]) * (eye - bt * kt @ kt.T) @ S + bt * kt @ vt.T
+                o[b, t, h] = S.T @ q[b, t, h]
+            sT[b, h] = S
+
+    # --- conv : somme explicite sur le noyau
+    Bc, Tc, Cc, K = 2, 6, 5, 4
+    cx, cw, cs = r(Bc, Tc, Cc, s=0.8), r(Cc, K, s=0.6), r(Bc, K - 1, Cc, s=0.8)
+
+    def conv(x, w, state):
+        full = torch.cat([state, x], dim=1)  # (B, K-1+T, C)
+        y = torch.zeros_like(x)
+        for t in range(x.shape[1]):
+            for j in range(K):
+                y[:, t] += w[:, j] * full[:, t + j]
+        return silu(y)
+
+    zero = torch.zeros(Bc, K - 1, Cc, dtype=torch.float64)
+    cy0, cy1 = conv(cx, cw, zero), conv(cx, cw, cs)
+    cnew = torch.cat([cs, cx], dim=1)[:, -(K - 1) :].contiguous()
+
+    # --- mini-Qwen3.5
+    V, C, L, h, kv, hd, F_ = 29, 24, 4, 2, 1, 8, 20
+    Hk, Hv, Dk, Dv = 2, 4, 8, 8
+    theta, prf, eps = 1e4, 0.5, 1e-6
+    rd = int(hd * prf)
+    Bm, Tm = 2, 9
+    types = ["linear_attention"] * 3 + ["full_attention"]
+    key_dim, value_dim = Hk * Dk, Hv * Dv
+    conv_dim = 2 * key_dim + value_dim
+
+    def r32(*shape, s=0.3):
+        return (torch.randn(*shape, generator=g) * s).float()
+
+    p = {
+        "model.embed_tokens.weight": r32(V, C, s=0.5),
+        "model.norm.weight": r32(C, s=0.2),
+        "lm_head.weight": r32(V, C, s=0.5),
+    }
+    for i, kind in enumerate(types):
+        pre = f"model.layers.{i}."
+        p[pre + "input_layernorm.weight"] = r32(C, s=0.2)
+        p[pre + "post_attention_layernorm.weight"] = r32(C, s=0.2)
+        p[pre + "mlp.gate_proj.weight"] = r32(F_, C)
+        p[pre + "mlp.up_proj.weight"] = r32(F_, C)
+        p[pre + "mlp.down_proj.weight"] = r32(C, F_)
+        if kind == "linear_attention":
+            la = pre + "linear_attn."
+            p[la + "in_proj_qkv.weight"] = r32(conv_dim, C)
+            p[la + "in_proj_z.weight"] = r32(value_dim, C)
+            p[la + "in_proj_b.weight"] = r32(Hv, C)
+            p[la + "in_proj_a.weight"] = r32(Hv, C)
+            p[la + "conv1d.weight"] = r32(conv_dim, 1, K, s=0.5)
+            p[la + "dt_bias"] = r32(Hv, s=0.5)
+            p[la + "A_log"] = r32(Hv, s=0.5)
+            p[la + "norm.weight"] = 1 + r32(Dv, s=0.2)
+            p[la + "out_proj.weight"] = r32(C, value_dim)
+        else:
+            sa = pre + "self_attn."
+            p[sa + "q_proj.weight"] = r32(h * hd * 2, C)
+            p[sa + "k_proj.weight"] = r32(kv * hd, C)
+            p[sa + "v_proj.weight"] = r32(kv * hd, C)
+            p[sa + "o_proj.weight"] = r32(C, h * hd)
+            p[sa + "q_norm.weight"] = r32(hd, s=0.2)
+            p[sa + "k_norm.weight"] = r32(hd, s=0.2)
+    idx = torch.randint(0, V, (Bm, Tm), generator=g)
+    W = {key: t.double() for key, t in p.items()}
+
+    def rms1p(x, w):  # RMSNorm (1 + w)
+        return x / torch.sqrt(x.pow(2).mean(-1, keepdim=True) + eps) * (1 + w)
+
+    def lin(x, w):
+        return x @ w.T
+
+    def rope(x):  # x (..., T, hd) : paires (i, i + rd/2) dans la tranche des rd premières
+        out = x.clone()
+        half = rd // 2
+        for t in range(x.shape[-2]):
+            for i in range(half):
+                ang = t * theta ** (-2 * i / rd)
+                a, b2 = x[..., t, i], x[..., t, i + half]
+                out[..., t, i] = a * math.cos(ang) - b2 * math.sin(ang)
+                out[..., t, i + half] = b2 * math.cos(ang) + a * math.sin(ang)
+        return out
+
+    x = W["model.embed_tokens.weight"][idx]
+    for i, kind in enumerate(types):
+        pre = f"model.layers.{i}."
+        hs = rms1p(x, W[pre + "input_layernorm.weight"])
+        if kind == "linear_attention":
+            la = pre + "linear_attn."
+            mixed = lin(hs, W[la + "in_proj_qkv.weight"])
+            z = lin(hs, W[la + "in_proj_z.weight"]).view(Bm, Tm, Hv, Dv)
+            bb = lin(hs, W[la + "in_proj_b.weight"])
+            aa = lin(hs, W[la + "in_proj_a.weight"])
+            cwm = W[la + "conv1d.weight"][:, 0, :]
+            full = torch.cat([torch.zeros(Bm, K - 1, conv_dim, dtype=torch.float64), mixed], 1)
+            y = torch.zeros_like(mixed)
+            for t in range(Tm):
+                for j in range(K):
+                    y[:, t] += cwm[:, j] * full[:, t + j]
+            y = silu(y)
+            qq = y[..., :key_dim].reshape(Bm, Tm, Hk, Dk)
+            kk = y[..., key_dim : 2 * key_dim].reshape(Bm, Tm, Hk, Dk)
+            vv = y[..., 2 * key_dim :].reshape(Bm, Tm, Hv, Dv)
+            qq = qq / torch.sqrt(qq.pow(2).sum(-1, keepdim=True) + 1e-6)
+            kk = kk / torch.sqrt(kk.pow(2).sum(-1, keepdim=True) + 1e-6)
+            bet = 1 / (1 + torch.exp(-bb))
+            gg = -torch.exp(W[la + "A_log"]) * softplus(aa + W[la + "dt_bias"])
+            core = torch.zeros(Bm, Tm, Hv, Dv, dtype=torch.float64)
+            eyek = torch.eye(Dk, dtype=torch.float64)
+            for b in range(Bm):
+                for j in range(Hv):
+                    hk = j // (Hv // Hk)  # la tête de clés j // 2 sert les valeurs j
+                    S = torch.zeros(Dk, Dv, dtype=torch.float64)
+                    for t in range(Tm):
+                        kt, vt = kk[b, t, hk][:, None], vv[b, t, j][:, None]
+                        bt = bet[b, t, j]
+                        S = torch.exp(gg[b, t, j]) * (eyek - bt * kt @ kt.T) @ S + bt * kt @ vt.T
+                        core[b, t, j] = S.T @ (qq[b, t, hk] / math.sqrt(Dk))
+            nrm = core / torch.sqrt(core.pow(2).mean(-1, keepdim=True) + eps)
+            out = nrm * W[la + "norm.weight"] * silu(z)
+            att = lin(out.reshape(Bm, Tm, value_dim), W[la + "out_proj.weight"])
+        else:
+            sa = pre + "self_attn."
+            qg = lin(hs, W[sa + "q_proj.weight"]).view(Bm, Tm, h, 2 * hd)
+            qh, gate = qg[..., :hd], qg[..., hd:].reshape(Bm, Tm, h * hd)
+            qh = rms1p(qh, W[sa + "q_norm.weight"]).transpose(1, 2)
+            kh = rms1p(
+                lin(hs, W[sa + "k_proj.weight"]).view(Bm, Tm, kv, hd), W[sa + "k_norm.weight"]
+            )
+            kh = kh.transpose(1, 2)
+            vh = lin(hs, W[sa + "v_proj.weight"]).view(Bm, Tm, kv, hd).transpose(1, 2)
+            qh, kh = rope(qh), rope(kh)
+            o_ = torch.zeros(Bm, h, Tm, hd, dtype=torch.float64)
+            for b in range(Bm):
+                for j in range(h):
+                    jk = j // (h // kv)
+                    sc = qh[b, j] @ kh[b, jk].T / math.sqrt(hd)
+                    sc = sc.masked_fill(torch.ones(Tm, Tm, dtype=torch.bool).triu(1), float("-inf"))
+                    o_[b, j] = torch.softmax(sc, -1) @ vh[b, jk]
+            o_ = o_.transpose(1, 2).reshape(Bm, Tm, h * hd) * (1 / (1 + torch.exp(-gate)))
+            att = lin(o_, W[sa + "o_proj.weight"])
+        x = x + att
+        h2 = rms1p(x, W[pre + "post_attention_layernorm.weight"])
+        mlp = lin(
+            silu(lin(h2, W[pre + "mlp.gate_proj.weight"])) * lin(h2, W[pre + "mlp.up_proj.weight"]),
+            W[pre + "mlp.down_proj.weight"],
+        )
+        x = x + mlp
+    logits = lin(rms1p(x, W["model.norm.weight"]), W["lm_head.weight"])
+
+    tensors = {f"mini.hf.{key}": t for key, t in p.items()}
+    tensors.update(
+        {
+            "delta.q": q,
+            "delta.k": k,
+            "delta.v": v,
+            "delta.g": gl,
+            "delta.beta": beta,
+            "delta.s0": s0,
+            "delta.o": o,
+            "delta.s": sT,
+            "conv.x": cx,
+            "conv.w": cw,
+            "conv.state": cs,
+            "conv.y0": cy0,
+            "conv.y1": cy1,
+            "conv.new_state": cnew,
+            "mini.idx": idx,
+            "mini.cfg": torch.tensor([V, C, L, h, kv, hd, F_, Hk, Hv, Dk, Dv, K]),
+            "mini.hyper": torch.tensor([theta, prf, eps], dtype=torch.float64),
+            "mini.out": logits.float(),
+        }
+    )
+    return {"S3-8/hybride_mini.safetensors": save(tensors)}
+
+
 GENERATORS = {
+    "S3-8": gen_s3_8,
     "S3-7": gen_s3_7,
     "S3-6": gen_s3_6,
     "S3-5": gen_s3_5,

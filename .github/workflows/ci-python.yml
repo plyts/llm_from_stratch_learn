@@ -71,6 +71,15 @@ jobs:
           key: glm-kimi-extraits-1346490443790f88-df08defea380fc11
       - name: Blocs 0 et 1 de GLM-4.5-Air et Kimi K2 (1,35 Go, lectures partielles) téléchargés si absents, SHA-256 vérifiés (tests « poids » de S3-7)
         run: uv run python scripts/telecharger_glm_kimi.py
+      - name: Qwen3.5-0.8B et description de Qwen3-Next-80B (cache)
+        uses: actions/cache@v4
+        with:
+          path: |
+            data/weights/qwen3.5-0.8B
+            data/weights/qwen3-next-80b
+          key: qwen35-next-04b1c301231dd422-aa507c6cd8d25d48
+      - name: Qwen3.5-0.8B (1,76 Go) et en-têtes de Qwen3-Next-80B (lectures partielles) téléchargés si absents, SHA-256 vérifiés (tests « poids » de S3-8)
+        run: uv run python scripts/telecharger_qwen35.py
       - name: Place disque avant OLMo 2 1B (5,9 Go)
         run: df -h / "$GITHUB_WORKSPACE"
       # Pas de cache pour OLMo : 5,9 Go ferait dépasser le quota de cache du dépôt (10 Go) et
