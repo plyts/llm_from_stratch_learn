@@ -1,0 +1,6 @@
+date,machine,mesure,B,T,valeur
+2026-12-22 18:40,"IA cloud Linux CPU 4 vCPU, Python 3.12.13",forward_ms_top2_1groupe,1,512,36.0
+2026-12-22 18:40,"IA cloud Linux CPU 4 vCPU, Python 3.12.13",forward_ms_top8_1groupe,1,512,48.2
+2026-12-22 18:40,"IA cloud Linux CPU 4 vCPU, Python 3.12.13",forward_ms_top8_4groupes_dont_2,1,512,52.3
+2026-12-22 18:40,"IA cloud Linux CPU 4 vCPU, Python 3.12.13",fp8_quant_ms_2048x7168,1,14680064,93.6
+2026-12-22 18:40,"IA cloud Linux CPU 4 vCPU, Python 3.12.13",fp8_dequant_ms_2048x7168,1,14680064,49.8

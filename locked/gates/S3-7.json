@@ -1,0 +1,248 @@
+{
+ "format": 1,
+ "porte": "S3-7",
+ "titre": "S3-7 GLM-4.5 et Kimi K2 : RoPE partiel, routeur à un groupe, YaRN de MLA, FP8",
+ "bloc_suivant": "S3-8",
+ "genere_le": "2026-12-22",
+ "exercices": [
+  {
+   "id": "E1",
+   "type": "calcul",
+   "etape": "Configurations et fichier",
+   "titre": "Paramètres, actifs, nombres du fichier",
+   "enonce": "Un modèle de type GLM-4.5 : V jetons, dimension C, L blocs dont les `dense` premiers ont un MLP SwiGLU de largeur F (3 matrices C × F) et les autres un MoE. Attention : h têtes q et kv têtes k, v de taille hd, biais sur q, k, v (pas sur o), et, si qk_norm, une RMSNorm de hd gains pour q et une pour k. Deux RMSNorm de C gains par bloc, une finale ; embedding et tête de sortie non liés. MoE : E experts SwiGLU de largeur Fm, un expert partagé de largeur Fm, un routeur E × C et un biais de correction de E nombres (un tampon : PAS un paramètre, mais rangé dans le fichier) ; k experts routés par jeton. Le fichier contient aussi UNE couche MTP : un bloc MoE complet (attention, deux normes, MoE, biais de correction), une copie de l'embedding et de la tête (2 · V · C), eh_proj (2C -> C, sans biais) et trois normes de C gains. Donne le nombre de paramètres (sans MTP ni biais de correction), les paramètres actifs par jeton (sans l'embedding ni les E − k experts routés non choisis), et les nombres rangés dans le fichier. `E1 = [total, actifs, nombres_du_fichier]`.",
+   "donnees": {
+    "V": 151552,
+    "C": 2048,
+    "L": 46,
+    "h": 64,
+    "kv": 4,
+    "hd": 128,
+    "F": 8192,
+    "Fm": 1536,
+    "E": 64,
+    "k": 4,
+    "dense": 3,
+    "qk_norm": true
+   },
+   "indices": [
+    "Attention : 2 · C · h · hd (q et o) + 2 · C · kv · hd (k et v) + les biais.",
+    "Le fichier = total + biais de correction des L − dense blocs MoE + la couche MTP.",
+    "Vérifie ta formule sur GLM-4.5-Air : total_size de l'index = 110 468 824 832."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "Sx+7aoiqDptDw76+OZsbeQ==",
+    "nonce": "PbNItw6pEv4uIMUt",
+    "aad": "S3-7/E1",
+    "ct": "VkLw73zMpAbgk0AdR+Iyu3rgLf6yZueZjqMxNBYKW+gSnAfVu0Q3Rs54IAEhJI/RhB/o2QVy2lyC6OXGULOVHn1pf/HiWKCJcA=="
+   }
+  },
+  {
+   "id": "E2",
+   "type": "code",
+   "etape": "RoPE partiel",
+   "titre": "partial_rope",
+   "enonce": "Dans `exercises/S3-7/porte_s3_7.py`, écris `partial_rope(x, rotary_dim, theta)` : x de forme (T, d) en float64, une tête aux positions 0 .. T − 1. Seules les rotary_dim premières coordonnées tournent, avec la convention « moitiés » de S3-1 À L'INTÉRIEUR de cette tranche : la coordonnée i (i < rotary_dim/2) tourne avec i + rotary_dim/2, d'un angle t · theta^(−2i/rotary_dim). Les d − rotary_dim dernières coordonnées sont rendues sans changement. Sortie (T, d).",
+   "donnees": {
+    "seed": 689490,
+    "T": 4,
+    "d": 8,
+    "theta": 10000.0,
+    "rotary_dim": 4
+   },
+   "indices": [
+    "Les fréquences se répartissent sur rotary_dim, pas sur d.",
+    "(a, b) -> (a cos − b sin, b cos + a sin) ; à la position 0, rien ne bouge.",
+    "x[:, rotary_dim:] ressort tel quel : ces coordonnées ne portent aucune position."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "+rnddHn6cYPpwna1OnUA6g==",
+    "nonce": "VCYImmqtl3h3hvi+",
+    "aad": "S3-7/E2",
+    "ct": "qNgr23klpzMQoKAmWKW94qKL2KNxdWhpITuzihC4igfYhgyxUe6sc8z4UrEVj9KIUfnDkFVYGcmVTet1"
+   }
+  },
+  {
+   "id": "E3",
+   "type": "code",
+   "etape": "L'attention de GLM",
+   "titre": "glm_attention",
+   "enonce": "Dans le même fichier, écris `glm_attention(q, k, v, gq, gk, rotary_dim, theta, eps)` : q (h, T, d), k et v (kv, T, d), gq et gk (d,), en float64 (projections et biais déjà appliqués). Pour chaque tête, RMSNorm sur ses d nombres (x / sqrt(moyenne(x²) + eps) · g, gq pour q, gk pour k), PUIS RoPE partiel (E2, positions 0 .. T − 1). La tête q numéro i lit la tête kv numéro i // (h / kv). Scores q·kᵀ × d^(−1/2), masque causal, softmax, × v. Sortie (h, T, d).",
+   "donnees": {
+    "seed": 44922,
+    "h": 4,
+    "kv": 2,
+    "T": 3,
+    "d": 8,
+    "rotary_dim": 4,
+    "theta": 100.0,
+    "eps": 1e-06
+   },
+   "indices": [
+    "La norme d'abord : la rotation ne change pas la norme, mais le gain g, si.",
+    "Têtes groupées : les têtes q 0 et 1 lisent la tête kv 0 quand h = 4 et kv = 2.",
+    "L'échelle porte sur toute la tête (d), pas sur la partie qui tourne."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "1iIMFWLSP45Lcj54gOE2Pg==",
+    "nonce": "jPhS99DpjlEnXyv4",
+    "aad": "S3-7/E3",
+    "ct": "y3N1akN/WD3gkb0yIIumcObyOdh1T184hYfLbtWsMy/lj6JWsWKNLjrhPPlzpGvafJMGUjt9fxO6vridAP7eEQNK"
+   }
+  },
+  {
+   "id": "E4",
+   "type": "code",
+   "etape": "Le routeur à un seul groupe",
+   "titre": "route_glm",
+   "enonce": "Dans le même fichier, écris `route_glm(logits, bias, k, scaling)` : logits (N, E) et bias (E,) en float64. s = sigmoïde(logits). Choisis pour chaque ligne les k experts aux plus grands s + bias, dans l'ordre décroissant de s + bias ; leurs poids sont leurs s (SANS le biais), divisés par leur somme, puis × scaling. Rends (idx (N, k), w (N, k)).",
+   "donnees": {
+    "seed": 795404,
+    "N": 5,
+    "E": 6,
+    "k": 2,
+    "scaling": 2.5
+   },
+   "indices": [
+    "Un seul groupe : pas de choix de groupes, un top-k ordinaire (S3-3 avec n_group = 1).",
+    "Le biais choisit, il ne pèse pas.",
+    "Après normalisation et échelle, chaque ligne de w somme à scaling."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "zE0b705FyVWpZwKuQO8nRg==",
+    "nonce": "Njsh18sQomXIxFK/",
+    "aad": "S3-7/E4",
+    "ct": "OcG9m2xP0KVUnrSxy1tSWrWlxup6DK39clD+TiLPWTkqUg0CGSNb8CsyzQWP1BaG4D37Ni0C3wfold5lQmJZkYp8y76U/Q2v4NpBi8ViLPI="
+   }
+  },
+  {
+   "id": "E5",
+   "type": "code",
+   "etape": "YaRN de MLA",
+   "titre": "mla_yarn",
+   "enonce": "Dans le même fichier, écris `mla_yarn(dim, theta, factor, orig, beta_fast, beta_slow, mscale, mscale_all, qk_dim)` qui rend (inv, af, scale). Fréquence de base de la paire i : theta^(−2i/dim). Indice réel de la paire qui fait r tours en orig positions : dim · ln(orig / (2π r)) / (2 ln theta). low = floor(cet indice pour r = beta_fast), high = ceil(pour r = beta_slow), puis low = max(low, 0), high = min(high, dim − 1), et high += 0,001 si low = high. Rampe : clamp((i − low) / (high − low), 0, 1) ; inv = base / factor × rampe + base × (1 − rampe). Avec m(f, x) = 0,1 · x · ln(f) + 1 : af = m(factor, mscale) / m(factor, mscale_all) ; scale = qk_dim^(−1/2) · m(factor, mscale_all)².",
+   "donnees": {
+    "dim": 32,
+    "theta": 10000.0,
+    "factor": 4.0,
+    "orig": 4096,
+    "beta_fast": 32.0,
+    "beta_slow": 1.0,
+    "mscale": 0.707,
+    "mscale_all": 1.0,
+    "qk_dim": 96
+   },
+   "indices": [
+    "beta_fast = beta_slow = 1 : floor et ceil d'un même nombre, la rampe devient une marche.",
+    "MLA porte l'allongement sur le softmax, au carré : q et k en portent chacun un.",
+    "La porte compare 2π / inv, af et 1 / scale, en floor(1000·x)."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "eqnuhStytAcP9+1Wb+E83w==",
+    "nonce": "LanacI41w3iNDgzI",
+    "aad": "S3-7/E5",
+    "ct": "L6vun1V0UJSfzXrUWQDccSacmNeO20MarsPSQbd3V5OJqvwT66DqF+H/7+ElnObjIP4k7A56VegE5Q=="
+   }
+  },
+  {
+   "id": "E6",
+   "type": "code",
+   "etape": "FP8 e4m3 par blocs",
+   "titre": "fp8_block_quant",
+   "enonce": "Dans le même fichier, écris `fp8_block_quant(w, block)` : w (R, K) en float64. Découpe w en blocs de block × block (les derniers peuvent être plus petits). Échelle d'un bloc : max |w| du bloc / 448. Code de chaque poids : w / échelle de son bloc, arrondi au plus proche nombre e4m3 (`.to(torch.float8_e4m3fn)` le fait). Rends (q, s) : q (R, K), les VALEURS des codes en float64 ; s (ceil(R / block), ceil(K / block)).",
+   "donnees": {
+    "seed": 66554,
+    "R": 6,
+    "K": 10,
+    "block": 4
+   },
+   "indices": [
+    "Le plus grand poids de chaque bloc devient ±448 : tout l'intervalle sert.",
+    "Une échelle par bloc, pas par ligne ni pour tout le tenseur.",
+    "La porte compare 512 · q (des entiers) et floor(10^6 · s)."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "qA+R0qv6+0dJ++cHTrg9fQ==",
+    "nonce": "0Qd1Ibev5boTtZsa",
+    "aad": "S3-7/E6",
+    "ct": "7uQBGmgdRl4CJeav6Se12tix02WD/HJIWM2j0yyqWDJXR8j7UQTRK2ga53t/YbTpqXAmJW4NwM3cT7BIVGhWa+zxyPXS9w=="
+   }
+  },
+  {
+   "id": "E7",
+   "type": "expliquer",
+   "etape": "Deux diffs de config.json",
+   "titre": "Explication notée",
+   "enonce": "Explique au tuteur (10 à 20 lignes) ce que GLM-4.5 et Kimi K2 changent aux modules S3-1 et S3-3, et pourquoi lire une architecture comme un diff de config.json : RoPE partiel (qu'apporte la moitié qui ne tourne pas ?), têtes q plus larges que le flux, biais q k v et QK-norm, routeur à un seul groupe et biais de correction (qui choisit, qui pèse), YaRN de MLA (marche, mscale²), FP8 par blocs (ce que coûtent les échelles, ce que le fichier garde d'inutile). Appuie-toi sur CAP-S3-027 (vrais fichiers). Grille /20 : exactitude 8, pourquoi 6, limites 4, clarté 2. Note ≥ 16 -> jeton `E7 = \"...\"`.",
+   "donnees": {
+    "sel_tuteur": "a225fbe8a52f8af1",
+    "note_min": 16
+   },
+   "indices": [
+    "CAP-S3-027 section 2 : les trois fichiers ont exactement le total_size de leur index ; Kimi K2 en garde 50,1 % de ce que coûterait le bfloat16.",
+    "Section 6 : sur 200 jetons, 1 expert de GLM-4.5-Air n'est jamais choisi, 83 de Kimi K2.",
+    "Section 8 : ré-encoder les vrais poids FP8 redonne le fichier octet pour octet."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "J9hSuLm+3YErGB9QRFbDXQ==",
+    "nonce": "hJSnC4s6BnAETUJN",
+    "aad": "S3-7/E7",
+    "ct": "PjUTwvwQCNqk+uE0zd9UN7XKbqYfHkE5Bm+oIwb1rcL2c/5TMuyK3a3OkaHzy6jaJKAqixMhXz+svAeFkVhHkCLCjB+pFe3ADw=="
+   }
+  },
+  {
+   "id": "E8",
+   "type": "anki",
+   "etape": "Révision J+1",
+   "titre": "Cartes Anki J+1",
+   "enonce": "Au moins un jour après le début de S3-7, sans notes : `E8 = [r1, r2, r3, r4]`.",
+   "donnees": {
+    "cartes": [
+     "Experts routés par bloc MoE dans Kimi K2 ?",
+     "Experts choisis par jeton dans Kimi K2 ?",
+     "Plus grande valeur finie du format e4m3fn ?",
+     "GLM-4.5-Air a-t-il la QK-norm ? (oui/non)"
+    ],
+    "idx": [
+     1,
+     2,
+     9,
+     12
+    ]
+   },
+   "indices": [
+    "Révise companions/anki/S3-7.csv.",
+    "La réponse attendue est le début du dos de la carte, avant le tiret long.",
+    "Les nombres sans guillemets ni espaces, les mots entre guillemets."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "Mz75aahyohK4Wc7EVp+xEA==",
+    "nonce": "AkCQDOOUspxnPc8A",
+    "aad": "S3-7/E8",
+    "ct": "kLAwg5ObAfCSVm0eOyjh7zdGazgHTz61hdcgZY1rjUM1mD3nE/ZtPxm0LJvePvOwwxn6Q3KDRvGw9r7fa79dvyU="
+   }
+  }
+ ],
+ "cle": {
+  "kdf": "pbkdf2-sha256",
+  "iter": 200000,
+  "salt": "4OeoZfeUHcZDubVmoeWQAw==",
+  "hash": "MQetExlETszjC6b+bYP57LeDj7DuZDjDXm08eGByWsY="
+ }
+}

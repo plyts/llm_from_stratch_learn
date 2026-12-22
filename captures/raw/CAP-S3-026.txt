@@ -1,0 +1,6 @@
+$ uv run pytest tests/test_s3_7_glm_kimi.py -m 'not gpu' -q -p no:cacheprovider
+# date 2026-12-22 19:20 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.10GHz, 4 vCPU, 15.7 Gio RAM)
+.......................................................................  [100%]
+71 passed, 1 deselected in 29.19s
+
+# code de retour : 0

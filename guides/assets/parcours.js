@@ -198,8 +198,8 @@ window.PARCOURS = [
     "id": "S3-7",
     "titre": "GLM-4.5 et Kimi K2",
     "ouvert_par": "S3-6",
-    "produit": false,
-    "fichier": null
+    "produit": true,
+    "fichier": "S3-7.html"
    },
    {
     "id": "S3-8",

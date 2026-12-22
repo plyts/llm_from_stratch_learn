@@ -61,6 +61,16 @@ jobs:
           key: gptoss-20b-extraits-3063ee31699da94a
       - name: Blocs 0 et 1 de gpt-oss-20b (environ 1 Go, lectures partielles) téléchargés si absents, SHA-256 vérifiés (tests « poids » de S3-6)
         run: uv run python scripts/telecharger_gptoss.py
+      - name: Extraits de GLM-4.5-Air, GLM-4.5 et Kimi K2 (cache)
+        uses: actions/cache@v4
+        with:
+          path: |
+            data/weights/glm45-air
+            data/weights/glm45
+            data/weights/kimi-k2
+          key: glm-kimi-extraits-1346490443790f88-df08defea380fc11
+      - name: Blocs 0 et 1 de GLM-4.5-Air et Kimi K2 (1,35 Go, lectures partielles) téléchargés si absents, SHA-256 vérifiés (tests « poids » de S3-7)
+        run: uv run python scripts/telecharger_glm_kimi.py
       - name: Place disque avant OLMo 2 1B (5,9 Go)
         run: df -h / "$GITHUB_WORKSPACE"
       # Pas de cache pour OLMo : 5,9 Go ferait dépasser le quota de cache du dépôt (10 Go) et

@@ -1,0 +1,42 @@
+$ PORTE_MASQUER=1 uv run python scripts/demo_porte_reference.py S3-7
+# date 2026-12-22 19:22 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.10GHz, 4 vCPU, 15.7 Gio RAM)
+### 1. Porte S3-7 fermée : élève sans réponse
+SKIP  E1 Paramètres, actifs, nombres du fichier (pas de réponse ou exception)
+SKIP  E2 partial_rope (pas de réponse ou exception)
+SKIP  E3 glm_attention (pas de réponse ou exception)
+SKIP  E4 route_glm (pas de réponse ou exception)
+SKIP  E5 mla_yarn (pas de réponse ou exception)
+SKIP  E6 fp8_block_quant (pas de réponse ou exception)
+SKIP  E7 Explication notée (pas de réponse ou exception)
+SKIP  E8 Cartes Anki J+1 (pas de réponse ou exception)
+
+Fragments gagnés : 0/8 (présentés dans le désordre)
+
+### 2. Porte S3-7 avec les solutions de référence (fragments masqués)
+PASS  E1 Paramètres, actifs, nombres du fichier
+PASS  E2 partial_rope
+PASS  E3 glm_attention
+PASS  E4 route_glm
+PASS  E5 mla_yarn
+PASS  E6 fp8_block_quant
+PASS  E7 Explication notée
+PASS  E8 Cartes Anki J+1
+
+Fragments gagnés : 8/8 (présentés dans le désordre)
+  [YaRN de MLA] ■■■
+  [FP8 e4m3 par blocs] ■■■
+  [Le routeur à un seul groupe] ■■■
+  [Configurations et fichier] ■■■
+  [Révision J+1] ■■■
+  [Deux diffs de config.json] ■■■
+  [L'attention de GLM] ■■■
+  [RoPE partiel] ■■■
+
+Tous les exercices sont réussis. Remets les fragments dans l'ordre logique du module,
+joins-les par des tirets, puis : python porte.py open S3-8 <clé>
+
+### 3. Mauvaise clé pour le bloc suivant
+Le bloc S3-8 n'est pas encore scellé dans le dépôt (pas encore produit).
+Clé : INCORRECTE
+
+# code de retour : 0

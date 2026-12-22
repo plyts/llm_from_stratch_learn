@@ -32,6 +32,7 @@ Oracles indépendants de notre code :
 
 import json
 import math
+import sys
 from pathlib import Path
 
 import pytest
@@ -185,7 +186,7 @@ def hf_kimi_config(c):
         first_k_dense_replace=c.first_k_dense,
         norm_topk_prob=c.norm_topk_prob,
         routed_scaling_factor=c.routed_scaling_factor,
-        rope_parameters={"rope_theta": c.rope_theta, **c.rope_scaling},
+        rope_parameters={"rope_theta": c.rope_theta, **(c.rope_scaling or {})},
         rope_interleave=c.rope_interleave,
         rms_norm_eps=c.rms_eps,
         max_position_embeddings=c.context_length,
@@ -613,7 +614,9 @@ def test_moe_glm_egal_a_transformers():
     torch.manual_seed(10)
     ref = _perturb(G.Glm4MoeMoE(hf_glm_config(c)), 10)
     ours = GK.MoE(c).eval()
-    DS.load_hf_weights(ours, DS.convert_hf(ref.state_dict()))
+    # convert_hf (S3-3) reconnaît les noms complets « mlp.experts.gate_up_proj » : préfixe ajouté
+    sd = DS.convert_hf({f"mlp.{k}": v for k, v in ref.state_dict().items()})
+    DS.load_hf_weights(ours, {k.removeprefix("mlp."): v for k, v in sd.items()})
     x = torch.randn(2, 7, c.d_model)
     with torch.no_grad():
         assert close(ours(x), ref(x))
@@ -840,7 +843,10 @@ def test_generation_glm_avec_cache_egale_a_transformers():
     x = ids(1, 5, c.vocab_size, seed=15)
     a = GK.generate(m, x, 8, use_cache=True)
     b = GK.generate(m, x, 8, use_cache=False)
-    r = ref.generate(x, max_new_tokens=8, do_sample=False, pad_token_id=0)
+    # masque explicite : sans lui, generate masque les jetons égaux à pad_token_id du prompt
+    r = ref.generate(
+        x, attention_mask=torch.ones_like(x), max_new_tokens=8, do_sample=False, pad_token_id=0
+    )
     assert torch.equal(a, b) and torch.equal(a, r)
 
 
@@ -880,7 +886,10 @@ def test_generation_kimi_avec_cache_mla_egale_a_transformers():
     x = ids(1, 14, c.vocab_size, seed=18)
     a = DS.generate(m, x, 6, use_cache=True, absorb=True)
     b = DS.generate(m, x, 6, use_cache=False)
-    r = ref.generate(x, max_new_tokens=6, do_sample=False, pad_token_id=0)
+    # masque explicite : sans lui, generate masque les jetons égaux à pad_token_id du prompt
+    r = ref.generate(
+        x, attention_mask=torch.ones_like(x), max_new_tokens=6, do_sample=False, pad_token_id=0
+    )
     assert torch.equal(a, b) and torch.equal(a, r)
 
 
@@ -942,6 +951,37 @@ def test_cle_manquante_ou_forme_fausse_tout_ou_rien():
     assert all(torch.equal(v, avant[k]) for k, v in m2.state_dict().items())
 
 
+def test_couche_mtp_du_fichier_ecartee_au_chargement():
+    """Le fichier range la couche MTP après la dernière couche (noms du vrai index de GLM-4.5-Air,
+    couche 46) : elle est écartée au chargement ; une couche au-delà reste une clé en trop.
+    Ajouté après le premier passage des mutants (« couches MTP gardées » survivait)."""
+    c = gcfg()
+    assert c.n_mtp_layers == 1
+    m, ref = glm_twins(c, seed=21)
+    sd = dict(ref.state_dict())
+    L, C, V = c.n_layers, c.d_model, c.vocab_size
+    g = torch.Generator().manual_seed(21)
+    shapes = {
+        "eh_proj.weight": (C, 2 * C),
+        "enorm.weight": (C,),
+        "hnorm.weight": (C,),
+        "embed_tokens.weight": (V, C),
+        "shared_head.head.weight": (V, C),
+        "shared_head.norm.weight": (C,),
+        "self_attn.q_proj.weight": (c.n_heads * c.head_dim, C),
+        "mlp.experts.0.gate_proj.weight": (c.moe_d_ff, C),
+        "mlp.gate.e_score_correction_bias": (c.n_routed_experts,),
+    }
+    mtp = {f"model.layers.{L}.{n}": torch.randn(*s, generator=g) for n, s in shapes.items()}
+    m2 = GK.glm_load_hf_weights(GK.GlmModel(c).eval(), {**sd, **mtp})
+    x = ids(2, 7, V, seed=21)
+    with torch.no_grad():
+        assert torch.equal(m2(x), m(x))
+    trop = {**sd, f"model.layers.{L + 1}.input_layernorm.weight": torch.ones(C)}
+    with pytest.raises(KeyError):
+        GK.glm_load_hf_weights(GK.GlmModel(c), trop)
+
+
 # ------------------------------------------------------------------ vrais fichiers
 
 
@@ -952,6 +992,7 @@ def _tg():
         "tgk", ROOT / "scripts" / "telecharger_glm_kimi.py"
     )
     tg = importlib.util.module_from_spec(spec)
+    sys.modules["tgk"] = tg  # ses dataclasses retrouvent leur module
     spec.loader.exec_module(tg)
     return tg
 
@@ -1127,8 +1168,14 @@ def test_vrai_bloc_0_glm_air_egal_a_transformers(glm_x):
     raw, c1, sd = _glm_reduit(glm_x)
     ours = GK.GlmModel(c1).eval()
     GK.glm_load_hf_weights(ours, sd)
-    hc = transformers.Glm4MoeConfig(
-        **{**raw, "num_hidden_layers": 1, "vocab_size": c1.vocab_size, "model_type": None}
+    hc = transformers.Glm4MoeConfig(  # pad_token_id du vrai vocabulaire : hors des lignes gardées
+        **{
+            **raw,
+            "num_hidden_layers": 1,
+            "vocab_size": c1.vocab_size,
+            "model_type": None,
+            "pad_token_id": None,
+        }
     )
     hc._attn_implementation = "eager"
     with torch.device("meta"):

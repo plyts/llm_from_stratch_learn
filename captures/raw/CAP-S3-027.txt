@@ -1,0 +1,103 @@
+$ uv run python python/s3/s3_7_experiences.py --bench
+# date 2026-12-22 18:40 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.10GHz, 4 vCPU, 15.7 Gio RAM)
+
+## 1. Deux nouvelles architectures lues comme des diffs de config.json (vrais fichiers)
+  GLM-4.5-Air -> GLM-4.5 : 8 clés changent
+    first_k_dense_replace            1                                      -> 3
+    hidden_size                      4096                                   -> 5120
+    intermediate_size                10944                                  -> 12288
+    moe_intermediate_size            1408                                   -> 1536
+    n_routed_experts                 128                                    -> 160
+    num_hidden_layers                46                                     -> 92
+    routed_scaling_factor            1.0                                    -> 2.5
+    use_qk_norm                      False                                  -> True
+  DeepSeek-V3 -> Kimi K2 : 20 clés changent
+    aux_loss_alpha                   None                                   -> 0.001
+    bos_token_id                     0                                      -> 163584
+    eos_token_id                     1                                      -> 163585
+    ep_size                          1                                      -> None
+    first_k_dense_replace            3                                      -> 1
+    max_position_embeddings          163840                                 -> 131072
+    model_type                       deepseek_v3                            -> kimi_k2
+    n_group                          8                                      -> 1
+    n_routed_experts                 256                                    -> 384
+    num_attention_heads              128                                    -> 64
+    num_key_value_heads              128                                    -> 64
+    num_nextn_predict_layers         1                                      -> 0
+    pretraining_tp                   None                                   -> 1
+    rope_scaling                     {'beta_fast': 32, 'beta_slow': 1, 'fac -> {'beta_fast': 1.0, 'beta_slow': 1.0, '
+    rope_theta                       10000                                  -> 50000.0
+    routed_scaling_factor            2.5                                    -> 2.827
+    seq_aux                          None                                   -> True
+    topk_group                       4                                      -> 1
+    vocab_size                       129280                                 -> 163840
+
+## 2. Paramètres, actifs, contenu du fichier (calculés, comparés aux vrais index)
+  GLM-4.5-Air  : 106 852 245 504 paramètres, 12 803 366 912 actifs (12.0%) ; fichier 110 468 824 832 nombres, total_size 110 468 824 832 : égal True
+  GLM-4.5      : 352 797 814 784 paramètres, 32 856 305 664 actifs (9.3%) ; fichier 358 337 791 296 nombres, total_size 358 337 791 296 : égal True
+  Kimi K2      : 1 026 408 209 408 paramètres, 31 687 072 768 actifs (3.1%) ; fichier 1 029 173 249 888 octets + 6 832 (tampons inv_freq) = 1 029 173 256 720, total_size 1 029 173 256 720 : égal True
+    en bfloat16 il faudrait 2 052 816 418 816 octets : FP8 en garde 50.1%
+  DeepSeek-V3  : 671 026 404 352 paramètres, 36 625 603 584 actifs
+  cache par jeton (bfloat16) : GLM-4.5-Air (GQA, 8 têtes kv) 188 416 octets ; Kimi K2 (MLA, 576 nombres) 70 272 octets
+
+## 3. RoPE partiel de GLM (calculé)
+  tête de 128, 64 coordonnées tournent (32 paires), 64 ne bougent jamais ; θ = 1000000
+  longueurs d'onde : de 6.28 à 4 080 185 positions
+  sur toute la tête (θ^(-2i/128)), la plus basse fréquence serait 1.241e-06 ; ici 1.540e-06 (θ^(-2i/64) : presque la même plage, deux fois moins de paires)
+  q à    5, k à    2 : score  10.2835 dont partie fixe   9.5868
+  q à 1005, k à 1002 : score  10.2835 dont partie fixe   9.5868
+  q à    5, k à    4 : score  10.5162 dont partie fixe   9.5868
+
+## 4. YaRN de MLA : la marche de Kimi K2 et la rampe de DeepSeek-V3 (calculé)
+  Kimi K2 : d(1 tour) = 19.16 -> floor 19, ceil 20 ; 20 paires gardées, 12 divisées par 32, 0 entre les deux
+  mscale(32) = 1.3466 ; facteur de cos et sin 1.0 ; échelle du softmax 0.130861 = 192^-0,5 × 1.3466² (sans YaRN : 0.072169)
+  DeepSeek-V3 (beta 32 / 1, facteur 40, θ 10 000) : paires 11 à 22 sur la rampe (12) ; échelle du softmax 0.135234
+
+## 5. Miniatures contre transformers (poids aléatoires, mesuré)
+  GLM-4.5 (QK-norm)    : écart max 9.54e-07 (|logit| max 5.1)
+  GLM-4.5-Air          : écart max 9.54e-07 (|logit| max 4.9)
+  RoPE complet         : écart max 1.91e-06 (|logit| max 5.1)
+  Kimi, marche         : écart max 6.91e-06 (|logit| max 6.7)
+  Kimi, sans YaRN      : écart max 7.87e-06 (|logit| max 5.9)
+  GLM, génération gloutonne de 12 jetons : [4, 11, 18, 32, 32, 32, 28, 19, 35, 35, 35, 35, 15, 35, 21] ; égale : True
+
+## 6. Vrais routeurs du bloc 1 sur un vrai texte de 200 jetons (mesuré)
+  GLM-4.5-Air : 200 jetons × 8 = 1600 choix parmi 128 experts ; 1 experts jamais choisis ; charge max 27 = 2.16 × la moyenne
+    somme des poids routés par jeton : 1.0000 (= routed_scaling_factor 1.0)
+    sans le biais de correction : 175 jetons sur 200 changent d'au moins un expert (biais de +26.219 à +26.388)
+    contrefactuel 8 groupes dont 4 (le modèle n'a pas été entraîné ainsi) : 175 jetons sur 200 changeraient d'expert
+    contrefactuel 4 groupes dont 2 (le modèle n'a pas été entraîné ainsi) : 197 jetons sur 200 changeraient d'expert
+  Kimi K2 : 200 jetons × 8 = 1600 choix parmi 384 experts ; 83 experts jamais choisis ; charge max 37 = 8.88 × la moyenne
+    somme des poids routés par jeton : 2.8270 (= routed_scaling_factor 2.827)
+    sans le biais de correction : 200 jetons sur 200 changent d'au moins un expert (biais de -0.507 à +0.176)
+    contrefactuel 8 groupes dont 4 (le modèle n'a pas été entraîné ainsi) : 171 jetons sur 200 changeraient d'expert
+    contrefactuel 4 groupes dont 2 (le modèle n'a pas été entraîné ainsi) : 198 jetons sur 200 changeraient d'expert
+
+## 7. Biais de correction de tous les blocs MoE (vrais tenseurs, mesuré)
+  GLM-4.5-Air : 46 blocs × 128 experts ; étendue par bloc de 0.077 à 0.375 ; moyenne globale 17.213
+  Kimi K2 : 60 blocs × 384 experts ; étendue par bloc de 0.109 à 0.783 ; moyenne globale -0.000
+
+## 8. FP8 e4m3 du vrai fichier de Kimi K2 (mesuré)
+  layers.0.self_attn.kv_a_proj_with_mqa  (576, 7168) : 280 échelles ; = transformers True ; ré-encodé à l'octet True ; ±448 0.0089% ; zéros 0.00%
+  layers.0.self_attn.q_b_proj            (12288, 1536) : 1152 échelles ; = transformers True ; ré-encodé à l'octet True ; ±448 0.0090% ; zéros 0.00%
+  layers.0.mlp.down_proj                 (7168, 18432) : 8064 échelles ; = transformers True ; ré-encodé à l'octet True ; ±448 0.0094% ; zéros 0.00%
+  layers.1.self_attn.o_proj              (7168, 8192) : 3584 échelles ; = transformers True ; ré-encodé à l'octet True ; ±448 0.0102% ; zéros 0.00%
+  tampon rotary_emb.inv_freq du fichier : 56 valeurs bfloat16, écart max à θ^(-i/56) 3.12e-03 (relatif) ; jamais lu
+
+## 9. Vrais blocs 0 contre transformers (mesuré)
+  GLM-4.5-Air : bloc 0 + norme finale = transformers à 1e-5 près (2.7 s)
+  Kimi K2 : bloc 0 + norme finale = transformers à 1e-5 près (5.6 s)
+  GLM-4.5-Air, texte long : norme moyenne de l'embedding 0.661, après le bloc 0 1.624
+
+## 10. Banc d'essai CPU (float32)
+  mini-GLM, forward T = 512, top2_1groupe           :    36.0 ms
+  mini-GLM, forward T = 512, top8_1groupe           :    48.2 ms
+  mini-GLM, forward T = 512, top8_4groupes_dont_2   :    52.3 ms
+  fp8_quant    2048 × 7168 :    93.6 ms ( 156.8 M poids/s)
+  fp8_dequant  2048 × 7168 :    49.8 ms ( 294.8 M poids/s)
+  aller-retour FP8 (poids gaussiens) : erreur relative médiane 0.0217, erreur absolue max 0.1876
+  écrit : benchmarks/results/s3_7_glm_kimi_cpu.csv
+
+pic de mémoire résidente du processus : 6.29 Gio
+
+# code de retour : 0

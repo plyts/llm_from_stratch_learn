@@ -1,0 +1,103 @@
+$ uv run python scripts/mutants_s3_7.py
+# date 2026-12-22 19:41 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.10GHz, 4 vCPU, 15.7 Gio RAM)
+tué     config_diff : clés absentes d'un côté oubliées           1 failed, 70 passed, 1 deselected in 27.96s
+        tué par : test_diff_de_configurations
+tué     glm_config_from_hf : tête liée acceptée                  1 failed, 70 passed, 1 deselected in 26.39s
+        tué par : test_config_glm_depuis_dict_et_refus
+tué     glm_config_from_hf : YaRN accepté                        1 failed, 70 passed, 1 deselected in 27.74s
+        tué par : test_config_glm_depuis_dict_et_refus
+tué     glm_config_from_hf : MTP ignorée                         2 failed, 69 passed, 1 deselected in 25.92s
+        tué par : test_config_glm_depuis_dict_et_refus, test_vrais_comptes_contre_transformers_et_total_size
+tué     comptes : biais q k v oubliés                            3 failed, 68 passed, 1 deselected in 30.01s
+        tué par : test_comptes_glm_mini_egaux_a_transformers, test_elements_du_fichier_glm_mtp_comprise, test_vrais_comptes_contre_transformers_et_total_size
+tué     comptes : une norme QK au lieu de deux                   3 failed, 68 passed, 1 deselected in 54.35s
+        tué par : test_comptes_glm_mini_egaux_a_transformers, test_elements_du_fichier_glm_mtp_comprise, test_vrais_comptes_contre_transformers_et_total_size
+tué     comptes : routeur oublié                                 3 failed, 68 passed, 1 deselected in 54.91s
+        tué par : test_comptes_glm_mini_egaux_a_transformers, test_elements_du_fichier_glm_mtp_comprise, test_vrais_comptes_contre_transformers_et_total_size
+tué     fichier GLM : biais de correction oubliés                2 failed, 69 passed, 1 deselected in 24.91s
+        tué par : test_elements_du_fichier_glm_mtp_comprise, test_vrais_comptes_contre_transformers_et_total_size
+tué     fichier GLM : MTP sans eh_proj                           2 failed, 69 passed, 1 deselected in 23.36s
+        tué par : test_elements_du_fichier_glm_mtp_comprise, test_vrais_comptes_contre_transformers_et_total_size
+tué     actifs : experts partagés retirés aussi                  1 failed, 70 passed, 1 deselected in 24.49s
+        tué par : test_actifs_glm
+tué     octets FP8 : échelles non comptées                       2 failed, 69 passed, 1 deselected in 26.56s
+        tué par : test_octets_fp8_par_blocs_de_128, test_vrais_comptes_contre_transformers_et_total_size
+tué     octets FP8 : biais de correction en bfloat16             2 failed, 69 passed, 1 deselected in 24.12s
+        tué par : test_octets_fp8_par_blocs_de_128, test_vrais_comptes_contre_transformers_et_total_size
+tué     kimi_config_from_hf : YaRN perdu                         2 failed, 69 passed, 1 deselected in 23.46s
+        tué par : test_config_kimi_depuis_dict, test_vrai_bloc_0_kimi_k2_egal_a_transformers
+tué     fréquences sur head_dim au lieu de rotary_dim            12 failed, 59 passed, 1 deselected in 24.67s
+        tué par : test_frequences_sur_rotary_dim_pas_head_dim, test_rope_partiel_egal_a_transformers, test_attention_glm_egale_a_transformers[glm45], test_attention_glm_egale_a_transformers[air], test_attention_glm_egale_a_transformers[sans-biais], test_mini_glm_logits_egaux_a_transformers[glm45], test_mini_glm_logits_egaux_a_transformers[air], test_mini_glm_logits_egaux_a_transformers[groupes], test_generation_glm_avec_cache_egale_a_transformers, test_tenseur_dore, test_vrai_bloc_0_glm_air_egal_a_transformers, test_vrai_routage_du_bloc_1_glm_air
+tué     RoPE partiel : la fin tourne aussi                       15 failed, 56 passed, 1 deselected in 25.78s
+        tué par : test_rope_partiel_laisse_la_fin_intacte, test_rope_partiel_egal_a_transformers, test_attention_glm_egale_a_transformers[glm45], test_attention_glm_egale_a_transformers[air], test_attention_glm_egale_a_transformers[sans-biais], test_attention_glm_egale_a_transformers[rope-complet], test_qk_norm_avant_rope_et_tete_par_tete, test_mini_glm_logits_egaux_a_transformers[glm45], test_mini_glm_logits_egaux_a_transformers[air], test_mini_glm_logits_egaux_a_transformers[dense-rope-complet], test_mini_glm_logits_egaux_a_transformers[groupes], test_generation_glm_avec_cache_egale_a_transformers, test_tenseur_dore, test_vrai_bloc_0_glm_air_egal_a_transformers, test_vrai_routage_du_bloc_1_glm_air
+tué     RoPE partiel : tourne la FIN de la tête                  13 failed, 58 passed, 1 deselected in 26.03s
+        tué par : test_rope_partiel_laisse_la_fin_intacte, test_rope_partiel_egal_a_transformers, test_attention_glm_egale_a_transformers[glm45], test_attention_glm_egale_a_transformers[air], test_attention_glm_egale_a_transformers[sans-biais], test_qk_norm_avant_rope_et_tete_par_tete, test_mini_glm_logits_egaux_a_transformers[glm45], test_mini_glm_logits_egaux_a_transformers[air], test_mini_glm_logits_egaux_a_transformers[groupes], test_generation_glm_avec_cache_egale_a_transformers, test_tenseur_dore, test_vrai_bloc_0_glm_air_egal_a_transformers, test_vrai_routage_du_bloc_1_glm_air
+tué     k_proj sans biais                                        20 failed, 51 passed, 1 deselected in 21.27s
+        tué par : test_comptes_glm_mini_egaux_a_transformers, test_rope_partiel_egal_a_transformers, test_attention_glm_egale_a_transformers[glm45], test_attention_glm_egale_a_transformers[air], test_attention_glm_egale_a_transformers[rope-complet], test_attention_glm_noms_formes_et_biais, test_qk_norm_avant_rope_et_tete_par_tete, test_attention_glm_causale, test_mini_glm_logits_egaux_a_transformers[glm45], test_mini_glm_logits_egaux_a_transformers[air], test_mini_glm_logits_egaux_a_transformers[dense-rope-complet], test_mini_glm_logits_egaux_a_transformers[groupes], test_noms_glm_comme_transformers, test_generation_glm_avec_cache_egale_a_transformers, test_cache_glm_par_morceaux, test_tenseur_dore, test_cle_manquante_ou_forme_fausse_tout_ou_rien, test_couche_mtp_du_fichier_ecartee_au_chargement, test_vrai_bloc_0_glm_air_egal_a_transformers, test_vrai_routage_du_bloc_1_glm_air
+tué     o_proj avec biais                                        20 failed, 51 passed, 1 deselected in 20.96s
+        tué par : test_comptes_glm_mini_egaux_a_transformers, test_rope_partiel_egal_a_transformers, test_attention_glm_egale_a_transformers[glm45], test_attention_glm_egale_a_transformers[air], test_attention_glm_egale_a_transformers[rope-complet], test_attention_glm_noms_formes_et_biais, test_qk_norm_avant_rope_et_tete_par_tete, test_attention_glm_causale, test_mini_glm_logits_egaux_a_transformers[glm45], test_mini_glm_logits_egaux_a_transformers[air], test_mini_glm_logits_egaux_a_transformers[dense-rope-complet], test_mini_glm_logits_egaux_a_transformers[groupes], test_noms_glm_comme_transformers, test_generation_glm_avec_cache_egale_a_transformers, test_cache_glm_par_morceaux, test_tenseur_dore, test_cle_manquante_ou_forme_fausse_tout_ou_rien, test_couche_mtp_du_fichier_ecartee_au_chargement, test_vrai_bloc_0_glm_air_egal_a_transformers, test_vrai_routage_du_bloc_1_glm_air
+tué     QK-norm APRÈS RoPE                                       9 failed, 62 passed, 1 deselected in 22.17s
+        tué par : test_attention_glm_egale_a_transformers[glm45], test_attention_glm_egale_a_transformers[sans-biais], test_attention_glm_egale_a_transformers[rope-complet], test_qk_norm_avant_rope_et_tete_par_tete, test_mini_glm_logits_egaux_a_transformers[glm45], test_mini_glm_logits_egaux_a_transformers[dense-rope-complet], test_mini_glm_logits_egaux_a_transformers[groupes], test_generation_glm_avec_cache_egale_a_transformers, test_tenseur_dore
+tué     norme q appliquée à k                                    8 failed, 63 passed, 1 deselected in 22.44s
+        tué par : test_attention_glm_egale_a_transformers[glm45], test_attention_glm_egale_a_transformers[sans-biais], test_attention_glm_egale_a_transformers[rope-complet], test_mini_glm_logits_egaux_a_transformers[glm45], test_mini_glm_logits_egaux_a_transformers[dense-rope-complet], test_mini_glm_logits_egaux_a_transformers[groupes], test_generation_glm_avec_cache_egale_a_transformers, test_tenseur_dore
+tué     échelle 1/head_dim                                       12 failed, 59 passed, 1 deselected in 21.93s
+        tué par : test_attention_glm_egale_a_transformers[glm45], test_attention_glm_egale_a_transformers[air], test_attention_glm_egale_a_transformers[sans-biais], test_attention_glm_egale_a_transformers[rope-complet], test_mini_glm_logits_egaux_a_transformers[glm45], test_mini_glm_logits_egaux_a_transformers[air], test_mini_glm_logits_egaux_a_transformers[dense-rope-complet], test_mini_glm_logits_egaux_a_transformers[groupes], test_generation_glm_avec_cache_egale_a_transformers, test_tenseur_dore, test_vrai_bloc_0_glm_air_egal_a_transformers, test_vrai_routage_du_bloc_1_glm_air
+tué     masque décalé d'un cran (voit le jeton suivant)          14 failed, 57 passed, 1 deselected in 23.88s
+        tué par : test_attention_glm_egale_a_transformers[glm45], test_attention_glm_egale_a_transformers[air], test_attention_glm_egale_a_transformers[sans-biais], test_attention_glm_egale_a_transformers[rope-complet], test_attention_glm_causale, test_mini_glm_logits_egaux_a_transformers[glm45], test_mini_glm_logits_egaux_a_transformers[air], test_mini_glm_logits_egaux_a_transformers[dense-rope-complet], test_mini_glm_logits_egaux_a_transformers[groupes], test_generation_glm_avec_cache_egale_a_transformers, test_cache_glm_par_morceaux, test_tenseur_dore, test_vrai_bloc_0_glm_air_egal_a_transformers, test_vrai_routage_du_bloc_1_glm_air
+tué     têtes kv lues dans le mauvais ordre                      12 failed, 59 passed, 1 deselected in 22.40s
+        tué par : test_attention_glm_egale_a_transformers[glm45], test_attention_glm_egale_a_transformers[air], test_attention_glm_egale_a_transformers[sans-biais], test_attention_glm_egale_a_transformers[rope-complet], test_mini_glm_logits_egaux_a_transformers[glm45], test_mini_glm_logits_egaux_a_transformers[air], test_mini_glm_logits_egaux_a_transformers[dense-rope-complet], test_mini_glm_logits_egaux_a_transformers[groupes], test_generation_glm_avec_cache_egale_a_transformers, test_tenseur_dore, test_vrai_bloc_0_glm_air_egal_a_transformers, test_vrai_routage_du_bloc_1_glm_air
+tué     routeur : poids pris AVEC le biais                       10 failed, 61 passed, 1 deselected in 23.30s
+        tué par : test_un_seul_groupe_egal_topk_ordinaire, test_biais_choisit_mais_ne_pese_pas, test_routeur_egal_a_transformers[1-1], test_moe_glm_egal_a_transformers, test_mini_glm_logits_egaux_a_transformers[glm45], test_mini_glm_logits_egaux_a_transformers[air], test_mini_glm_logits_egaux_a_transformers[dense-rope-complet], test_generation_glm_avec_cache_egale_a_transformers, test_tenseur_dore, test_vrai_routage_du_bloc_1_glm_air
+tué     routeur : choix SANS le biais                            10 failed, 61 passed, 1 deselected in 22.62s
+        tué par : test_un_seul_groupe_egal_topk_ordinaire, test_biais_choisit_mais_ne_pese_pas, test_routeur_egal_a_transformers[1-1], test_moe_glm_egal_a_transformers, test_mini_glm_logits_egaux_a_transformers[glm45], test_mini_glm_logits_egaux_a_transformers[air], test_mini_glm_logits_egaux_a_transformers[dense-rope-complet], test_generation_glm_avec_cache_egale_a_transformers, test_tenseur_dore, test_vrai_routage_du_bloc_1_glm_air
+tué     routeur : softmax au lieu de sigmoïde                    11 failed, 60 passed, 1 deselected in 23.58s
+        tué par : test_un_seul_groupe_egal_topk_ordinaire, test_routeur_sans_normalisation, test_biais_choisit_mais_ne_pese_pas, test_routeur_egal_a_transformers[1-1], test_moe_glm_egal_a_transformers, test_mini_glm_logits_egaux_a_transformers[glm45], test_mini_glm_logits_egaux_a_transformers[air], test_mini_glm_logits_egaux_a_transformers[dense-rope-complet], test_generation_glm_avec_cache_egale_a_transformers, test_tenseur_dore, test_vrai_routage_du_bloc_1_glm_air
+tué     routeur : échelle oubliée                                8 failed, 63 passed, 1 deselected in 23.31s
+        tué par : test_un_seul_groupe_egal_topk_ordinaire, test_routeur_egal_a_transformers[1-1], test_echelle_des_experts_routes_seulement, test_moe_glm_egal_a_transformers, test_mini_glm_logits_egaux_a_transformers[glm45], test_mini_glm_logits_egaux_a_transformers[dense-rope-complet], test_generation_glm_avec_cache_egale_a_transformers, test_tenseur_dore
+tué     routeur : normalisation toujours faite                   2 failed, 69 passed, 1 deselected in 23.97s
+        tué par : test_routeur_sans_normalisation, test_biais_choisit_mais_ne_pese_pas
+tué     Router : groupes ignorés quand n_group > 1               2 failed, 69 passed, 1 deselected in 25.32s
+        tué par : test_routeur_egal_a_transformers[2-1], test_mini_glm_logits_egaux_a_transformers[groupes]
+tué     usage : moyenne sur les experts utilisés seulement       1 failed, 70 passed, 1 deselected in 23.34s
+        tué par : test_usage_des_experts
+tué     mscale : log10 au lieu de ln                             13 failed, 58 passed, 1 deselected in 24.18s
+        tué par : test_mscale, test_tables_mla_kimi_k2, test_rampe_de_deepseek_v3, test_mscale_differents_donnent_un_facteur_cos_sin, test_tables_mla_egales_a_transformers[marche], test_tables_mla_egales_a_transformers[rampe], test_tables_mla_egales_a_transformers[mscale], test_mini_kimi_logits_egaux_a_transformers[marche], test_mini_kimi_logits_egaux_a_transformers[rampe], test_mini_kimi_logits_egaux_a_transformers[mscale], test_generation_kimi_avec_cache_mla_egale_a_transformers, test_tenseur_dore, test_vrai_bloc_0_kimi_k2_egal_a_transformers
+tué     YaRN : floor et ceil inversés                            9 failed, 62 passed, 1 deselected in 22.67s
+        tué par : test_marche_de_kimi_k2, test_rampe_de_deepseek_v3, test_tables_mla_egales_a_transformers[marche], test_tables_mla_egales_a_transformers[mscale], test_mini_kimi_logits_egaux_a_transformers[marche], test_mini_kimi_logits_egaux_a_transformers[mscale], test_generation_kimi_avec_cache_mla_egale_a_transformers, test_tenseur_dore, test_vrai_bloc_0_kimi_k2_egal_a_transformers
+tué     YaRN : gardées et divisées échangées                     11 failed, 60 passed, 1 deselected in 24.71s
+        tué par : test_marche_de_kimi_k2, test_rampe_de_deepseek_v3, test_tables_mla_egales_a_transformers[marche], test_tables_mla_egales_a_transformers[rampe], test_tables_mla_egales_a_transformers[mscale], test_mini_kimi_logits_egaux_a_transformers[marche], test_mini_kimi_logits_egaux_a_transformers[rampe], test_mini_kimi_logits_egaux_a_transformers[mscale], test_generation_kimi_avec_cache_mla_egale_a_transformers, test_tenseur_dore, test_vrai_bloc_0_kimi_k2_egal_a_transformers
+tué     YaRN : échelle × mscale (pas au carré)                   12 failed, 59 passed, 1 deselected in 27.44s
+        tué par : test_tables_mla_kimi_k2, test_rampe_de_deepseek_v3, test_mscale_differents_donnent_un_facteur_cos_sin, test_tables_mla_egales_a_transformers[marche], test_tables_mla_egales_a_transformers[rampe], test_tables_mla_egales_a_transformers[mscale], test_mini_kimi_logits_egaux_a_transformers[marche], test_mini_kimi_logits_egaux_a_transformers[rampe], test_mini_kimi_logits_egaux_a_transformers[mscale], test_generation_kimi_avec_cache_mla_egale_a_transformers, test_tenseur_dore, test_vrai_bloc_0_kimi_k2_egal_a_transformers
+tué     YaRN : échelle sur head v au lieu de qk                  14 failed, 57 passed, 1 deselected in 23.81s
+        tué par : test_tables_mla_kimi_k2, test_rampe_de_deepseek_v3, test_mscale_differents_donnent_un_facteur_cos_sin, test_sans_yarn_tables_de_s3_3, test_tables_mla_egales_a_transformers[marche], test_tables_mla_egales_a_transformers[rampe], test_tables_mla_egales_a_transformers[mscale], test_mini_kimi_logits_egaux_a_transformers[marche], test_mini_kimi_logits_egaux_a_transformers[rampe], test_mini_kimi_logits_egaux_a_transformers[mscale], test_mini_kimi_logits_egaux_a_transformers[sans-yarn], test_generation_kimi_avec_cache_mla_egale_a_transformers, test_tenseur_dore, test_vrai_bloc_0_kimi_k2_egal_a_transformers
+tué     Kimi : facteur de cos et sin oublié                      1 failed, 70 passed, 1 deselected in 23.80s
+        tué par : test_mini_kimi_logits_egaux_a_transformers[mscale]
+tué     Kimi : échelle non posée sur les blocs                   5 failed, 66 passed, 1 deselected in 24.14s
+        tué par : test_modele_kimi_applique_echelle_et_frequences, test_mini_kimi_logits_egaux_a_transformers[marche], test_mini_kimi_logits_egaux_a_transformers[rampe], test_mini_kimi_logits_egaux_a_transformers[mscale], test_generation_kimi_avec_cache_mla_egale_a_transformers
+tué     e4m3 : biais d'exposant 8                                2 failed, 69 passed, 1 deselected in 22.78s
+        tué par : test_256_codes_e4m3_bit_a_bit, test_e4m3_valeurs_remarquables
+tué     e4m3 : sous-normaux comme normaux                        2 failed, 69 passed, 1 deselected in 22.77s
+        tué par : test_256_codes_e4m3_bit_a_bit, test_e4m3_valeurs_remarquables
+tué     e4m3 : 0x7E pris pour NaN (pas de format fn)             2 failed, 69 passed, 1 deselected in 23.65s
+        tué par : test_256_codes_e4m3_bit_a_bit, test_e4m3_valeurs_remarquables
+tué     déquantification : échelle divisée                       8 failed, 63 passed, 1 deselected in 21.47s
+        tué par : test_dequant_egale_a_transformers[shape0], test_dequant_egale_a_transformers[shape1], test_dequant_egale_a_transformers[shape2], test_dequant_bloc_par_bloc, test_quant_echelle_amax_sur_448_et_aller_retour, test_quant_bloc_nul, test_tenseur_dore, test_vrais_fp8_dequantifies_comme_transformers_et_reencodes
+tué     déquantification : blocs transposés                      8 failed, 63 passed, 1 deselected in 15.62s
+        tué par : test_dequant_egale_a_transformers[shape1], test_dequant_egale_a_transformers[shape2], test_dequant_bloc_par_bloc, test_quant_echelle_amax_sur_448_et_aller_retour, test_quant_bloc_nul, test_tenseur_dore, test_vrais_fp8_dequantifies_comme_transformers_et_reencodes, test_vrai_bloc_0_kimi_k2_egal_a_transformers
+tué     quantification : échelle sur 240 (format e4m3fnuz)       3 failed, 68 passed, 1 deselected in 19.76s
+        tué par : test_e4m3_valeurs_remarquables, test_quant_echelle_amax_sur_448_et_aller_retour, test_vrais_fp8_dequantifies_comme_transformers_et_reencodes
+tué     quantification : max d'un bloc sans valeur absolue       2 failed, 69 passed, 1 deselected in 19.75s
+        tué par : test_quant_echelle_amax_sur_448_et_aller_retour, test_vrais_fp8_dequantifies_comme_transformers_et_reencodes
+tué     conversion : échelle manquante tolérée                   1 failed, 70 passed, 1 deselected in 21.27s
+        tué par : test_conversion_d_un_fichier_fp8
+tué     GLM : tous les blocs denses                              12 failed, 59 passed, 1 deselected in 21.47s
+        tué par : test_comptes_glm_mini_egaux_a_transformers, test_rope_partiel_egal_a_transformers, test_mini_glm_logits_egaux_a_transformers[glm45], test_mini_glm_logits_egaux_a_transformers[air], test_mini_glm_logits_egaux_a_transformers[dense-rope-complet], test_mini_glm_logits_egaux_a_transformers[groupes], test_noms_glm_comme_transformers, test_generation_glm_avec_cache_egale_a_transformers, test_cache_glm_par_morceaux, test_tenseur_dore, test_cle_manquante_ou_forme_fausse_tout_ou_rien, test_couche_mtp_du_fichier_ecartee_au_chargement
+tué     GLM : norme finale oubliée                               7 failed, 64 passed, 1 deselected in 20.95s
+        tué par : test_mini_glm_logits_egaux_a_transformers[glm45], test_mini_glm_logits_egaux_a_transformers[air], test_mini_glm_logits_egaux_a_transformers[dense-rope-complet], test_mini_glm_logits_egaux_a_transformers[groupes], test_generation_glm_avec_cache_egale_a_transformers, test_tenseur_dore, test_vrai_bloc_0_glm_air_egal_a_transformers
+tué     GLM : positions qui ne suivent pas le cache              2 failed, 69 passed, 1 deselected in 22.01s
+        tué par : test_generation_glm_avec_cache_egale_a_transformers, test_cache_glm_par_morceaux
+tué     chargement : couches MTP gardées                         1 failed, 70 passed, 1 deselected in 22.56s
+        tué par : test_couche_mtp_du_fichier_ecartee_au_chargement
+49/49 mutants tués
+
+# code de retour : 0

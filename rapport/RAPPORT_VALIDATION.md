@@ -664,3 +664,37 @@ morceaux » est devenue relative après le commit des tests ; ERR-0030 donne l'�
 les deux contrôles ajoutés. (5) Le test des vrais blocs partage nos tenseurs avec transformers : il
 vérifie le calcul, pas le chargement ; le chargement est vérifié à part depuis ERR-0030. (6) Les vitesses du banc varient d'une exécution à l'autre ; le guide ne
 les présente pas comme celles de la machine de l'élève.
+
+## Livraison 24 — S3-7 GLM-4.5 et Kimi K2 (2026-12-22)
+
+| Exigence | Statut de preuve | Preuve / écart |
+|---|---|---|
+| Tests d'abord (diffs de configuration, comptes et nombres du fichier, RoPE partiel, attention GLM, routeur à un groupe, YaRN de MLA, FP8 par blocs, modèles, chargement, vrais poids) | EXÉCUTÉ ET VÉRIFIÉ | CAP-S3-025 : rouge (module absent, commit 7be6057) ; CAP-S3-026 : 71 tests PASS, 1 test GPU désélectionné ; après le commit des tests, cinq erreurs de préparation corrigées sans changer d'assertion, et un test ajouté après le premier passage des mutants (ERR-0032) |
+| Logits comparés à Hugging Face | EXÉCUTÉ ET VÉRIFIÉ (vrais poids, bloc 0 de chaque modèle ; miniatures) | GLM-4.5-Air (MIT, révision a24ceef) et Kimi-K2-Base (MIT modifiée, révision ce72df0) : 1,35 Go lus par requêtes Range, SHA-256 vérifiés ; vrais blocs 0 contre `Glm4MoeModel` et `DeepseekV3Model` de transformers, tolérance 1e-5 relative ; les experts FP8 de Kimi déquantifiés comme transformers ; `Glm4MoeForCausalLM` et `DeepseekV3ForCausalLM` sur des miniatures (écart max 7,87e-06), génération avec notre cache égale à celle de transformers ; les modèles complets (106,9 et 1 026,4 milliards de paramètres) n'ont pas été exécutés |
+| Tenseur doré S3-7 | EXÉCUTÉ ET VÉRIFIÉ | `golden/S3-7/glm_kimi_mini.safetensors` calculé en float64 à la main, graine 3701 ; `verify.py` 21 fichiers OK, régénération identique (écart 0) |
+| Comptes de paramètres et octets | EXÉCUTÉ ET VÉRIFIÉ | GLM-4.5-Air : 106 852 245 504 paramètres (= compte de transformers), 12 803 366 912 actifs, 110 468 824 832 nombres dans le fichier (couche MTP et biais de correction compris) = total_size de l'index ; GLM-4.5 : 358 337 791 296 = total_size ; Kimi K2 : 1 026 408 209 408 paramètres, 31 687 072 768 actifs, octets du fichier FP8 1 029 173 256 720 = total_size |
+| FP8 e4m3 par blocs | EXÉCUTÉ ET VÉRIFIÉ | 256 codes décodés bit à bit comme `torch.float8_e4m3fn` ; déquantification égale à `_dequantize_fp8_weight` de transformers sur 4 vrais tenseurs de Kimi K2, ré-encodés à l'octet près |
+| Sources | EXÉCUTÉ ET VÉRIFIÉ (titres seulement) | titres des rapports de GLM-4.5 (2508.06471), de Kimi K2 (2507.20534), de DeepSeek-V3 (2412.19437), de YaRN (2309.00071) et de « FP8 Formats for Deep Learning » (2209.05433) vérifiés sur Hugging Face Papers ; articles non lus ; aucun chiffre ne leur est attribué ; les conventions sont lues dans transformers et dans les config.json, et vérifiées contre eux |
+| Mémoire et banc | EXÉCUTÉ ET VÉRIFIÉ (CPU) | pic de mémoire 5,35 Gio (tests) et 6,29 Gio (expériences) ; `benchmarks/results/s3_7_glm_kimi_cpu.csv` (un seul passage) |
+| Mutants | EXÉCUTÉ ET VÉRIFIÉ | CAP-S3-028 : 49/49 tués, avec le nom des tests qui tuent chacun ; au premier passage, 48/49 (couche MTP gardée au chargement) : un test ajouté, aucun retiré (ERR-0032) |
+| Porte S3-7, bloc scellé par la clé S3-6 | EXÉCUTÉ ET VÉRIFIÉ | ci-verify : S3-7 fragments=OK, mauvaises réponses et mauvaise clé refusées, aucun secret en clair ; CAP-LOCK-S3-7 (0/8 puis 8/8, fragments masqués) ; 30 tirages sur 30 : E1 recalculé par le module ; E2 accepte le module et le RoPE partiel de transformers, refuse 4 bogues ; E3 accepte le module et `eager_attention_forward` de transformers, refuse 4 bogues ; E4 accepte le module et `Glm4MoeTopkRouter` de transformers, refuse 4 bogues ; E5 accepte une version numpy, et le module en float32 est à 1e-6 près, refuse 4 bogues (17 configurations YaRN distinctes tirées) ; E6 accepte le module, refuse 4 bogues ; élève de référence complet ; génération la plus lente 0,09 s |
+| Guide, compagnons, page blanche | EXÉCUTÉ ET VÉRIFIÉ | 13 tests UI PASS ; contraste S3-7 4,86:1 (clair) et 6,41:1 (sombre) ; CAP-UI-S3-7-* dans le bloc (25 fichiers, aucun fichier compilé) ; Anki 21 cartes (les 13 cartes de la porte vérifiées) ; NotebookLM 6 sources ; squelette de page blanche : 67 échecs (66 `NotImplementedError`, 1 constante `E4M3_MAX` à remplir) et 4 réussites (les tests des fichiers téléchargés, qui n'appellent aucune fonction à écrire), aucune erreur d'import |
+| Exécution GPU de S3-7 | EXÉCUTÉ PAR L'UTILISATEUR (à venir) / NON TESTÉ par l'IA | test marqué `gpu` (mini-GLM, GPU contre CPU, 1e-4), jamais supprimé ; l'IA n'a pas de GPU NVIDIA |
+| Épreuves de l'élève (page blanche, Anki J+1/J+7/J+30, oral, récitation) | PROPOSÉ | à réaliser par l'élève (Phase B) |
+
+Compte rendu QA : 696 tests pytest PASS (14 désélectionnés : tests GPU), 13 tests UI PASS, ruff propre, ci-verify OK, tenseurs dorés vérifiés, site et données des guides vérifiés, publications OK.
+Erreurs de la livraison (ERR-0032) : cinq erreurs dans la préparation des tests écrits avant le code
+(noms du MoE, `rope_scaling` absent, masque de `generate`, module non inscrit dans `sys.modules`,
+`pad_token_id` hors du vocabulaire réduit), aucune assertion changée ; un mutant survivant au premier
+passage (couche MTP gardée au chargement), tué par un test ajouté.
+
+Compte rendu de l'auditeur : (1) Seul le bloc 0 de chaque modèle est exécuté avec ses vrais poids,
+plus l'attention et le routeur du bloc 1 ; le guide le dit en tête et ne présente aucun résultat des
+modèles complets. (2) Les comptes des modèles entiers sont calculés depuis config.json et comparés à
+total_size de l'index, la seule valeur publiée ; le compte de paramètres de GLM-4.5-Air est aussi
+comparé à celui de transformers sur un modèle construit sans poids. (3) Les usages des experts et les
+contrefactuels du routeur sont mesurés sur un seul texte de 200 jetons, au bloc 1 seulement. (4) La
+couche MTP est décrite d'après les noms de tenseurs du fichier et la configuration ; son usage à
+l'entraînement n'est pas vérifié (article non lu), et le guide le formule avec prudence. (5) Les
+vitesses du banc viennent d'un seul passage et varient d'une exécution à l'autre ; le guide ne les
+présente pas comme celles de la machine de l'élève.

@@ -183,6 +183,7 @@ PAGE_BLANCHE = {
         "exercises/S3-5/s3_5_mistral_gemma3.py",
     ),
     "S3-6": (["tests/test_s3_6_gpt_oss.py"], "exercises/S3-6/s3_6_gpt_oss.py"),
+    "S3-7": (["tests/test_s3_7_glm_kimi.py"], "exercises/S3-7/s3_7_glm_kimi.py"),
 }
 
 
