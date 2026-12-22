@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "python"))
 
 from portelib import core, parcours  # noqa: E402
-from portelib.pagebuild import inline_assets  # noqa: E402
+from portelib.pagebuild import capture_reader, inline_assets, inline_captures  # noqa: E402
 
 ASSETS = ROOT / "guides" / "assets"
 LOCKED_JS = ASSETS / "locked"
@@ -66,7 +66,8 @@ EMBED_RE = re.compile(r'(<textarea [^>]*data-embed="([^"]+)"[^>]*>)(.*?)(</texta
 
 
 def render_embeds(assets: dict[Path, str]) -> dict[Path, str]:
-    """Insère les compagnons dans les <textarea data-embed=...>, puis intègre CSS et JS (page autonome)."""
+    """Insère les compagnons dans les <textarea data-embed=...>, puis intègre CSS, JS et captures
+    (page autonome : elle s'affiche complète même ouverte seule)."""
     override = {p.name: c for p, c in assets.items()}
     out = {}
     for page in sorted((ROOT / "guides").glob("*.html")):
@@ -79,7 +80,10 @@ def render_embeds(assets: dict[Path, str]) -> dict[Path, str]:
             ),
             src,
         )
-        out[page] = inline_assets(new, ASSETS, override)
+        new, missing = inline_captures(inline_assets(new, ASSETS, override), capture_reader(ROOT))
+        if missing:
+            raise SystemExit(f"{page.name} : captures introuvables {missing}")
+        out[page] = new
     return out
 
 

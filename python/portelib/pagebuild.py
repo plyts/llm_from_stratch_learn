@@ -1,16 +1,21 @@
-"""Rend chaque page de guide autonome : CSS et JS intégrés dans le HTML.
+"""Rend chaque page de guide autonome : CSS, JS et captures intégrés dans le HTML.
 
 Une page ouverte seule (téléchargée, visualiseur de fichiers, aperçu `blob:` d'un bloc déchiffré)
-ne peut pas charger `assets/style.css` par un chemin relatif : sans intégration, elle s'affiche
-sans style. Les blocs chiffrés (`assets/locked/<bloc>.js`, plusieurs Mo chacun) restent
-externes : app.js charge celui dont la clé vient d'être vérifiée, depuis le dossier guides/.
+ne peut pas charger `assets/style.css` ni `../captures/X.png` par un chemin relatif : sans
+intégration, elle s'affiche sans style et sans images. Les captures deviennent des URL `data:`
+(octets du fichier en base64, inchangés). Les blocs chiffrés (`assets/locked/<bloc>.js`, plusieurs
+Mo chacun) restent externes : app.js charge celui dont la clé vient d'être vérifiée, depuis le
+dossier guides/.
 
-L'opération est idempotente : un bloc déjà intégré est remplacé par la version courante.
+Les opérations sont idempotentes : un bloc déjà intégré est remplacé par la version courante, une
+image déjà intégrée n'est plus touchée.
 """
 
 from __future__ import annotations
 
+import base64
 import re
+from collections.abc import Callable
 from pathlib import Path
 
 INLINE_CSS = ("style.css",)
@@ -55,3 +60,49 @@ def inline_assets(page: str, assets: Path, override: dict[str, str] | None = Non
         return f'<script data-inline="assets/{name}">\n{body}</script>'
 
     return _JS_RE.sub(js, _CSS_RE.sub(css, page))
+
+
+IMAGE_MIME = {
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".webp": "image/webp",
+    ".svg": "image/svg+xml",
+}
+# src="../captures/…" : le chemin des captures vu depuis guides/ ; « .. » refusé dans la suite
+_IMG_RE = re.compile(r'src="\.\./(captures/(?:[\w-]+/)*[\w.-]+)"')
+
+
+def inline_captures(page: str, read: Callable[[str], bytes | None]) -> tuple[str, list[str]]:
+    """Remplace chaque `src="../captures/X"` par une URL `data:` ; `read("captures/X")` rend les
+    octets, ou None si le fichier manque (la référence reste alors telle quelle).
+
+    Rend la page et la liste des captures introuvables. L'attribut `data-capture` garde le chemin
+    d'origine (traçabilité, et tests qui comparent les octets intégrés au fichier).
+    """
+    missing: list[str] = []
+
+    def sub(m: re.Match) -> str:
+        rel = m.group(1)
+        mime = IMAGE_MIME.get(Path(rel).suffix.lower())
+        data = read(rel) if mime and ".." not in rel.split("/") else None
+        if data is None:
+            missing.append(rel)
+            return m.group(0)
+        b64 = base64.b64encode(data).decode("ascii")
+        return f'src="data:{mime};base64,{b64}" data-capture="{rel}"'
+
+    return _IMG_RE.sub(sub, page), missing
+
+
+def capture_reader(root: Path) -> Callable[[str], bytes | None]:
+    """Lit `root/captures/...` ; None si absent ou hors de `root` (lien symbolique, « .. »)."""
+    root = root.resolve()
+
+    def read(rel: str) -> bytes | None:
+        p = (root / rel).resolve()
+        if root not in p.parents or not p.is_file():
+            return None
+        return p.read_bytes()
+
+    return read

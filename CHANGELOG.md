@@ -1,5 +1,12 @@
 # Journal des modifications
 
+## [0.24.1] — 2026-12-22
+### Ajouté
+- Site GitHub Pages : `scripts/build_site.py` construit `build/site/` (bibliothèque standard seulement) avec une page de présentation générée depuis le parcours, le tableau de bord, le guide public I-1 et les blocs CHIFFRÉS ; il refuse de publier un guide scellé en clair ou une page non autonome (`--check` en CI). Workflow `.github/workflows/pages.yml` (publication à chaque push, après activation unique de Pages).
+- Tests : 2 tests Python (ouverture d'un bloc avec captures, `inline_captures` idempotent et sans chemin sortant) ; les 23 vrais blocs vérifiés à l'ouverture (chaque capture intégrée, octets identiques au fichier) ; tests d'interface « page seule » et « aperçu déchiffré » qui exigent que chaque image s'affiche.
+### Corrigé
+- ERR-0031 : images cassées dans les guides ouverts seuls (téléchargés, visualiseur) et dans l'aperçu d'un bloc déchiffré depuis le tableau de bord. Les captures sont désormais intégrées dans la page (URL `data:`, octets inchangés) : par `porte.py open` et `scripts/ui_prepare.py` (via `core.open_block`), par `scripts/build_guides_data.py` pour I-1, et par app.js dans l'aperçu. Audit Chromium : 0 image cassée sur 73 pages en file:// (dépôt, page seule, aperçu) et 48 en HTTP, contre 47 et 23 pages cassées avant.
+
 ## [0.24.0] — 2026-12-16
 ### Ajouté
 - S3-6 GPT-OSS : `python/s3/s3_6_gpt_oss.py` (tests d'abord : 55 tests sur CPU dont 4 sur de vrais poids ; 1 test GPU marqué, exclu de la CI), qui réutilise RoPE et `repeat_kv` de S3-1, `OlmoRMSNorm` et `window_mask` de S3-4, `RingKVCache`, `kv_cache_bytes` et `generate` de S3-5 : attention avec biais et un puits appris par tête (une colonne de plus dans le softmax, jetée ensuite), alternance glissante (128 jetons) / globale, YaRN (fréquences gardées, divisées ou sur la rampe, facteur d'attention 0,1 ln(facteur) + 1 sur cos et sin ; égal bit à bit à transformers), routeur linéaire avec biais (top-k sur les logits, softmax sur les k), perte d'équilibrage de Switch toutes couches mises en commun, experts SwiGLU bornés avec biais (colonnes porte / up entrelacées), décodage et encodage MXFP4 (FP4 E2M1, un exposant pour 32 nombres, « −0 » gardé), `count_params`, `active_params`, `checkpoint_bytes`, `config_from_hf` (anciens et nouveaux formats de RoPE ; tête liée, facteur d'attention imposé et autres RoPE refusés), `convert_hf` et chargement tout ou rien avec décodage expert par expert.

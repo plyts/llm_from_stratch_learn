@@ -1,6 +1,9 @@
 """Toutes les portes du registre : la référence ouvre tout, une mauvaise réponse n'ouvre rien,
 la clé n'apparaît pas en clair, et chaque bloc scellé s'ouvre avec la clé de sa porte."""
 
+import base64
+import re
+
 import pytest
 from portelib import core
 
@@ -21,6 +24,13 @@ def test_gate(gate_id, tmp_path):
     if core.block_path(nxt).exists():
         names = core.open_block(nxt, key, tmp_path)
         assert f"guides/{nxt}.html" in names
+        # guide installé autonome : chaque capture intégrée, octets identiques au fichier du bloc
+        page = (tmp_path / "guides" / f"{nxt}.html").read_text(encoding="utf-8")
+        assert 'src="../captures/' not in page
+        caps = re.findall(r'src="data:image/png;base64,([^"]+)" data-capture="([^"]+)"', page)
+        assert caps, nxt
+        for b64, rel in caps:
+            assert base64.b64decode(b64) == (tmp_path / rel).read_bytes(), rel
 
 
 @pytest.mark.parametrize("gate_id", list(core.REGISTRY))

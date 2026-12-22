@@ -63,8 +63,19 @@ async function styledAndAlive(page, label) {
   assert(before !== after, `${label}: JS inactif (le bouton de thème ne fait rien)`);
   const errs = page._errors.filter((e) => !/local resource|ERR_FILE_NOT_FOUND|Failed to load resource/.test(e));
   assert(errs.length === 0, `${label}: erreurs ${errs.join(" | ")}`);
+  await imagesShown(page, label);
 }
-await test("page autonome : styles et JS actifs hors de guides/ et en aperçu blob", async () => {
+// Chaque capture s'affiche (octets intégrés en URL data:, pas de chemin relatif qui casse).
+async function imagesShown(page, label) {
+  await page.$$eval("img[src]", (imgs) => Promise.all(imgs.map((i) => { i.loading = "eager"; return i.decode().catch(() => {}); })));
+  const r = await page.$$eval("img[src]", (imgs) => ({
+    broken: imgs.filter((i) => !(i.complete && i.naturalWidth > 0)).map((i) => (i.getAttribute("src") || "").slice(0, 50)),
+    relative: imgs.filter((i) => !i.getAttribute("src").startsWith("data:")).map((i) => i.getAttribute("src")),
+  }));
+  assert(r.broken.length === 0, `${label}: images cassées ${r.broken.join(", ")}`);
+  assert(r.relative.length === 0, `${label}: images non intégrées ${r.relative.join(", ")}`);
+}
+await test("page autonome : styles, JS et images actifs hors de guides/ et en aperçu blob", async () => {
   const tmp = mkdtempSync(path.join(os.tmpdir(), "guide-seul-"));
   for (const p of PAGES) {
     copyFileSync(path.join(GUIDES, p), path.join(tmp, p));
@@ -176,11 +187,19 @@ await test("WebCrypto ouvre un bloc scellé par Python (porte factice, clé conn
     window.GATES = fx.gates; window.LOCKED_BLOCKS = fx.blocks;
     const out = document.createElement("div"); document.body.appendChild(out);
     const ok = await window.__porte.tryKey("I-2", " KA LO-test ", out);
+    out.id = "sortie-test";
     return { ok, text: out.textContent, link: out.querySelector("a") && out.querySelector("a").textContent };
   }, fixture);
   assert(res.ok, "la clé factice devrait ouvrir le bloc : " + res.text);
-  assert(res.text.includes("2 fichier(s)"), "le tar doit contenir 2 fichiers : " + res.text);
+  assert(res.text.includes("3 fichier(s)"), "le tar doit contenir 3 fichiers : " + res.text);
   assert(res.link === "Ouvrir guides/I-2.html", "lien vers le guide déchiffré");
+  // l'aperçu s'ouvre dans un nouvel onglet, depuis file:// : la capture du bloc doit s'y afficher
+  const [preview] = await Promise.all([ctx.waitForEvent("page"), page.click("#sortie-test a")]);
+  await preview.waitForLoadState("load");
+  await imagesShown(preview, "aperçu du bloc factice");
+  const cap = await preview.getAttribute("img", "data-capture");
+  assert(cap === "captures/CAP-TEST-FIXTURE.png", "chemin d'origine gardé : " + cap);
+  await preview.close();
   const bad = await page.evaluate(async () => {
     const out = document.createElement("div");
     return window.__porte.tryKey("I-2", "ka-lo-faux", out);

@@ -59,6 +59,12 @@
 
   /* --------------------------------------------------------------- crypto */
   const b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  function toB64(u8) { // par tranches : String.fromCharCode(...u8) dépasserait la pile
+    let s = "";
+    for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+    return btoa(s);
+  }
+  const IMAGE_MIME = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", svg: "image/svg+xml" };
   async function deriveBits(secret, saltB64, iter) {
     const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), "PBKDF2", false, ["deriveBits"]);
     return new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: b64(saltB64), iterations: iter }, base, 256));
@@ -152,9 +158,13 @@
       // Aperçu dans le navigateur : <base> pour que assets/ et ../captures/ se résolvent.
       const base = location.href.replace(/[^/]*$/, "");
       let page = new TextDecoder().decode(files[html]).replace("<head>", '<head><base href="' + base + '">');
-      // Images contenues dans le bloc : URL blob (un aperçu blob ne peut pas lire file://).
-      page = page.replace(/src="\.\.\/(captures\/[^"]+)"/g, (m, rel) =>
-        files[rel] ? 'src="' + URL.createObjectURL(new Blob([files[rel]], { type: "image/png" })) + '"' : m);
+      // Images contenues dans le bloc : intégrées en URL data:, comme porte.py open le fait. Une
+      // URL blob: ne marche pas ici : refusée depuis file:// (« Not allowed to load local
+      // resource »), et révoquée dès que cette page-ci est quittée.
+      page = page.replace(/src="\.\.\/(captures\/[^"]+)"/g, (m, rel) => {
+        const mime = IMAGE_MIME[(rel.split(".").pop() || "").toLowerCase()];
+        return files[rel] && mime ? 'src="data:' + mime + ";base64," + toB64(files[rel]) + '" data-capture="' + rel + '"' : m;
+      });
       const url = URL.createObjectURL(new Blob([page], { type: "text/html" }));
       const a = document.createElement("a"); a.href = url; a.target = "_blank"; a.textContent = "Ouvrir " + html;
       out.appendChild(a);

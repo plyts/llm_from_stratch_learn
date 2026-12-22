@@ -7,6 +7,9 @@ Parcours d'apprentissage : construire un LLM de zéro (GPT-2 comme fil conducteu
 MoE…), le réécrire en Rust, puis maîtriser le post-training (SFT, LoRA/QLoRA, DPO, GRPO, merging).
 Chaque bloc se termine par une **porte** dont la clé ouvre le bloc suivant.
 
+Site : <https://plyts.github.io/llm_from_stratch_learn/> (présentation, tableau de bord, guide I-1 ;
+publié par `.github/workflows/pages.yml` une fois GitHub Pages activé avec la source « GitHub Actions »).
+
 ## Démarrage (Linux ou Windows)
 
 Prérequis : Git, [uv](https://docs.astral.sh/uv/), [rustup](https://rustup.rs) (Rust à partir de S4).

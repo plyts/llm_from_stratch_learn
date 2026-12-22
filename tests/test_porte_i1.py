@@ -171,3 +171,49 @@ def test_block_seal_open_roundtrip(tmp_path, monkeypatch):
     assert (dest / "guides" / "X.html").read_text(encoding="utf-8") == "<p>bloc</p>"
     with pytest.raises(PermissionError):
         core.open_block("I-2", key + "-x", dest)
+
+
+def test_ouverture_integre_les_captures_dans_le_guide(tmp_path, monkeypatch):
+    """Le guide installé est autonome : ses captures deviennent des URL data: (mêmes octets)."""
+    import base64
+
+    src = tmp_path / "src"
+    (src / "guides").mkdir(parents=True)
+    (src / "captures" / "ui").mkdir(parents=True)
+    png = b"\x89PNG\r\n\x1a\n" + bytes(range(40))
+    (src / "captures" / "CAP-X.png").write_bytes(png)
+    (src / "captures" / "ui" / "CAP-Y.png").write_bytes(png[::-1])
+    (src / "guides" / "X.html").write_text(
+        '<img src="../captures/CAP-X.png" alt="x"><img src="../captures/ui/CAP-Y.png" alt="y">'
+        '<img src="../captures/ABSENTE.png" alt="z"><a href="../captures/raw/CAP-X.txt">brut</a>',
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(core, "block_path", lambda b: tmp_path / f"{b}.enc.json")
+    core.seal_block("I-2", "I-1", src=src)
+    dest = tmp_path / "out"
+    dest.mkdir()
+    names = core.open_block("I-2", core.reference_key("I-1"), dest)
+    assert sorted(names) == ["captures/CAP-X.png", "captures/ui/CAP-Y.png", "guides/X.html"]
+    page = (dest / "guides" / "X.html").read_text(encoding="utf-8")
+    b64 = base64.b64encode(png).decode()
+    assert f'src="data:image/png;base64,{b64}" data-capture="captures/CAP-X.png"' in page
+    assert 'data-capture="captures/ui/CAP-Y.png"' in page
+    assert 'src="../captures/ABSENTE.png"' in page  # absente : laissée telle quelle
+    assert 'href="../captures/raw/CAP-X.txt"' in page  # les liens ne changent pas
+    assert (dest / "captures" / "CAP-X.png").read_bytes() == png  # le fichier reste aussi
+
+
+def test_inline_captures_idempotent_et_refuse_les_chemins_sortants(tmp_path):
+    from portelib import pagebuild
+
+    (tmp_path / "captures").mkdir()
+    (tmp_path / "captures" / "A.png").write_bytes(b"abc")
+    (tmp_path / "secret.png").write_bytes(b"non")
+    read = pagebuild.capture_reader(tmp_path)
+    page = '<img src="../captures/A.png"><img src="../captures/../secret.png"><img src="../captures/A.txt">'
+    once, missing = pagebuild.inline_captures(page, read)
+    assert 'src="data:image/png;base64,YWJj" data-capture="captures/A.png"' in once
+    assert 'src="../captures/../secret.png"' in once  # « .. » : jamais lu, laissé tel quel
+    assert "bm9u" not in once  # base64 de « non »
+    assert missing == ["captures/A.txt"]  # pas une image
+    assert pagebuild.inline_captures(once, read)[0] == once

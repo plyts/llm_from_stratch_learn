@@ -32,7 +32,7 @@ from pathlib import Path
 from types import ModuleType
 from typing import Any
 
-from . import crypto
+from . import crypto, pagebuild
 from .syllabes import tirer
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -277,6 +277,15 @@ def open_block(block_id: str, key: str, dest: Path | None = None) -> list[str]:
                 raise ValueError(f"entrée d'archive refusée : {m.name}")
             names.append(m.name)
         tar.extractall(dest, filter="data")
+    # Guide autonome : ses captures (extraites à côté) intégrées dans la page, qui s'affiche
+    # alors complète même ouverte seule (téléchargée, visualiseur, autre dossier).
+    for name in names:
+        if name.startswith("guides/") and name.endswith(".html"):
+            page = dest / name
+            html, _ = pagebuild.inline_captures(
+                page.read_text(encoding="utf-8"), pagebuild.capture_reader(dest)
+            )
+            page.write_text(html, encoding="utf-8")
     return names
 
 
