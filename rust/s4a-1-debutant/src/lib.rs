@@ -1,8 +1,8 @@
 //! S4a-1 Rust pour débutant : propriété, emprunts, traits, gestion d'erreurs et tests, appliqués
 //! aux petits calculs numériques d'un LLM (softmax, RMSNorm, activations, entropie croisée).
 //!
-//! Squelette : chaque fonction vaut `todo!()`. La suite de référence (`tests/`) doit échouer test
-//! par test, puis passer entièrement.
+//! Code de référence. La page blanche de l'élève part d'un squelette où chaque fonction vaut
+//! `todo!()` ; la même suite (`tests/`) doit y échouer test par test, puis passer entièrement.
 
 use std::fmt;
 
@@ -12,26 +12,42 @@ use std::fmt;
 
 /// Moyenne d'une tranche ; `None` si elle est vide.
 pub fn mean(xs: &[f32]) -> Option<f32> {
-    let _ = xs;
-    todo!()
+    if xs.is_empty() {
+        return None;
+    }
+    Some(xs.iter().sum::<f32>() / xs.len() as f32)
 }
 
 /// Indice du plus grand élément (le premier en cas d'égalité) ; `None` si la tranche est vide.
 pub fn argmax(xs: &[f32]) -> Option<usize> {
-    let _ = xs;
-    todo!()
+    let mut best: Option<usize> = None;
+    for (i, &x) in xs.iter().enumerate() {
+        // `>` strict : en cas d'égalité, le premier indice reste
+        if best.is_none_or(|b| x > xs[b]) {
+            best = Some(i);
+        }
+    }
+    best
 }
 
 /// Softmax stable : on retire le maximum avant l'exponentielle. L'entrée n'est qu'empruntée.
 pub fn softmax(xs: &[f32]) -> Vec<f32> {
-    let _ = xs;
-    todo!()
+    let max = xs.iter().copied().fold(f32::NEG_INFINITY, f32::max);
+    let exps: Vec<f32> = xs.iter().map(|&x| (x - max).exp()).collect();
+    let total: f32 = exps.iter().sum();
+    exps.into_iter().map(|e| e / total).collect()
 }
 
 /// RMSNorm sans gain, sur place : x / sqrt(moyenne(x²) + eps).
 pub fn rms_norm_in_place(xs: &mut [f32], eps: f32) {
-    let _ = (xs, eps);
-    todo!()
+    if xs.is_empty() {
+        return;
+    }
+    let mean_sq = xs.iter().map(|x| x * x).sum::<f32>() / xs.len() as f32;
+    let inv = 1.0 / (mean_sq + eps).sqrt();
+    for x in xs.iter_mut() {
+        *x *= inv;
+    }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -51,46 +67,52 @@ impl Vector {
     }
 
     pub fn len(&self) -> usize {
-        todo!()
+        self.data.len()
     }
 
     pub fn is_empty(&self) -> bool {
-        todo!()
+        self.data.is_empty()
     }
 
     /// Norme euclidienne.
     pub fn norm(&self) -> f32 {
-        todo!()
+        self.data.iter().map(|x| x * x).sum::<f32>().sqrt()
     }
 
     /// Multiplie chaque composante par `a` (emprunt mutable).
     pub fn scale(&mut self, a: f32) {
-        let _ = a;
-        todo!()
+        for x in &mut self.data {
+            *x *= a;
+        }
     }
 
     pub fn as_slice(&self) -> &[f32] {
-        todo!()
+        &self.data
     }
 
     /// Rend le `Vec` intérieur : consomme le vecteur.
     pub fn into_vec(self) -> Vec<f32> {
-        todo!()
+        self.data
     }
 }
 
 impl From<Vec<f32>> for Vector {
     fn from(data: Vec<f32>) -> Self {
-        let _ = data;
-        todo!()
+        Self::new(data)
     }
 }
 
 /// Affichage à deux décimales : `[1.00, -2.50]`.
 impl fmt::Display for Vector {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let _ = f;
-        todo!()
+        write!(f, "[")?;
+        for (i, x) in self.data.iter().enumerate() {
+            if i > 0 {
+                write!(f, ", ")?;
+            }
+            write!(f, "{x:.2}")?;
+        }
+        write!(f, "]")
     }
 }
 
@@ -112,44 +134,45 @@ pub struct Silu;
 
 impl Activation for Relu {
     fn apply(&self, x: f32) -> f32 {
-        let _ = x;
-        todo!()
+        x.max(0.0)
     }
     fn name(&self) -> &'static str {
-        todo!()
+        "relu"
     }
 }
 
 impl Activation for GeluTanh {
     fn apply(&self, x: f32) -> f32 {
-        let _ = x;
-        todo!()
+        let c = (2.0 / std::f32::consts::PI).sqrt();
+        0.5 * x * (1.0 + (c * (x + 0.044_715 * x * x * x)).tanh())
     }
     fn name(&self) -> &'static str {
-        todo!()
+        "gelu"
     }
 }
 
 impl Activation for Silu {
     fn apply(&self, x: f32) -> f32 {
-        let _ = x;
-        todo!()
+        x / (1.0 + (-x).exp())
     }
     fn name(&self) -> &'static str {
-        todo!()
+        "silu"
     }
 }
 
 /// Applique une activation à chaque élément. `?Sized` : accepte aussi `dyn Activation`.
 pub fn apply_all<A: Activation + ?Sized>(act: &A, xs: &[f32]) -> Vec<f32> {
-    let _ = (act, xs);
-    todo!()
+    xs.iter().map(|&x| act.apply(x)).collect()
 }
 
 /// "relu", "gelu" ou "silu" -> l'activation, choisie à l'exécution ; `None` sinon.
 pub fn activation_by_name(name: &str) -> Option<Box<dyn Activation>> {
-    let _ = name;
-    todo!()
+    match name {
+        "relu" => Some(Box::new(Relu)),
+        "gelu" => Some(Box::new(GeluTanh)),
+        "silu" => Some(Box::new(Silu)),
+        _ => None,
+    }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -170,8 +193,18 @@ pub enum NumError {
 
 impl fmt::Display for NumError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let _ = f;
-        todo!()
+        match self {
+            NumError::Empty => write!(f, "entrée vide"),
+            NumError::LengthMismatch { left, right } => {
+                write!(f, "tailles différentes : {left} et {right}")
+            }
+            NumError::TargetOutOfRange { target, size } => {
+                write!(f, "classe {target} hors du vocabulaire de {size}")
+            }
+            NumError::Parse { index, text } => {
+                write!(f, "élément {index} illisible : « {text} »")
+            }
+        }
     }
 }
 
@@ -179,24 +212,60 @@ impl std::error::Error for NumError {}
 
 /// Produit scalaire ; erreur si une tranche est vide ou si les tailles diffèrent.
 pub fn dot(a: &[f32], b: &[f32]) -> Result<f32, NumError> {
-    let _ = (a, b);
-    todo!()
+    if a.len() != b.len() {
+        return Err(NumError::LengthMismatch {
+            left: a.len(),
+            right: b.len(),
+        });
+    }
+    if a.is_empty() {
+        return Err(NumError::Empty);
+    }
+    Ok(a.iter().zip(b).map(|(x, y)| x * y).sum())
 }
 
 /// Somme composante par composante ; erreur si les tailles diffèrent.
 pub fn add(a: &[f32], b: &[f32]) -> Result<Vec<f32>, NumError> {
-    let _ = (a, b);
-    todo!()
+    if a.len() != b.len() {
+        return Err(NumError::LengthMismatch {
+            left: a.len(),
+            right: b.len(),
+        });
+    }
+    Ok(a.iter().zip(b).map(|(x, y)| x + y).collect())
 }
 
 /// Entropie croisée d'un jeton : log Σ exp(logits) − logits[target], calculée de façon stable.
 pub fn cross_entropy(logits: &[f32], target: usize) -> Result<f32, NumError> {
-    let _ = (logits, target);
-    todo!()
+    if logits.is_empty() {
+        return Err(NumError::Empty);
+    }
+    if target >= logits.len() {
+        return Err(NumError::TargetOutOfRange {
+            target,
+            size: logits.len(),
+        });
+    }
+    let max = logits.iter().copied().fold(f32::NEG_INFINITY, f32::max);
+    let sum: f32 = logits.iter().map(|&x| (x - max).exp()).sum();
+    // ln Σ exp(x − max) − (x_cible − max) : ne jamais repasser par max + ln Σ, qui vaut ~1000 pour
+    // des logits de 1000, là où un float32 ne garde que 6e-5 près (ERR-0036)
+    Ok(sum.ln() - (logits[target] - max))
 }
 
 /// Lit « 1.5, -2, 3e-1 » (virgules, espaces tolérés) ; texte vide -> `Empty`.
 pub fn parse_vector(text: &str) -> Result<Vec<f32>, NumError> {
-    let _ = text;
-    todo!()
+    if text.trim().is_empty() {
+        return Err(NumError::Empty);
+    }
+    text.split(',')
+        .enumerate()
+        .map(|(index, item)| {
+            let item = item.trim();
+            item.parse::<f32>().map_err(|_| NumError::Parse {
+                index,
+                text: item.to_string(),
+            })
+        })
+        .collect()
 }

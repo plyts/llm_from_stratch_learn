@@ -188,8 +188,43 @@ PAGE_BLANCHE = {
 }
 
 
+PAGE_BLANCHE_RUST = {
+    # bloc : (crate de référence, dont on prend tests/ et Cargo.toml ; dossier src/ de l'élève)
+    "S4a-1": ("rust/s4a-1-debutant", "exercises/S4a-1/src"),
+}
+
+
+def _test_rust(args) -> int:
+    """Page blanche Rust : src/ de l'élève + tests/ de référence, assemblés sous build/, cargo test."""
+    from portelib import rust
+
+    crate_ref, default = PAGE_BLANCHE_RUST[args.bloc]
+    src = Path(args.fichier or default)
+    if not src.is_absolute():
+        src = ROOT / src
+    if src.is_file() and src.name == "lib.rs":
+        src = src.parent
+    if not (src / "lib.rs").is_file():
+        print(f"{src / 'lib.rs'} introuvable (ouvre le bloc {args.bloc}, ou donne --fichier)")
+        return 2
+    crate = ROOT / crate_ref
+    print(f"Suite de référence {crate_ref}/tests sur {src} (cargo test)")
+    dest = rust.assembler(src, crate / "tests", ROOT / "build" / "page_blanche" / args.bloc)
+    r = rust.cargo_test(dest)
+    print(r.sortie)
+    if not r.compile:
+        print(f"{args.bloc} : ton code ne compile pas (erreurs de cargo ci-dessus).")
+        return r.code
+    for nom in r.echecs:
+        print(f"  ÉCHEC {nom}")
+    print(f"{args.bloc} : {r.reussis} réussi(s), {len(r.echecs)} échoué(s)")
+    return r.code
+
+
 def cmd_test(args) -> int:
     """Lance sur le code de l'élève la même suite de tests que sur la référence."""
+    if args.bloc in PAGE_BLANCHE_RUST:
+        return _test_rust(args)
     tests, default = PAGE_BLANCHE[args.bloc]
     impl = args.fichier or default
     env = dict(os.environ, IMPL=impl)
@@ -427,7 +462,9 @@ def main(argv: list[str] | None = None) -> int:
     p.set_defaults(fn=cmd_open)
     p = sub.add_parser("test", help="page blanche : même suite de tests que la référence")
     p.add_argument("bloc")
-    p.add_argument("--fichier", help="fichier de l'élève (défaut selon le bloc)")
+    p.add_argument(
+        "--fichier", help="fichier de l'élève, ou dossier src/ en Rust (défaut selon le bloc)"
+    )
     p.set_defaults(fn=cmd_test)
     p = sub.add_parser("tuteur-jeton")
     p.add_argument("bloc")

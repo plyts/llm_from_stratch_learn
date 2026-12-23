@@ -1,0 +1,99 @@
+"""portelib.rust : assembler une crate (src de l'élève ou d'un mutant + tests de référence) et
+lancer cargo test dessus. Sert à la page blanche Rust (porte.py test S4a-1) et aux mutants."""
+
+import shutil
+
+import pytest
+from portelib import core, rust
+
+pytestmark = pytest.mark.skipif(shutil.which("cargo") is None, reason="cargo absent")
+CRATE = core.ROOT / "rust" / "s4a-1-debutant"
+
+
+def test_reference_passe(tmp_path):
+    r = rust.cargo_test(rust.assembler(CRATE / "src", CRATE / "tests", tmp_path / "c"))
+    assert r.compile and r.code == 0 and r.echecs == [] and r.reussis == 22, r.sortie[-3000:]
+
+
+def test_squelette_echoue_test_par_test(tmp_path):
+    src = tmp_path / "src"
+    shutil.copytree(CRATE / "src", src)
+    lib = src / "lib.rs"
+    texte = lib.read_text(encoding="utf-8")
+    debut = texte.index("pub fn mean")
+    fin = texte.index("\n}\n", debut) + 3
+    lib.write_text(
+        texte[:debut]
+        + "pub fn mean(xs: &[f32]) -> Option<f32> {\n    let _ = xs;\n    todo!()\n}\n"
+        + texte[fin:],
+        encoding="utf-8",
+    )
+    r = rust.cargo_test(rust.assembler(src, CRATE / "tests", tmp_path / "c"))
+    assert r.compile and r.code != 0, r.sortie[-3000:]
+    assert r.echecs == ["emprunts::moyenne_et_tranche_vide"]
+    assert r.reussis == 21
+
+
+def test_code_qui_ne_compile_pas(tmp_path):
+    src = tmp_path / "src"
+    src.mkdir()
+    (src / "lib.rs").write_text("pub fn mean(", encoding="utf-8")
+    r = rust.cargo_test(rust.assembler(src, CRATE / "tests", tmp_path / "c"))
+    assert not r.compile and r.code != 0 and "error" in r.sortie
+
+
+def test_assemblage_isole_du_depot(tmp_path):
+    dest = rust.assembler(CRATE / "src", CRATE / "tests", tmp_path / "c")
+    assert (dest / "Cargo.toml").exists() and (dest / "s4a1" / "tests" / "emprunts.rs").exists()
+    # un nouvel assemblage repart de zéro (pas de reste d'un essai précédent)
+    (dest / "s4a1" / "src" / "reste.rs").write_text("", encoding="utf-8")
+    dest = rust.assembler(CRATE / "src", CRATE / "tests", tmp_path / "c")
+    assert not (dest / "s4a1" / "src" / "reste.rs").exists()
+
+
+def _porte_test(*args):
+    import subprocess
+    import sys
+
+    return subprocess.run(
+        [sys.executable, "porte.py", "test", "S4a-1", *args],
+        cwd=core.ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+def test_porte_test_rust_sur_la_reference():
+    r = _porte_test("--fichier", "rust/s4a-1-debutant/src")
+    assert r.returncode == 0, r.stdout[-2000:] + r.stderr[-2000:]
+    assert "22 réussi(s), 0 échoué(s)" in r.stdout
+    # un fichier lib.rs désigne son dossier src
+    assert _porte_test("--fichier", "rust/s4a-1-debutant/src/lib.rs").returncode == 0
+
+
+def test_porte_test_rust_nomme_les_echecs(tmp_path):
+    src = tmp_path / "src"
+    shutil.copytree(CRATE / "src", src)
+    lib = src / "lib.rs"
+    lib.write_text(
+        lib.read_text(encoding="utf-8").replace('"relu" => Some(Box::new(Relu)),', ""),
+        encoding="utf-8",
+    )
+    r = _porte_test("--fichier", str(src))
+    assert r.returncode != 0
+    assert "traits::choix_a_l_execution_par_le_nom" in r.stdout
+    assert "21 réussi(s), 1 échoué(s)" in r.stdout
+
+
+def test_porte_test_rust_code_qui_ne_compile_pas(tmp_path):
+    src = tmp_path / "src"
+    src.mkdir()
+    (src / "lib.rs").write_text("pub fn mean(", encoding="utf-8")
+    r = _porte_test("--fichier", str(src))
+    assert r.returncode != 0 and "ne compile pas" in r.stdout
+
+
+def test_porte_test_rust_dossier_absent():
+    r = _porte_test("--fichier", "exercises/S4a-1/inexistant")
+    assert r.returncode == 2 and "introuvable" in r.stdout + r.stderr

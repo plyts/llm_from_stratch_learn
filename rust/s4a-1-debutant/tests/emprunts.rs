@@ -88,9 +88,10 @@ fn vector_scale_par_emprunt_mutable() {
 
 #[test]
 fn vector_affichage_deux_decimales() {
+    // 0,125 est exact en binaire : l'égalité se tranche vers le chiffre pair (0.12, pas 0.13)
     assert_eq!(
-        Vector::from(vec![1.0, -2.5, 0.125]).to_string(),
-        "[1.00, -2.50, 0.13]"
+        Vector::from(vec![1.0, -2.5, 0.125, 0.126]).to_string(),
+        "[1.00, -2.50, 0.12, 0.13]"
     );
     assert_eq!(Vector::from(vec![]).to_string(), "[]");
 }
