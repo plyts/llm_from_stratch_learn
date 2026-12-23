@@ -37,17 +37,23 @@ def _paquet(crate: Path) -> str:
 
 def _manifeste(crate: Path) -> str:
     """Cargo.toml de la crate, les champs `workspace = true` remplacés par leur valeur, et les
-    dépendances par chemin relatif (`path = "../s4a-2-tenseur"`) rendues absolues : la crate
-    assemblée ailleurs dépend toujours de la crate de référence du dépôt."""
+    dépendances par chemin relatif (`s4a2 = { path = "../s4a-2-tenseur" }`) rendues absolues : la
+    crate assemblée ailleurs dépend toujours de la crate de référence du dépôt. Seules les sections
+    de dépendances sont touchées : le `path` d'une cible ([[bin]], [lib]) désigne un fichier de la
+    crate assemblée et reste relatif (ERR-0040)."""
     ws = tomllib.loads((WORKSPACE / "Cargo.toml").read_text(encoding="utf-8"))["workspace"]
     valeurs = ws.get("package", {})
     lignes = []
+    section = ""
     for ligne in (crate / "Cargo.toml").read_text(encoding="utf-8").splitlines():
+        entete = re.match(r"^\s*\[+([^\]]+)\]+\s*$", ligne)
+        if entete:
+            section = entete.group(1).strip()
         m = re.match(r"^([\w-]+)\.workspace\s*=\s*true\s*$", ligne)
         if m and m.group(1) in valeurs:
             v = valeurs[m.group(1)]
             lignes.append(f"{m.group(1)} = {v!r}".replace("'", '"'))
-        else:
+        elif section.endswith("dependencies"):
             lignes.append(
                 re.sub(
                     r'path\s*=\s*"([^"]+)"',
@@ -55,6 +61,8 @@ def _manifeste(crate: Path) -> str:
                     ligne,
                 )
             )
+        else:
+            lignes.append(ligne)
     return "\n".join(lignes) + "\n"
 
 

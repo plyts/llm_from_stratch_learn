@@ -67,6 +67,14 @@ def test_dependance_par_chemin_rendue_absolue(tmp_path):
     assert 'autre = "1"' in texte and 'edition = "2024"' in texte
 
 
+def test_chemin_d_une_cible_reste_relatif():
+    """Le `path` d'une cible ([[bin]], [lib]) désigne un fichier de la crate assemblée, celui que le
+    mutant a modifié : il reste relatif (sinon le binaire se compile depuis le dépôt et les mutants
+    du binaire survivent, ERR-0040)."""
+    texte = rust._manifeste(rust.WORKSPACE / "porte-rs")
+    assert '[[bin]]\nname = "porte"\npath = "src/main.rs"\n' in texte
+
+
 def _porte_test(*args):
     import subprocess
     import sys
