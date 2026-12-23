@@ -1,0 +1,9 @@
+date,machine,mesure,n,essais,valeur
+2026-12-23 07:11,"IA cloud Linux CPU 4 vCPU, Rust release",transpose_vue_ms,1024,21,0.0001
+2026-12-23 07:11,"IA cloud Linux CPU 4 vCPU, Rust release",contiguous_copie_ms,1024,21,5.0766
+2026-12-23 07:11,"IA cloud Linux CPU 4 vCPU, Rust release",matmul_ijk_ms,256,7,13.6436
+2026-12-23 07:11,"IA cloud Linux CPU 4 vCPU, Rust release",matmul_ikj_ms,256,7,1.5834
+2026-12-23 07:11,"IA cloud Linux CPU 4 vCPU, Rust release",matmul_ijk_ms,512,7,99.6288
+2026-12-23 07:11,"IA cloud Linux CPU 4 vCPU, Rust release",matmul_ikj_ms,512,7,12.7375
+2026-12-23 07:11,"IA cloud Linux CPU 4 vCPU, Rust release",tensor_matmul_b_contigu_ms,256,7,34.2658
+2026-12-23 07:11,"IA cloud Linux CPU 4 vCPU, Rust release",tensor_matmul_b_vue_transposee_ms,256,7,33.9558

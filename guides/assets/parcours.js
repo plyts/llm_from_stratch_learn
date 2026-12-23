@@ -226,8 +226,8 @@ window.PARCOURS = [
     "id": "S4a-1",
     "titre": "Rust pour débutant",
     "ouvert_par": "S3-EXAM",
-    "produit": false,
-    "fichier": null
+    "produit": true,
+    "fichier": "S4a-1.html"
    },
    {
     "id": "S4a-2",

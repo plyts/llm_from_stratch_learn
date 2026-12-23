@@ -1,0 +1,40 @@
+$ cd rust && cargo run -q --release -p s4a3 --example experiences --offline --locked -- --bench
+# date 2026-12-23 07:11 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+== 1. différences finies en f32 contre autograd (perte du MLP doré)
+11 paramètres suivis ; écart max |(L(p+h) − L(p−h)) / 2h − autograd| :
+  h = 1e-1 : 4.18e-3
+  h = 1e-2 : 8.02e-6
+  h = 1e-3 : 1.44e-4
+  h = 1e-4 : 9.74e-4
+  h = 1e-5 : 6.93e-3
+
+== 2. autograd (f32) contre PyTorch (float64) : écart relatif max, cas dorés
+  mlp.grad_w1 : 5.96e-8
+  mlp.grad_b1 : 2.98e-8
+  mlp.grad_w2 : 5.96e-8
+  mlp.grad_b2 : 1.49e-8
+  br.grad_x : 0.00e0
+  br.grad_y : 0.00e0
+  mm.grad_a : 1.19e-7
+  mm.grad_b : 1.03e-7
+  ls.grad_x : 2.98e-8
+
+== 3. le même MLP, deux moteurs
+Value : 67 feuilles de paramètres, 799 opérations (un nœud chacune) ; Var : 4 feuilles de paramètres, 6 opérations
+perte : Value 1.7526623 ; Var 1.7526623
+écart relatif max entre les gradients des deux moteurs : 1.19e-7
+avant + arrière, médiane de 21 : Value 0.150 ms ; Var 0.010 ms
+
+== 4. une chaîne d'un million d'opérations scalaires
+backward : gradient de la feuille 1 (attendu 1)
+libération de 2000000 nœuds : terminée, sans débordement de pile
+temps (un essai) : backward 802.2 ms ; libération 75.0 ms
+
+== CSV
+date,machine,mesure,n,essais,valeur
+2026-12-23 07:11,"IA cloud Linux CPU 4 vCPU, Rust release",mlp_value_ms,799,21,0.1499
+2026-12-23 07:11,"IA cloud Linux CPU 4 vCPU, Rust release",mlp_var_ms,6,21,0.0101
+2026-12-23 07:11,"IA cloud Linux CPU 4 vCPU, Rust release",chaine_backward_ms,1000000,1,802.2035
+2026-12-23 07:11,"IA cloud Linux CPU 4 vCPU, Rust release",chaine_liberation_ms,1000000,1,75.0442
+
+# code de retour : 0

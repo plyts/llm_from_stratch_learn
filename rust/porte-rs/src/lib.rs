@@ -120,9 +120,41 @@ pub fn unseal(blob: &Value, secret: &str) -> Result<Option<Vec<u8>>, Erreur> {
 
 // ---------------------------------------------------------------- fichiers du dépôt
 
+/// `json.dump` de Python écrit NaN, Infinity et -Infinity (données de certains exercices), que
+/// serde_json refuse. Hors des chaînes, on les remplace par null : porte-rs n'en lit aucun.
+pub fn json_strict(texte: &str) -> String {
+    let mut out = String::with_capacity(texte.len());
+    let (mut dans_chaine, mut echappe) = (false, false);
+    let mut reste = texte;
+    while let Some(c) = reste.chars().next() {
+        if dans_chaine {
+            if echappe {
+                echappe = false;
+            } else if c == '\\' {
+                echappe = true;
+            } else if c == '"' {
+                dans_chaine = false;
+            }
+        } else if c == '"' {
+            dans_chaine = true;
+        } else if let Some(m) = ["-Infinity", "Infinity", "NaN"]
+            .into_iter()
+            .find(|m| reste.starts_with(m))
+        {
+            out.push_str("null");
+            reste = &reste[m.len()..];
+            continue;
+        }
+        out.push(c);
+        reste = &reste[c.len_utf8()..];
+    }
+    out
+}
+
 fn lire_json(p: &Path) -> Result<Value, Erreur> {
     let s = fs::read_to_string(p).map_err(|e| Erreur::Fichier(p.to_path_buf(), e))?;
-    serde_json::from_str(&s).map_err(|e| Erreur::Format(format!("{} : {e}", p.display())))
+    serde_json::from_str(&json_strict(&s))
+        .map_err(|e| Erreur::Format(format!("{} : {e}", p.display())))
 }
 
 pub fn gate_path(racine: &Path, porte: &str) -> PathBuf {

@@ -1,0 +1,5 @@
+date,machine,mesure,n,essais,valeur
+2026-12-23 07:11,"IA cloud Linux CPU 4 vCPU, Rust release",mlp_value_ms,799,21,0.1499
+2026-12-23 07:11,"IA cloud Linux CPU 4 vCPU, Rust release",mlp_var_ms,6,21,0.0101
+2026-12-23 07:11,"IA cloud Linux CPU 4 vCPU, Rust release",chaine_backward_ms,1000000,1,802.2035
+2026-12-23 07:11,"IA cloud Linux CPU 4 vCPU, Rust release",chaine_liberation_ms,1000000,1,75.0442

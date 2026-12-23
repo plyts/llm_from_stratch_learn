@@ -432,6 +432,18 @@
   "origine": "IA"
  },
  {
+  "id": "CAP-LOCK-S4a-2",
+  "fichiers": [
+   "raw/CAP-LOCK-S4a-2.txt",
+   "CAP-LOCK-S4a-2.png"
+  ],
+  "date": "2026-12-23 07:24",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "PORTE_MASQUER=1 uv run python scripts/demo_porte_reference.py S4a-2",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
   "id": "CAP-S1-001",
   "fichiers": [
    "raw/CAP-S1-001.txt",
@@ -1464,6 +1476,18 @@
   "origine": "IA"
  },
  {
+  "id": "CAP-S4A-005",
+  "fichiers": [
+   "raw/CAP-S4A-005.txt",
+   "CAP-S4A-005.png"
+  ],
+  "date": "2026-12-23 07:10",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "cd rust && cargo run -q --release -p s4a1 --example experiences --offline --locked -- --bench",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
   "id": "CAP-S4A-006",
   "fichiers": [
    "raw/CAP-S4A-006.txt",
@@ -1500,6 +1524,18 @@
   "origine": "IA"
  },
  {
+  "id": "CAP-S4A-009",
+  "fichiers": [
+   "raw/CAP-S4A-009.txt",
+   "CAP-S4A-009.png"
+  ],
+  "date": "2026-12-23 07:11",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "cd rust && cargo run -q --release -p s4a2 --example experiences --offline --locked -- --bench",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
   "id": "CAP-S4A-010",
   "fichiers": [
    "raw/CAP-S4A-010.txt",
@@ -1532,6 +1568,18 @@
   "date": "2026-12-23 06:52",
   "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
   "commande": "uv run python scripts/mutants_s4a_3.py",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
+  "id": "CAP-S4A-013",
+  "fichiers": [
+   "raw/CAP-S4A-013.txt",
+   "CAP-S4A-013.png"
+  ],
+  "date": "2026-12-23 07:11",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "cd rust && cargo run -q --release -p s4a3 --example experiences --offline --locked -- --bench",
   "statut": "EXÉCUTÉ ET VÉRIFIÉ",
   "origine": "IA"
  },

@@ -1,0 +1,31 @@
+$ cd rust && cargo run -q --release -p s4a2 --example experiences --offline --locked -- --bench
+# date 2026-12-23 07:11 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+== 1. une vue ne copie rien (tenseur 1024 × 1024, médiane de 21 essais)
+a : forme [1024, 1024], strides [1024, 1] ; aᵀ : forme [1024, 1024], strides [1, 1024]
+aᵀ partage le stockage de a : true ; aᵀ contigu : false
+aᵀ.contiguous() : strides [1024, 1], partage le stockage : false, mêmes valeurs : true
+colonne [1024, 1] étendue en [1024, 1024] : strides [1, 0], 1048576 éléments vus, partage le stockage : true
+transpose (vue)            : 0.0001 ms
+contiguous (copie de aᵀ)   : 5.077 ms
+
+== 2. ordre des boucles, tranches f32 contiguës (médiane de 7 essais)
+n = 256 : i-j-k 13.64 ms (2.46 GFLOP/s) ; i-k-j 1.58 ms (21.19 GFLOP/s) ; écart max 0e0
+n = 512 : i-j-k 99.63 ms (2.69 GFLOP/s) ; i-k-j 12.74 ms (21.07 GFLOP/s) ; écart max 0e0
+
+== 3. Tensor::matmul : B contigu, ou B vue transposée d'un stockage Bᵀ
+B : strides [256, 1] ; B vue : strides [1, 256], mêmes valeurs : true
+écart max entre les deux produits : 0e0
+n = 256 : B contigu 34.27 ms (0.98 GFLOP/s) ; B vue transposée 33.96 ms (0.99 GFLOP/s)
+
+== CSV
+date,machine,mesure,n,essais,valeur
+2026-12-23 07:11,"IA cloud Linux CPU 4 vCPU, Rust release",transpose_vue_ms,1024,21,0.0001
+2026-12-23 07:11,"IA cloud Linux CPU 4 vCPU, Rust release",contiguous_copie_ms,1024,21,5.0766
+2026-12-23 07:11,"IA cloud Linux CPU 4 vCPU, Rust release",matmul_ijk_ms,256,7,13.6436
+2026-12-23 07:11,"IA cloud Linux CPU 4 vCPU, Rust release",matmul_ikj_ms,256,7,1.5834
+2026-12-23 07:11,"IA cloud Linux CPU 4 vCPU, Rust release",matmul_ijk_ms,512,7,99.6288
+2026-12-23 07:11,"IA cloud Linux CPU 4 vCPU, Rust release",matmul_ikj_ms,512,7,12.7375
+2026-12-23 07:11,"IA cloud Linux CPU 4 vCPU, Rust release",tensor_matmul_b_contigu_ms,256,7,34.2658
+2026-12-23 07:11,"IA cloud Linux CPU 4 vCPU, Rust release",tensor_matmul_b_vue_transposee_ms,256,7,33.9558
+
+# code de retour : 0

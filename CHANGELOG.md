@@ -1,5 +1,17 @@
 # Journal des modifications
 
+## [0.29.0] — 2026-12-23
+### Ajouté
+- S4 Rust commence. S4a-1 Rust pour débutant : crate `rust/s4a-1-debutant` (bibliothèque `s4a1`), 22 tests d'abord (emprunts, propriété, traits, erreurs) contre des valeurs de PyTorch en float64 rangées en texte ; référence 22/22, clippy et rustfmt propres ; 34 mutants tués ; expériences (softmax naïf et stable, trois entropies croisées en f32, coût d'une copie et d'un appel `dyn`) et banc `benchmarks/results/s4a_1_rust_cpu.csv`.
+- Page blanche Rust : `porte.py test S4a-1` (puis S4a-2, S4a-3) assemble le `src/` de l'élève et les tests de référence dans une crate neuve (`portelib.rust`) ; un binaire de test arrêté (débordement de pile) compte comme un échec nommé.
+- Portes à exercices Rust : la porte compile un programme autour des fonctions de l'élève et relit ce qu'il affiche. Porte S4a-1 (7 exercices) ; bloc S4a-1 scellé avec la clé de S3-EXAM ; sa clé ouvrira S4a-2.
+- porte-rs : `cargo run -p porte-rs --release -- open <bloc> -` ouvre un bloc comme `porte.py open` (PBKDF2, AES-256-GCM, archive contrôlée avant toute écriture) ; chaque bloc du dépôt s'ouvre octet pour octet comme en Python ; 25 mutants tués ; lit les portes dont Python a écrit `NaN` ou `-Infinity` (ERR-0044).
+- En préparation, blocs pas encore scellés : S4a-2 Tenseur fait main (`s4a2` : stockage, strides, vues, diffusion, réductions, produit par lots ; 29 tests, 36 mutants, porte de 8 exercices, banc CAP-S4A-009) et S4a-3 Autograd fait main (`s4a3` : moteurs scalaire et tensoriel, gradients comparés à PyTorch, 24 tests, 44 mutants, porte de 8 exercices, banc CAP-S4A-013).
+- Test d'interface « sommaire des guides » : chaque lien du sommaire une seule fois et vers un élément de la page (15 tests UI).
+- `scripts/pic_memoire.py` : pic de mémoire du plus gros processus d'une commande.
+### Corrigé
+- ERR-0036 à ERR-0044 (journal) : entropie croisée imprécise en f32, binaire périmé réutilisé par cargo, données du guide oubliées, valeur attendue écrite de mémoire, crates du dépôt prises pour des tiers, chemins des cibles réécrits à tort, `Drop` récursif sur un long graphe, suite pytest lancée par un motif vide pendant le rejeu, sommaire en double dans un guide, JSON de Python refusé par porte-rs.
+
 ## [0.28.0] — 2026-12-23
 ### Ajouté
 - Examen S3 (S3-EXAM) : porte de 8 exercices sans notion nouvelle. Le cache de cinq dispositions (MHA, GQA, MLA, motif 5:1, hybride 3:1) à la main ; `qk_attention` (S3-2), `route` (S3-3), `sink_attention` (S3-6) et `gated_delta` (S3-8) à écrire, avec les données des générateurs de ces modules ; `ring_update` (S3-5) à corriger, les quatre bugs possibles égaux à ceux de S3-5 ; oral de synthèse ; Anki J+7 sur les huit paquets. Bloc S3-EXAM scellé avec la clé de S3-8 ; sa clé ouvrira S4a-1.

@@ -1,0 +1,5 @@
+date,machine,mesure,n,essais,valeur
+2026-12-23 07:10,"IA cloud Linux CPU 4 vCPU, Rust release",somme_emprunt_ms,4000000,21,3.017
+2026-12-23 07:10,"IA cloud Linux CPU 4 vCPU, Rust release",somme_clone_ms,4000000,21,5.734
+2026-12-23 07:10,"IA cloud Linux CPU 4 vCPU, Rust release",gelu_generique_ms,4000000,21,46.373
+2026-12-23 07:10,"IA cloud Linux CPU 4 vCPU, Rust release",gelu_dyn_ms,4000000,21,43.369

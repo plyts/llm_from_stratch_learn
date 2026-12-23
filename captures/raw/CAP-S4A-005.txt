@@ -1,0 +1,28 @@
+$ cd rust && cargo run -q --release -p s4a1 --example experiences --offline --locked -- --bench
+# date 2026-12-23 07:10 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+== 1. softmax en f32 sur [1000, 1001, 1002]
+naïf   : [NaN, NaN, NaN]
+stable : [0.09003057, 0.24472848, 0.66524094]
+exp(88) = 1.6516363e38, exp(89) = inf (f32::MAX = 3.4028235e38)
+
+== 2. entropie croisée, logits [1000, -1000, 999], cible 2
+référence f64              : 1.3132616875
+naïve ln Σ exp(x) − x_c          : inf          écart inf
+max + ln Σ exp(x − max) − x_c    : 1.3132324    écart 2.93e-5
+ln Σ exp(x − max) − (x_c − max)  : 1.3132616    écart 5.94e-8
+pas d'un f32 près de 1000 : 6.1035156e-5 ; près de 1 : 1.1920929e-7
+
+== 3. coûts mesurés sur cette machine (médiane de 21 essais, profil release)
+somme de 4000000 f32 par emprunt (&[f32])       : 3.017 ms
+somme de 4000000 f32 avec copie (v.clone())    : 5.734 ms
+GELU sur 4000000 f32, appel générique          : 46.373 ms
+GELU sur 4000000 f32, appel par Box<dyn>       : 43.369 ms
+
+== CSV
+date,machine,mesure,n,essais,valeur
+2026-12-23 07:10,"IA cloud Linux CPU 4 vCPU, Rust release",somme_emprunt_ms,4000000,21,3.017
+2026-12-23 07:10,"IA cloud Linux CPU 4 vCPU, Rust release",somme_clone_ms,4000000,21,5.734
+2026-12-23 07:10,"IA cloud Linux CPU 4 vCPU, Rust release",gelu_generique_ms,4000000,21,46.373
+2026-12-23 07:10,"IA cloud Linux CPU 4 vCPU, Rust release",gelu_dyn_ms,4000000,21,43.369
+
+# code de retour : 0

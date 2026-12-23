@@ -96,6 +96,27 @@ await test("page autonome : styles, JS et images actifs hors de guides/ et en ap
   }
 });
 
+// Sommaire d'un guide de module : chaque lien une seule fois, chacun mène à un élément de la page
+// (ERR-0043 : un guide listait les sections 1 à 7 une seconde fois sous « 4. Implémentation »).
+await test("sommaire des guides : liens uniques, chacun vers une section de la page", async () => {
+  for (const p of MODULE_PAGES) {
+    const { ctx, page } = await newPage();
+    await page.goto(url(p));
+    const r = await page.$$eval("nav.toc a[href^='#']", (as) => {
+      const hrefs = as.map((a) => a.getAttribute("href"));
+      return {
+        n: hrefs.length,
+        doublons: [...new Set(hrefs.filter((h, i) => hrefs.indexOf(h) !== i))],
+        orphelins: hrefs.filter((h) => !document.getElementById(decodeURIComponent(h.slice(1)))),
+      };
+    });
+    assert(r.n > 0, `${p}: sommaire vide`);
+    assert(r.doublons.length === 0, `${p}: liens en double dans le sommaire ${r.doublons.join(", ")}`);
+    assert(r.orphelins.length === 0, `${p}: liens du sommaire sans cible ${r.orphelins.join(", ")}`);
+    await ctx.close();
+  }
+});
+
 await test("tableau de bord : I-1 en cours, I-2 verrouillé avec champ de clé, 6 scénarios", async () => {
   const { ctx, page } = await newPage();
   await page.goto(url("index.html"));

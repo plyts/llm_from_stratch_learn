@@ -2,8 +2,8 @@
 
 Statut : PROPOSÉ (2026-12-23), avant le premier module S4a-1. Chaque point sera marqué EXÉCUTÉ ET
 VÉRIFIÉ quand une capture le prouvera. État au 2026-12-23 : crates S4a-1, S4a-2, S4a-3 et porte-rs
-EXÉCUTÉES ET VÉRIFIÉES (CAP-S4A-001 à 004, 006 à 008, 010 à 012, CAP-LOCK-S4a-1, CI) ; blocs S4a-1,
-S4a-2 et S4a-3 pas encore scellés (bancs CAP-S4A-005, 009 et 013 en attente d'un processeur libre).
+EXÉCUTÉES ET VÉRIFIÉES (CAP-S4A-001 à 013, CAP-LOCK-S4a-1, CI) ; bloc S4a-1 scellé avec la clé de
+S3-EXAM ; blocs S4a-2 et S4a-3 pas encore scellés (bancs mesurés : CAP-S4A-009 et 013).
 
 ## 1. Crates
 
@@ -63,10 +63,11 @@ Le cahier des charges demande les mêmes fonctions en Rust à partir de S4. Crat
   **avant** d'écrire quoi que ce soit, intègre les captures aux guides extraits, note la date dans
   `progress/porte_state.json`. Pour un bloc pas encore scellé, dit seulement si la clé est la bonne.
   Mêmes messages, mêmes codes de retour ;
-- vérifié dans un sens, le seul qui sert : scellé par Python, ouvert par Rust. Les 26 blocs scellés
+- vérifié dans un sens, le seul qui sert : scellé par Python, ouvert par Rust. Les blocs scellés (27 après S4a-1)
   du dépôt s'ouvrent à l'identique, octet pour octet (`tests/test_porte_rs.py`) ; des blocs d'essai
   scellés par Python (`scripts/porte_rs_fixtures.py`, clés d'essai) servent d'oracle à `cargo test`
-  (20 tests) ; 21 mutants sur 21 tués (`scripts/mutants_porte_rs.py`) ;
+  (20 tests, plus 4 sur le JSON écrit par Python : `NaN`, `-Infinity`, ERR-0044) ; 25 mutants sur 25 tués
+  (`scripts/mutants_porte_rs.py`) ;
 - écart connu : porte.py note la date locale, porte-rs la date en temps universel (au plus un jour
   d'écart ; la date n'est lue par aucun outil) ;
 - restent en Python : `check` et `enonce` (les exercices sont tirés par le générateur Python, et

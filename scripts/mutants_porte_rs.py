@@ -119,6 +119,23 @@ MUTANTS = {
         '                    println!("Clé : INCORRECTE");\n                    ExitCode::from(1)',
         '                    println!("Clé : INCORRECTE");\n                    ExitCode::SUCCESS',
     ),
+    # JSON écrit par Python (NaN, Infinity, -Infinity), ERR-0044
+    "JSON : chaînes non suivies": (
+        L,
+        "        } else if c == '\"' {\n            dans_chaine = true;",
+        "        } else if c == '\\u{0}' {\n            dans_chaine = true;",
+    ),
+    "JSON : échappement ignoré": (L, "                echappe = true;", "                echappe = false;"),
+    "JSON : -Infinity oublié": (
+        L,
+        '["-Infinity", "Infinity", "NaN"]',
+        '["Infinity", "NaN"]',
+    ),
+    "JSON : lu sans json_strict": (
+        L,
+        "serde_json::from_str(&json_strict(&s))",
+        "serde_json::from_str(&s)",
+    ),
 }
 
 
