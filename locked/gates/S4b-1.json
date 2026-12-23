@@ -1,0 +1,417 @@
+{
+ "format": 1,
+ "porte": "S4b-1",
+ "titre": "S4b-1 candle : prise en main sur CPU, puis CUDA (lancé par l'élève)",
+ "bloc_suivant": "S4b-2",
+ "genere_le": "2026-12-23",
+ "exercices": [
+  {
+   "id": "E1",
+   "type": "calcul",
+   "etape": "Vues candle : forme, strides, décalage, contiguïté",
+   "titre": "Trois vues candle",
+   "enonce": "`t` est contigu, de forme [2, 4, 4] (`Tensor::arange(0f32, 32.0, &dev)?.reshape((2, 4, 4))?`). Sans exécuter de code, donne pour\n\n```rust\nlet v = t.permute((0, 2, 1))?.transpose(1, 0)?.narrow(0, 2, 2)?;\n```\n\nses strides, son décalage (`v.layout().start_offset()`), 1 si `v.is_contiguous()` vaut vrai et 0 sinon, puis la position dans le stockage de l'élément v[1, 0, 3]. Vérifie ensuite avec candle (`v.stride()`, `v.layout()`, `v.is_contiguous()`). `E1 = [stride0, stride1, stride2, décalage, contigu, position]` dans `exercises/S4b-1/reponses.toml`.",
+   "donnees": {
+    "forme": [
+     2,
+     4,
+     4
+    ],
+    "vues": [
+     [
+      "permute",
+      [
+       0,
+       2,
+       1
+      ]
+     ],
+     [
+      "transpose",
+      1,
+      0
+     ],
+     [
+      "narrow",
+      0,
+      2,
+      2
+     ]
+    ],
+    "indice": [
+     1,
+     0,
+     3
+    ]
+   },
+   "indices": [
+    "Comme en S4a-2 : transpose et permute réordonnent les strides avec les tailles ; narrow avance le décalage de début × stride.",
+    "candle ignore les dimensions de taille 1 et le décalage pour dire « contigu » : seuls comptent les strides des autres dimensions.",
+    "La position vaut le décalage plus la somme des indices multipliés par les strides de la vue finale ; arange la rend lisible : v.i(...) vaut la position."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "mLKY5MNA6D+/AWGEZGPwcQ==",
+    "nonce": "eu3YyqvByG72VUy7",
+    "aad": "S4b-1/E1",
+    "ct": "umh223K/GzqxMPo2Nrh5d+C04WuC5fjehcoHnVIWl26ExHLqSiL1j+4yuml2RHYDNKrXt1iQBP5G5dXNjAPACSKhHf7AlLojM/IqHvUQBbAlG8CfOCRPDKo6sqkX1tc+lxDVlIY+tGRVJdB1ZXq2jA=="
+   }
+  },
+  {
+   "id": "E2",
+   "type": "calcul",
+   "etape": "Mémoire : paramètres, bf16, cache KV",
+   "titre": "Budget mémoire d'un GPT-2",
+   "enonce": "Un modèle d'architecture GPT-2 (celle de S1-6 et de S4a-4 : biais partout, LayerNorm avec gain et biais, MLP 4d, tête de sortie liée à wte) a vocab = 50257, ctx = 1024, d = 1024, 8 têtes, 6 blocs. Donne son nombre de paramètres (les masques `attn.bias` n'en sont pas), les octets de ses poids en bf16, et les octets du cache KV en f16 pour 4 séquence(s) de 1024 tokens (K et V, tous les blocs). `E2 = [paramètres, octets_poids_bf16, octets_cache_kv]` dans `exercises/S4b-1/reponses.toml`.",
+   "donnees": {
+    "config": {
+     "vocab": 50257,
+     "ctx": 1024,
+     "d": 1024,
+     "n_head": 8,
+     "n_layer": 6
+    },
+    "lots": 4,
+    "tokens": 1024
+   },
+   "indices": [
+    "Un bloc : ln_1 et ln_2 (2d chacune), c_attn (d·3d + 3d), c_proj (d·d + d), c_fc (d·4d + 4d), c_proj du MLP (4d·d + d).",
+    "Ajoute wte (vocab·d), wpe (ctx·d) et ln_f (2d) ; la tête liée ne compte pas une seconde fois. Vérifie avec n_params sur GPT-2 124M : 124 439 808.",
+    "Cache : 2 (K et V) × blocs × séquences × tokens × d × 2 octets."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "7kukMLF7vEBy0KD61YbJvw==",
+    "nonce": "7zCduq5TCXOPHQiA",
+    "aad": "S4b-1/E2",
+    "ct": "WURouk9jAXr85Ge15c+KLH9n2oK+qQnSQG0aRSMxgHjEWNvbbForI0gUoE7weCPr9hbn0h5gNU0BsBdr5zSG4ezJ3XpeTGey5hMvyQwkyY6d1gLxz5pCqWICeTHc"
+   }
+  },
+  {
+   "id": "E3",
+   "type": "code",
+   "etape": "Formats : bf16 et f16",
+   "titre": "arrondis",
+   "enonce": "Dans `exercises/S4b-1/porte/src/lib.rs`, écris `pub fn arrondis(xs: &[f32]) -> Result<Vec<f32>>` avec candle : les valeurs arrondies en bf16 puis relues en f32, suivies des mêmes valeurs arrondies en f16 puis relues en f32 (2n nombres). La porte l'appelle sur huit valeurs cachées, dont des égalités parfaites entre deux voisins, une valeur au-delà du plus grand f16 et deux valeurs minuscules. Elle compare les motifs binaires exacts.",
+   "donnees": {
+    "valeurs": [
+     -2.2880859375,
+     67.77972412109375,
+     3.5999998999614036e-06,
+     64.96581268310547,
+     108890.5,
+     10.92490291595459,
+     3.8359375,
+     1.999999987845058e-08
+    ]
+   },
+   "indices": [
+    "Tensor::from_slice, puis to_dtype(DType::BF16)?.to_dtype(DType::F32)?, puis to_vec1.",
+    "Pas d'arrondi à la main : candle (crate half) arrondit au plus proche, égalités vers le pair.",
+    "Au-delà de 65504, le f16 donne l'infini, pas 65504 ; le bf16 garde l'exposant du f32 et ne déborde pas."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "fPyu4anikTl9uzZWQajj3A==",
+    "nonce": "x7ZS3DHpUYpWzhif",
+    "aad": "S4b-1/E3",
+    "ct": "CXoEXABeTYeAFCU9NYZ/BwMjLY0yStndLcW0NYEyaYXUTOuJYHYR0f5NmiVUed8cLIL25UZDXHp+Igkck0/BmBGy6hOZ"
+   }
+  },
+  {
+   "id": "E4",
+   "type": "code",
+   "etape": "Opérations : log-softmax et entropie croisée",
+   "titre": "entropie_croisee",
+   "enonce": "Dans `exercises/S4b-1/porte/src/lib.rs`, écris `pub fn entropie_croisee(logits: &[f32], n: usize, c: usize, cibles: &[u32]) -> Result<f32>` avec les opérations de candle : l'entropie croisée moyenne de logits [n, c] rangés ligne par ligne, cibles de longueur n (comme `F.cross_entropy`). La porte l'appelle sur deux lots cachés ; dans le second, des lignes sont décalées de ±1000. Elle compare floor(1000·perte).",
+   "donnees": {
+    "cas": [
+     {
+      "n": 5,
+      "c": 6,
+      "logits": [
+       -0.5,
+       -2.875,
+       0.75,
+       -2.5,
+       3.375,
+       1.75,
+       3.875,
+       0.5,
+       1.25,
+       -3.5,
+       2.25,
+       -3.625,
+       -1.125,
+       2.0,
+       0.0,
+       0.625,
+       2.625,
+       1.5,
+       -3.125,
+       -1.75,
+       -2.0,
+       3.25,
+       -3.5,
+       0.5,
+       -2.0,
+       2.875,
+       -3.375,
+       0.875,
+       2.0,
+       3.5
+      ],
+      "cibles": [
+       2,
+       4,
+       1,
+       0,
+       2
+      ]
+     },
+     {
+      "n": 4,
+      "c": 5,
+      "logits": [
+       -1003.25,
+       -1000.0,
+       -1001.625,
+       -1000.25,
+       -1003.375,
+       1001.875,
+       1003.875,
+       1003.625,
+       1002.625,
+       1003.625,
+       3.75,
+       -3.375,
+       0.75,
+       2.75,
+       -1.75,
+       -0.25,
+       -2.125,
+       2.375,
+       2.625,
+       2.0
+      ],
+      "cibles": [
+       3,
+       2,
+       0,
+       2
+      ]
+     }
+    ]
+   },
+   "indices": [
+    "log_softmax : z = x − max(x) sur la ligne (max_keepdim), puis z − ln Σ exp(z).",
+    "gather(&cibles.unsqueeze(1)?, 1) prend la log-probabilité de la bonne classe ; neg puis mean_all.",
+    "exp(1000) déborde en f32 : sans le maximum, la perte devient inf ou NaN."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "S9l9p2Zepv9s9NqaLqEDlA==",
+    "nonce": "fB6nzIzTAWuL32YP",
+    "aad": "S4b-1/E4",
+    "ct": "CzDTqcZGp9GHJbrsFNmD3rTHVpMjeLwYyDouHcvLudmkLp7ot7MJlRg/ObS/2X1/nFABEK9LYA7YhadHaZutsPW0abJNkvIMVMAGeyRhQR81frBpY0RvWafjj/AKMGFahucRKw4="
+   }
+  },
+  {
+   "id": "E5",
+   "type": "code",
+   "etape": "Autograd candle : Var et backward",
+   "titre": "gradient",
+   "enonce": "Dans `exercises/S4b-1/porte/src/lib.rs`, écris `pub fn gradient(x: &[f32], n: usize, d: usize, w: &[f32], k: usize) -> Result<Vec<f32>>` avec l'autograd de candle : le gradient de L = moyenne(tanh(x @ W)²) par rapport à W, x de forme [n, d], W de forme [d, k], rendu ligne par ligne. La porte compare floor(1000·g).",
+   "donnees": {
+    "n": 4,
+    "d": 4,
+    "k": 2,
+    "x": [
+     -0.75,
+     -0.375,
+     -0.875,
+     1.0,
+     0.875,
+     0.125,
+     0.375,
+     0.125,
+     1.0,
+     0.625,
+     0.25,
+     0.375,
+     0.125,
+     -0.375,
+     0.875,
+     -0.75
+    ],
+    "w": [
+     1.625,
+     1.75,
+     0.125,
+     0.25,
+     -0.125,
+     -1.0,
+     0.375,
+     0.0
+    ]
+   },
+   "indices": [
+    "W devient une Var (Var::from_slice) ; x reste un Tensor.",
+    "perte.backward()? rend un GradStore ; grads.get(&w) donne le gradient (Option).",
+    "Vérifie une valeur avec S4a-3 : dL/dz = 2 tanh(z)(1 − tanh²(z)) / (n·k), puis dW = xᵀ · dL/dz."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "bo9LdG2iED4HnvrSQ1yo1g==",
+    "nonce": "5kJ5JXWK16su7KjE",
+    "aad": "S4b-1/E5",
+    "ct": "QHe25is94WLnucstjiiy5Jc153fG6YgQp1CWLtGjkWhE2Zn9j1WAdyaKHdOepBkfqp9PK7Y7HZtz8s5oEMxTyRuBWzzn2yZMR2jQ4bMInyCB"
+   }
+  },
+  {
+   "id": "E6",
+   "type": "bug",
+   "etape": "Attention causale en candle : le compilateur et ce qu'il ne voit pas",
+   "titre": "attention à corriger",
+   "enonce": "Copie cette fonction dans `exercises/S4b-1/porte/src/lib.rs` (à la place du `todo!()`). Elle contient deux erreurs : une que le compilateur voit, une qu'il ne voit pas. Corrige les deux : `attention` doit rendre l'attention causale multi-têtes de GPT-2 (avant c_proj) pour qkv [t, 3d] rangé ligne par ligne (q, puis k, puis v), sortie [t, d] ligne par ligne. La porte l'appelle sur un qkv caché et compare floor(1000·y).\n\n```rust\npub fn attention(qkv: &[f32], t: usize, d: usize, n_head: usize) -> Result<Vec<f32>> {\n    let dev = Device::Cpu;\n    let qkv = Tensor::from_slice(qkv, (t, 3 * d), &dev)?;\n    let hd = d / n_head;\n    let tetes = |k: usize| -> Result<Tensor> {\n        qkv.narrow(1, k * d, d)?\n            .reshape((t, n_head, hd))?\n            .transpose(0, 1)?\n            .contiguous()\n    };\n    let (q, k, v) = (tetes(0), tetes(1), tetes(2));\n    let scores = (q.matmul(&k.t()?)? / (hd as f64).sqrt())?;\n    let masque: Vec<u8> = (0..t)\n        .flat_map(|i| (0..t).map(move |j| u8::from(j >= i)))\n        .collect();\n    let masque = Tensor::from_vec(masque, (t, t), &dev)?.broadcast_as(scores.shape())?;\n    let moins_inf = Tensor::new(f32::NEG_INFINITY, &dev)?.broadcast_as(scores.shape())?;\n    let poids = candle_nn::ops::softmax(&masque.where_cond(&scores, &moins_inf)?, D::Minus1)?;\n    poids\n        .matmul(&v)?\n        .transpose(0, 1)?\n        .reshape((t, d))?\n        .flatten_all()?\n        .to_vec1::<f32>()\n}\n```",
+   "donnees": {
+    "code_bogue": "pub fn attention(qkv: &[f32], t: usize, d: usize, n_head: usize) -> Result<Vec<f32>> {\n    let dev = Device::Cpu;\n    let qkv = Tensor::from_slice(qkv, (t, 3 * d), &dev)?;\n    let hd = d / n_head;\n    let tetes = |k: usize| -> Result<Tensor> {\n        qkv.narrow(1, k * d, d)?\n            .reshape((t, n_head, hd))?\n            .transpose(0, 1)?\n            .contiguous()\n    };\n    let (q, k, v) = (tetes(0), tetes(1), tetes(2));\n    let scores = (q.matmul(&k.t()?)? / (hd as f64).sqrt())?;\n    let masque: Vec<u8> = (0..t)\n        .flat_map(|i| (0..t).map(move |j| u8::from(j >= i)))\n        .collect();\n    let masque = Tensor::from_vec(masque, (t, t), &dev)?.broadcast_as(scores.shape())?;\n    let moins_inf = Tensor::new(f32::NEG_INFINITY, &dev)?.broadcast_as(scores.shape())?;\n    let poids = candle_nn::ops::softmax(&masque.where_cond(&scores, &moins_inf)?, D::Minus1)?;\n    poids\n        .matmul(&v)?\n        .transpose(0, 1)?\n        .reshape((t, d))?\n        .flatten_all()?\n        .to_vec1::<f32>()\n}\n",
+    "t": 4,
+    "d": 4,
+    "n_head": 2,
+    "qkv": [
+     -0.875,
+     -1.125,
+     0.5,
+     -1.125,
+     1.375,
+     -1.5,
+     1.625,
+     1.375,
+     0.625,
+     1.875,
+     -0.375,
+     0.75,
+     0.125,
+     0.625,
+     1.375,
+     0.5,
+     -0.875,
+     -1.625,
+     2.0,
+     -1.25,
+     0.25,
+     -1.125,
+     1.625,
+     0.625,
+     -0.25,
+     -1.5,
+     -2.0,
+     0.5,
+     1.625,
+     1.25,
+     1.5,
+     1.125,
+     0.25,
+     1.25,
+     0.875,
+     1.5,
+     0.375,
+     1.75,
+     2.0,
+     1.125,
+     -1.625,
+     -1.0,
+     -0.375,
+     -0.75,
+     0.375,
+     -0.125,
+     -1.875,
+     -1.5
+    ]
+   },
+   "indices": [
+    "Lis l'erreur de cargo : sur quel type la méthode est-elle appelée ? Que fait `?` à un Result ?",
+    "Une fois compilé, compare avec attention_causale de rust/s4b-1-candle (ou le MultiHeadAttention de S1-4) sur un petit qkv.",
+    "Chaque tête : q·kᵀ / √(taille d'une tête), masque j ≤ i, softmax sur la dernière dimension (les clés)."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "hDwaJXWodCieHzLv41fuNg==",
+    "nonce": "5INvo2G1I1tDLa30",
+    "aad": "S4b-1/E6",
+    "ct": "NFwkHvwhdyZj5appRR7fp+ZVxPXYM7AanHK/rpcHWWTGvkfkKxHm3ZxmU+KgHpWKfNkKm17x5+ecygVUPNdnbmpEjWdFNjkJGx6BtbYy2L2QCKbSRS07+jZKt68IDTsC5EPh9Ed1kQDzaylcU9I5vSx09Oc="
+   }
+  },
+  {
+   "id": "E7",
+   "type": "expliquer",
+   "etape": "candle, formats et appareils : pourquoi",
+   "titre": "Explication notée",
+   "enonce": "Explique au tuteur (10 à 20 lignes), sur des exemples : ce que candle fait à ta place par rapport à S4a (stockage, vues, produit, autograd) et ce qui reste à toi ; pourquoi `?` partout ; bf16 contre f16 (bits, plage, précision) et l'écart mesuré sur un produit (CAP-S4B-004) ; comment choisir l'appareil (cpu, cuda, auto) et ce qui change sur ta RTX 3050 6 Go (mémoire, compilation avec CUDA). Grille /20 : exactitude 8, pourquoi 6, limites 4, clarté 2. Note ≥ 16 -> jeton `E7 = \"...\"`.",
+   "donnees": {
+    "sel_tuteur": "e92cce9e893be457",
+    "note_min": 16
+   },
+   "indices": [
+    "CAP-S4B-004 : candle contre la boucle i-k-j et contre le tenseur de S4a-2, et l'écart bf16 / f16 sur un même produit.",
+    "bf16 : 8 bits d'exposant (la plage du f32), 7 de mantisse ; f16 : 5 et 10.",
+    "La feature `cuda` se compile chez toi (CUDA Toolkit, nvcc) ; l'IA ne l'a ni compilée ni lancée."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "e18CU3ynLuJaKhvijL6G7w==",
+    "nonce": "4YwxFkH+px3Dyu3C",
+    "aad": "S4b-1/E7",
+    "ct": "nidTs7So4Gy3UqOwdHgLDBlWlzo5qUXJtaCdAe+9wHKmGe097ShoU/+ZzX5vf4ycvagCYcSt+tk/6WO7odRvqn3KlUW3Oteyla0D27nAVbbzGcoubV70"
+   }
+  },
+  {
+   "id": "E8",
+   "type": "anki",
+   "etape": "Révision J+1",
+   "titre": "Cartes Anki J+1",
+   "enonce": "Au moins un jour après le début de S4b-1, sans notes : `E8 = [r1, r2, r3, r4]`.",
+   "donnees": {
+    "cartes": [
+     "Plus grande valeur finie du f16 ?",
+     "Première dimension du poids de candle_nn::Linear : entrée ou sortie ?",
+     "Bits de mantisse explicites du bf16 ?",
+     "Opérateur Rust qui propage l'erreur d'une opération candle ?"
+    ],
+    "idx": [
+     4,
+     9,
+     1,
+     14
+    ]
+   },
+   "indices": [
+    "Révise companions/anki/S4b-1.csv.",
+    "La réponse attendue est le début du dos de la carte, avant le tiret long.",
+    "Les nombres sans guillemets ni espaces, les mots entre guillemets."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "cJ3IL3WbdEI23t6rqKXesg==",
+    "nonce": "P51NrbRzCkitmZ//",
+    "aad": "S4b-1/E8",
+    "ct": "0NzExC/bjoynRFvJs0JPHL+3YvIur+AllqNFWj/v+Z43WllsYjXeKHSlPu7/vYtLVYkXpFhYZLQPEBOZXwWNkh8="
+   }
+  }
+ ],
+ "cle": {
+  "kdf": "pbkdf2-sha256",
+  "iter": 200000,
+  "salt": "+TLZ2Z59x2KaPTGdbeoyMg==",
+  "hash": "qm9pwZxcV2rg4kB3T6uiK4RHKCXMZ+Z9wUrleaGQkCI="
+ }
+}

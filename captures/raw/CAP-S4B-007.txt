@@ -1,0 +1,26 @@
+$ S4B_APPAREIL=cpu uv run python scripts/pic_memoire.py -- cargo run -q --release --manifest-path rust/Cargo.toml -p s4b1 --example appareil_s4b1 --offline --locked
+# date 2026-12-23 10:34 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+appareil : Cpu
+
+== 1. produit n × n sur l'appareil (médiane de 5 essais, après synchronisation)
+n = 1024 F32 : 6.155 ms (348.9 GFLOP/s)
+n = 1024 BF16 : 11.734 ms (183.0 GFLOP/s)
+n = 1024 F16 : 7.324 ms (293.2 GFLOP/s)
+n = 2048 F32 : 61.803 ms (278.0 GFLOP/s)
+n = 2048 BF16 : 70.733 ms (242.9 GFLOP/s)
+n = 2048 F16 : 53.642 ms (320.3 GFLOP/s)
+n = 4096 F32 : 371.765 ms (369.7 GFLOP/s)
+n = 4096 BF16 : 462.135 ms (297.4 GFLOP/s)
+n = 4096 F16 : 434.626 ms (316.2 GFLOP/s)
+
+== 2. écart au produit exact (n = 512, référence f64 sur CPU)
+F32 : écart relatif max 0.00e0
+BF16 : écart relatif max 3.89e-3
+F16 : écart relatif max 4.88e-4
+
+== 3. GPT-2 124M : poids sur l'appareil, bloc 0 comparé au CPU
+chargement : 672.0 ms (un essai)
+bloc 0 sur 8 tokens : 3.361 ms ; écart relatif max au CPU : 0.00e0
+pic mémoire : 1631.4 Mio (plus gros processus de : cargo run -q --release --manifest-path rust/Cargo.toml -p s4b1 --example appareil_s4b1 --offline --locked)
+
+# code de retour : 0

@@ -131,7 +131,7 @@ Dépendances (crates.io, inscrites dans CREDITS.md) : `aes-gcm`, `pbkdf2`, `sha2
   tirage doré soit le même des deux côtés. Mutants équivalents exclus et expliqués dans
   `scripts/mutants_s4a_4.py`.
 
-## 5d. Plan de S4b-1 (candle) — PROPOSÉ
+## 5d. S4b-1 (candle) — plan suivi, bloc scellé le 2026-12-23
 
 - Crate `rust/s4b-1-candle` (bibliothèque `s4b1`) ; `candle-core` et `candle-nn` figés à `=0.11.1`
   (dernière version stable sur crates.io au 2026-12-23, publiée le 2026-10-31, licence MIT ou
@@ -153,6 +153,29 @@ Dépendances (crates.io, inscrites dans CREDITS.md) : `aes-gcm`, `pbkdf2`, `sha2
 - Page blanche et porte : même mécanisme qu'en S4a ; `portelib.rust` recopie déjà `Cargo.lock`.
   Le harnais de la porte doit apprendre à déclarer des dépendances (aujourd'hui : aucune). Hors
   ligne, il faut avoir lancé `cargo fetch --locked` dans `rust/` après la mise à jour.
+
+Ce qui a été fait, et les décisions prises en route :
+
+- Référence : 34 tests sur CPU, 54 mutants tués, clippy et rustfmt propres. Avec `--features cuda`,
+  la suite compte 33 tests (les deux tests « sans CUDA » ne sont pas compilés, un test CUDA
+  s'ajoute) : chiffre donné dans les scripts de l'élève.
+- `portelib.rust.executer_harnais` prend un paramètre `dependances` : la crate de la porte déclare
+  candle 0.11.1 et reçoit une copie de `rust/Cargo.lock`, donc les mêmes versions que la référence.
+  Tous les scripts de mutants Rust ont été relancés après ce changement (34, 36, 44, 58, 25 et 54
+  tués).
+- Porte S4b-1 : E1 disposition d'une chaîne de vues (vérifiée contre candle lui-même), E2 budget
+  mémoire (contre le GPTModel de S1-6), E3 arrondis bf16 et f16 (réponses en motifs de bits f32 :
+  `crypto.canon` refuse les flottants), E4 entropie croisée (logits décalés de ±1000), E5 gradient
+  avec `Var`, E6 attention à corriger. L'erreur visible de E6 donne E0599 et E0308 (même cause : un
+  `?` manquant) ; les deux codes sont acceptés.
+- CUDA : `examples/appareil_s4b1.rs` (produits 1024 à 4096 en trois formats, écart au produit exact,
+  bloc 0 de GPT-2 124M comparé au CPU), lancé par l'IA sur CPU seulement (CAP-S4B-007) ;
+  `scripts/s4b1_cuda_windows.ps1` (Windows natif, d'abord) et `scripts/s4b1_cuda_wsl2.sh` (repli),
+  vérifiés à la syntaxe (PowerShell 7.7.1, bash), jamais lancés. Chaîne relue dans les sources le
+  2026-12-23 : candle-kernels 0.11.1 compile ses noyaux avec cudaforge 0.1.8 (lit
+  `CUDA_COMPUTE_CAP`, sinon `nvidia-smi` ; `NVCC`, `NVCC_CCBIN` ; cl de MSVC sous Windows) ; cudarc
+  0.19.10 reconnaît CUDA 11.4 à 13.4 et trouve le Toolkit par `CUDA_HOME`, `CUDA_PATH` ou
+  `CUDA_ROOT`.
 
 ## 6. Ce qui reste à confirmer avec l'élève
 

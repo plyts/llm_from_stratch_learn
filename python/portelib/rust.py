@@ -130,22 +130,32 @@ def cargo_test(dest: Path, golden: Path | None = None) -> Resultat:
 
 
 def executer_harnais(
-    src: Path, harnais: str, dest: Path, paquet: str, delai: float = 30.0
+    src: Path,
+    harnais: str,
+    dest: Path,
+    paquet: str,
+    delai: float = 30.0,
+    dependances: str = "",
 ) -> tuple[bool, str]:
     """Compile le src/ d'un élève avec un harnais (binaire) puis l'exécute.
 
     Rend (True, sortie standard du harnais) ou (False, erreurs de cargo). Le Cargo.toml est écrit
-    par la porte (nom de paquet fixe, aucune dépendance), pas repris de l'élève.
+    par la porte (nom de paquet fixe), pas repris de l'élève. `dependances` : lignes de la section
+    [dependencies] (S4b : candle, versions exactes) ; le Cargo.lock de rust/ est alors recopié pour
+    que cargo, hors ligne, prenne les mêmes versions que l'espace de travail.
     """
     if dest.exists():
         shutil.rmtree(dest)
     dest.mkdir(parents=True)
     bin_nom = f"harnais_{paquet}"
+    section = f"[dependencies]\n{dependances}\n" if dependances else ""
     (dest / "Cargo.toml").write_text(
         f'[package]\nname = "{paquet}"\nversion = "0.1.0"\nedition = "2024"\npublish = false\n\n'
-        f'[[bin]]\nname = "{bin_nom}"\npath = "harnais/main.rs"\n\n[workspace]\n',
+        f'{section}[[bin]]\nname = "{bin_nom}"\npath = "harnais/main.rs"\n\n[workspace]\n',
         encoding="utf-8",
     )
+    if dependances:
+        shutil.copy2(WORKSPACE / "Cargo.lock", dest / "Cargo.lock")
     shutil.copy2(TOOLCHAIN, dest / "rust-toolchain.toml")
     shutil.copytree(src, dest / "src", copy_function=shutil.copy)  # dates du jour (ERR-0036)
     (dest / "harnais").mkdir()

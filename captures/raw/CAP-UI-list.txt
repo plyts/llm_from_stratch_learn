@@ -130,3 +130,7 @@ CAP-UI-S4a-EXAM-clair-bureau.png
 CAP-UI-S4a-EXAM-clair-mobile.png
 CAP-UI-S4a-EXAM-sombre-bureau.png
 CAP-UI-S4a-EXAM-sombre-mobile.png
+CAP-UI-S4b-1-clair-bureau.png
+CAP-UI-S4b-1-clair-mobile.png
+CAP-UI-S4b-1-sombre-bureau.png
+CAP-UI-S4b-1-sombre-mobile.png

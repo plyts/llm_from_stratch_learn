@@ -1,5 +1,15 @@
 # Journal des modifications
 
+## [0.32.0] — 2026-12-23
+### Ajouté
+- S4b-1 candle : crate `rust/s4b-1-candle` (bibliothèque `s4b1`), `candle-core` et `candle-nn` figés à `=0.11.1` (vérifié sur crates.io le 2026-12-23). Appareil choisi à l'exécution (`S4B_APPAREIL`), formats f32, bf16 et f16, vues et disposition, diffusion explicite, softmax, entropie croisée et normes avec les opérations de base, autograd de candle (`Var`, `backward`, SGD), bloc 0 du mini GPT-2 depuis un safetensors. 34 tests d'abord qui relisent les valeurs dorées de S4a-1 à S4a-4, plus les arrondis bf16 et f16 de PyTorch (CAP-S4B-001 rouge, CAP-S4B-002 vert) ; 54 mutants tués (CAP-S4B-003).
+- Mesures sur CPU (CAP-S4B-004 à 007, `benchmarks/results/s4b_1_rust_cpu.csv`) : candle contre la boucle i-k-j et le tenseur de S4a-2, un fil contre quatre, quatre formats, compilation à froid (30 s, 926,7 Mio) ; exemple `appareil_s4b1` lancé sur CPU.
+- CUDA, EXÉCUTÉ PAR L'UTILISATEUR : `scripts/s4b1_cuda_windows.ps1` (Windows natif, d'abord) et `scripts/s4b1_cuda_wsl2.sh` (repli), vérifiés à la syntaxe seulement ; la fonctionnalité `cuda` n'est jamais compilée par l'IA ni en CI.
+- Page blanche Rust `porte.py test S4b-1`, exécutée en CI sur la référence avec les mutants. Les portes Rust peuvent déclarer des dépendances (`portelib.rust`, versions de `rust/Cargo.lock`).
+- Porte S4b-1 (8 exercices : disposition de vues candle, budget mémoire d'un GPT-2, `arrondis`, `entropie_croisee`, `gradient`, `attention` à corriger, oral, Anki), vérifiée contre candle, PyTorch et le GPTModel de S1-6 ; bloc S4b-1 scellé avec la clé de l'examen S4a ; CAP-LOCK-S4b-1. Sa clé ouvrira S4b-2.
+### Corrigé
+- ERR-0051 et ERR-0052 (journal) : cache de crates incomplet pour `cargo metadata --offline` (et ligne candle manquante dans CREDITS.md), générateur de la porte qui ne se terminait pas.
+
 ## [0.31.0] — 2026-12-23
 ### Ajouté
 - Examen S4a (S4a-EXAM) : porte de 8 exercices sans notion nouvelle. Les strides d'une vue (S4a-2) et les comptes d'un GPT-2 (S4a-4) à la main ; `top_k` (S4a-1), `grad_tape` (S4a-3) et `causal_attention` (S4a-4) à écrire en Rust dans une seule crate, avec les données des générateurs de ces modules ; `sum_dim` (S4a-2) à corriger ; oral de synthèse ; Anki J+7 sur les quatre paquets (56 cartes). 80 tests (`tests/test_s4aexam_porte.py`) : réponses égales à celles des modules, chaque bug connu refusé, référence Rust compilée avec le harnais de l'examen égale à Python. Bloc S4a-EXAM scellé avec la clé de S4a-4 ; CAP-LOCK-S4a-EXAM. Sa clé ouvrira S4b-1.

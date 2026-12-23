@@ -261,8 +261,8 @@ window.PARCOURS = [
     "id": "S4b-1",
     "titre": "candle : CPU puis CUDA",
     "ouvert_par": "S4a-EXAM",
-    "produit": false,
-    "fichier": null
+    "produit": true,
+    "fichier": "S4b-1.html"
    },
    {
     "id": "S4b-2",

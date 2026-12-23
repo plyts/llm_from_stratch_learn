@@ -480,6 +480,18 @@
   "origine": "IA"
  },
  {
+  "id": "CAP-LOCK-S4b-1",
+  "fichiers": [
+   "raw/CAP-LOCK-S4b-1.txt",
+   "CAP-LOCK-S4b-1.png"
+  ],
+  "date": "2026-12-23 10:37",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "PORTE_MASQUER=1 uv run python scripts/demo_porte_reference.py S4b-1",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
   "id": "CAP-S1-001",
   "fichiers": [
    "raw/CAP-S1-001.txt",
@@ -1760,6 +1772,18 @@
   "date": "2026-12-23 10:11",
   "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
   "commande": "RAYON_NUM_THREADS=1 uv run python scripts/pic_memoire.py -- cargo run -q --release --manifest-path rust/Cargo.toml -p s4b1 --example experiences_s4b1 --offline --locked -- --bench",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
+  "id": "CAP-S4B-007",
+  "fichiers": [
+   "raw/CAP-S4B-007.txt",
+   "CAP-S4B-007.png"
+  ],
+  "date": "2026-12-23 10:34",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "S4B_APPAREIL=cpu uv run python scripts/pic_memoire.py -- cargo run -q --release --manifest-path rust/Cargo.toml -p s4b1 --example appareil_s4b1 --offline --locked",
   "statut": "EXÉCUTÉ ET VÉRIFIÉ",
   "origine": "IA"
  },
