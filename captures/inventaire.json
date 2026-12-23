@@ -492,6 +492,18 @@
   "origine": "IA"
  },
  {
+  "id": "CAP-LOCK-S4b-2",
+  "fichiers": [
+   "raw/CAP-LOCK-S4b-2.txt",
+   "CAP-LOCK-S4b-2.png"
+  ],
+  "date": "2026-12-23 11:30",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "PORTE_MASQUER=1 uv run python scripts/demo_porte_reference.py S4b-2",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
   "id": "CAP-S1-001",
   "fichiers": [
    "raw/CAP-S1-001.txt",
@@ -1832,6 +1844,18 @@
   "date": "2026-12-23 11:17",
   "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
   "commande": "uv run python scripts/pic_memoire.py rust/target/release/examples/experiences_s4b2 --bench > build/cap_s4b_011.log 2>&1; rc=$?; grep -v \"^20[0-9][0-9]-\" build/cap_s4b_011.log; exit $rc",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
+  "id": "CAP-S4B-012",
+  "fichiers": [
+   "raw/CAP-S4B-012.txt",
+   "CAP-S4B-012.png"
+  ],
+  "date": "2026-12-23 11:33",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "uv run python scripts/mutants_s4b_2.py",
   "statut": "EXÉCUTÉ ET VÉRIFIÉ",
   "origine": "IA"
  },

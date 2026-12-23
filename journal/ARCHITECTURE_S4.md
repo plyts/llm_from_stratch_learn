@@ -177,8 +177,29 @@ Ce qui a été fait, et les décisions prises en route :
   0.19.10 reconnaît CUDA 11.4 à 13.4 et trouve le Toolkit par `CUDA_HOME`, `CUDA_PATH` ou
   `CUDA_ROOT`.
 
+## 5e. S4b-2 (modèles en candle) — bloc scellé le 2026-12-23
+
+- Crate `rust/s4b-2-modeles` (bibliothèque `s4b2`), mêmes versions de candle que S4b-1 ; dépendance
+  de développement `s4a4` (lecteur JSON des config.json dans les exemples). Fonctionnalité `cuda`
+  facultative, jamais compilée par l'IA ni en CI.
+- Un module `commun` plutôt qu'un fichier par modèle : RoPE, attention groupée, cache et génération
+  sont écrits une fois ; le trait `Modele` (`n_blocs`, `logits(ids, cache)`) suffit à `glouton`.
+  Llama 3 et Qwen3 partagent `llama::Config` (options `qk_norm`, `head_dim`, `llama3`).
+- Angles de RoPE en f64, tables en f32. Rotation par moitiés (Llama, Qwen3) et par paires voisines
+  (le DeepSeek de S3-3, qui suit ce choix).
+- Le cache de la MLA garde k et v décompressés : exact et simple ; l'économie du latent est
+  chiffrée dans l'exercice E2 de la porte, pas codée.
+- Mêmes tests d'équivalence : fichiers dorés de S4a-4, S3-1, S3-2, S3-3 à 1e-5. Vrais poids : 1e-4
+  relatif au plus grand logit, plus même argmax, marge dix fois l'écart et mêmes tokens ; décision
+  prise après l'enquête d'ERR-0053 (produit float32 de candle sur CPU, mesuré contre float64).
+- Porte S4b-2 : E1 et E2 vérifiés contre les `count_params` de S3-1, S3-2, S3-3 (et les formes du
+  fichier doré de S3-3), E3 contre la RoPE llama3 de S3-1, E4 contre `scaled_dot_product_attention`
+  avec têtes répétées, E5 contre `route` de S3-3, E6 contre `LlamaMLP` de transformers avec une
+  RMSNorm en float64 écrite dans le test (`LlamaRMSNorm` passe en float32 même sur une entrée
+  float64 : écart de 1e-7 mesuré). L'erreur visible de E6 (un `?` manquant) donne E0599 seul.
+
 ## 6. Ce qui reste à confirmer avec l'élève
 
 - S3-Jev (option) : fermé tant que l'élève ne l'a pas confirmé.
-- S4b-1 : les étapes CUDA tournent sur la RTX 3050 de l'élève ; l'IA n'a pas de GPU et n'en
-  présentera jamais un résultat comme le sien.
+- S4b-1 et S4b-2 : les étapes CUDA tournent sur la RTX 3050 de l'élève ; l'IA n'a pas de GPU et
+  n'en présentera jamais un résultat comme le sien.

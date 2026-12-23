@@ -1,5 +1,14 @@
 # Journal des modifications
 
+## [0.33.0] — 2026-12-23
+### Ajouté
+- S4b-2 GPT-2, Llama 3, Qwen3 et un MoE en candle : crate `rust/s4b-2-modeles` (bibliothèque `s4b2`, candle `=0.11.1`). Un module `commun` écrit une fois (chargement avec conversion bf16 vers f32, erreurs qui nomment le poids, RMSNorm, LayerNorm, SwiGLU, fréquences simples et llama3, RoPE par moitiés et par paires, attention à têtes groupées avec requêtes en fin de suite, cache KV, trait `Modele`, génération gloutonne), puis `gpt2`, `llama` (Llama 3 et Qwen3 : QK-norm, `head_dim` découplé) et `deepseek` (MLA, routeur par groupes avec biais, MoE envoyé par expert avec `index_select` et `index_add`, expert partagé). 27 tests d'abord sur les fichiers dorés de S4a-4, S3-1, S3-2, S3-3 et `golden/S4b-2/` (CAP-S4B-008 rouge, CAP-S4B-009 vert) ; 57 mutants tués (CAP-S4B-012).
+- Vrais poids : GPT-2 124M contre le GPT-2 de S2-3, SmolLM2-135M et Qwen3-0.6B contre transformers, mêmes argmax et mêmes 12 tokens (`tests/test_s4b_2_poids.py`, marqueur `poids`, CAP-S4B-010). Exemples `generer_s4b2` (S4B_APPAREIL=cuda possible chez l'élève) et `experiences_s4b2` ; mesures CAP-S4B-011 et `benchmarks/results/s4b_2_rust_cpu.csv`.
+- Page blanche Rust `porte.py test S4b-2`, exécutée en CI sur la référence avec les mutants.
+- Porte S4b-2 (8 exercices : comptes d'un Llama ou d'un Qwen3 et de son cache KV, comptes d'un bloc de type DeepSeek-V3 et de la MLA, `rope_llama3`, `attention_gqa`, `router`, `bloc_mlp` à corriger, oral, Anki), vérifiée contre S3-1, S3-2, S3-3, PyTorch et transformers (264 tests) ; bloc S4b-2 scellé avec la clé de S4b-1 ; CAP-LOCK-S4b-2. Sa clé ouvrira l'examen S4.
+### Corrigé
+- ERR-0053 à ERR-0055 (journal) : écart de SmolLM2 expliqué par l'accumulation float32 du produit de candle sur CPU (tolérance des vrais poids 1e-4, dorés à 1e-5) ; routeur doré qui ne séparait pas « deux meilleurs » de « tous » (cinquième cas) ; capture verte qui cachait un échec de clippy (code de retour combiné).
+
 ## [0.32.0] — 2026-12-23
 ### Ajouté
 - S4b-1 candle : crate `rust/s4b-1-candle` (bibliothèque `s4b1`), `candle-core` et `candle-nn` figés à `=0.11.1` (vérifié sur crates.io le 2026-12-23). Appareil choisi à l'exécution (`S4B_APPAREIL`), formats f32, bf16 et f16, vues et disposition, diffusion explicite, softmax, entropie croisée et normes avec les opérations de base, autograd de candle (`Var`, `backward`, SGD), bloc 0 du mini GPT-2 depuis un safetensors. 34 tests d'abord qui relisent les valeurs dorées de S4a-1 à S4a-4, plus les arrondis bf16 et f16 de PyTorch (CAP-S4B-001 rouge, CAP-S4B-002 vert) ; 54 mutants tués (CAP-S4B-003).

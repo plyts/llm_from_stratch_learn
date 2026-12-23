@@ -1,0 +1,119 @@
+$ uv run python scripts/mutants_s4b_2.py
+# date 2026-12-23 11:33 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+tué     charger : bf16 gardé tel quel                                  26 réussi(s), 1 échoué(s)
+        tué par : commun::charger_passe_les_poids_16_bits_en_f32_et_garde_le_reste
+tué     tenseur : erreur sans le nom                                   25 réussi(s), 2 échoué(s)
+        tué par : commun::un_poids_absent_ou_de_mauvaise_forme_est_nomme, qwen3::qk_norm_demandee_mais_absente_refusee
+tué     tenseur_forme : forme non vérifiée                             24 réussi(s), 3 échoué(s)
+        tué par : commun::un_poids_absent_ou_de_mauvaise_forme_est_nomme, llama::poids_de_mauvaise_forme_refuse_et_nomme, qwen3::head_dim_decouple_verifie
+tué     lineaire : sans transposition                                  19 réussi(s), 8 échoué(s)
+        tué par : deepseek::cache_par_morceaux_memes_logits, deepseek::logits_comme_s3_3, llama::cache_par_morceaux_memes_logits, llama::glouton_avec_cache_comme_sans_cache, llama::logits_comme_s3_1, llama::sans_la_mise_a_l_echelle_llama3_les_logits_changent
+tué     rms_norm : sans racine                                         24 réussi(s), 3 échoué(s)
+        tué par : deepseek::logits_comme_s3_3, llama::logits_comme_s3_1, qwen3::logits_comme_s3_2
+tué     rms_norm : moyenne sur les positions                           20 réussi(s), 7 échoué(s)
+        tué par : deepseek::cache_par_morceaux_memes_logits, deepseek::logits_comme_s3_3, llama::cache_par_morceaux_memes_logits, llama::glouton_avec_cache_comme_sans_cache, llama::logits_comme_s3_1, qwen3::cache_par_morceaux_memes_logits
+tué     layer_norm : sans centrer                                      25 réussi(s), 2 échoué(s)
+        tué par : gpt2::glouton_comme_s4a4, gpt2::logits_comme_s4a4
+tué     swiglu : sans silu                                             24 réussi(s), 3 échoué(s)
+        tué par : deepseek::logits_comme_s3_3, llama::logits_comme_s3_1, qwen3::logits_comme_s3_2
+tué     fréquences : exposant sans le 2                                23 réussi(s), 4 échoué(s)
+        tué par : commun::frequences_simples_et_llama3, deepseek::logits_comme_s3_3, llama::logits_comme_s3_1, qwen3::logits_comme_s3_2
+tué     llama3 : seuil haut pris pour le bas                           25 réussi(s), 2 échoué(s)
+        tué par : commun::frequences_simples_et_llama3, llama::logits_comme_s3_1
+tué     llama3 : ondes longues non divisées                            25 réussi(s), 2 échoué(s)
+        tué par : commun::frequences_simples_et_llama3, llama::logits_comme_s3_1
+tué     llama3 : lissage sans le facteur                               25 réussi(s), 2 échoué(s)
+        tué par : commun::frequences_simples_et_llama3, llama::logits_comme_s3_1
+tué     rope : angles décalés d'une position                           26 réussi(s), 1 échoué(s)
+        tué par : commun::rotations_par_moities_et_par_paires
+tué     rope : tranche depuis 0                                        23 réussi(s), 4 échoué(s)
+        tué par : commun::rotations_par_moities_et_par_paires, deepseek::cache_par_morceaux_memes_logits, llama::cache_par_morceaux_memes_logits, qwen3::cache_par_morceaux_memes_logits
+tué     moitiés : signe du sinus                                       24 réussi(s), 3 échoué(s)
+        tué par : commun::rotations_par_moities_et_par_paires, llama::logits_comme_s3_1, qwen3::logits_comme_s3_2
+tué     paires : pair et impair échangés                               25 réussi(s), 2 échoué(s)
+        tué par : commun::rotations_par_moities_et_par_paires, deepseek::logits_comme_s3_3
+tué     paires : remises par moitiés                                   26 réussi(s), 1 échoué(s)
+        tué par : commun::rotations_par_moities_et_par_paires
+tué     attention : sans échelle                                       20 réussi(s), 7 échoué(s)
+        tué par : commun::attention_groupee_requetes_en_fin_de_suite, deepseek::logits_comme_s3_3, gpt2::logits_comme_s4a4, llama::cache_par_morceaux_memes_logits, llama::logits_comme_s3_1, qwen3::cache_par_morceaux_memes_logits
+tué     attention : masque aligné au début                             20 réussi(s), 7 échoué(s)
+        tué par : commun::attention_groupee_requetes_en_fin_de_suite, deepseek::cache_par_morceaux_memes_logits, gpt2::cache_par_morceaux_memes_logits, gpt2::glouton_comme_s4a4, llama::cache_par_morceaux_memes_logits, llama::glouton_avec_cache_comme_sans_cache
+tué     attention : sans masque                                        17 réussi(s), 10 échoué(s)
+        tué par : commun::attention_groupee_requetes_en_fin_de_suite, deepseek::cache_par_morceaux_memes_logits, deepseek::logits_comme_s3_3, gpt2::cache_par_morceaux_memes_logits, gpt2::glouton_comme_s4a4, gpt2::logits_comme_s4a4
+tué     attention : têtes kv réparties en alternance                   24 réussi(s), 3 échoué(s)
+        tué par : commun::attention_groupee_requetes_en_fin_de_suite, llama::logits_comme_s3_1, qwen3::logits_comme_s3_2
+tué     cache : remplace au lieu d'ajouter                             20 réussi(s), 7 échoué(s)
+        tué par : commun::le_cache_met_les_positions_bout_a_bout, deepseek::cache_par_morceaux_memes_logits, gpt2::cache_par_morceaux_memes_logits, gpt2::glouton_comme_s4a4, llama::cache_par_morceaux_memes_logits, llama::glouton_avec_cache_comme_sans_cache
+tué     cache : nouvelles positions en tête                            22 réussi(s), 5 échoué(s)
+        tué par : commun::le_cache_met_les_positions_bout_a_bout, deepseek::cache_par_morceaux_memes_logits, gpt2::cache_par_morceaux_memes_logits, llama::cache_par_morceaux_memes_logits, qwen3::cache_par_morceaux_memes_logits
+tué     cache : longueur = nombre de têtes                             19 réussi(s), 8 échoué(s)
+        tué par : commun::le_cache_met_les_positions_bout_a_bout, deepseek::cache_par_morceaux_memes_logits, gpt2::cache_par_morceaux_memes_logits, gpt2::entrees_refusees_sans_toucher_au_cache, gpt2::glouton_comme_s4a4, llama::cache_par_morceaux_memes_logits
+tué     glouton : toute la suite rejouée                               26 réussi(s), 1 échoué(s)
+        tué par : gpt2::glouton_comme_s4a4
+tué     vérifier : liste vide acceptée                                 26 réussi(s), 1 échoué(s)
+        tué par : gpt2::entrees_refusees_sans_toucher_au_cache
+tué     gpt2 : n_head non vérifié                                      26 réussi(s), 1 échoué(s)
+        tué par : gpt2::configuration_et_parametres
+tué     gpt2 : masques comptés                                         26 réussi(s), 1 échoué(s)
+        tué par : gpt2::configuration_et_parametres
+tué     gpt2 : positions depuis 0 avec cache                           25 réussi(s), 2 échoué(s)
+        tué par : gpt2::cache_par_morceaux_memes_logits, gpt2::glouton_comme_s4a4
+tué     gpt2 : q et k échangés                                         25 réussi(s), 2 échoué(s)
+        tué par : gpt2::glouton_comme_s4a4, gpt2::logits_comme_s4a4
+tué     gpt2 : ln_1 au lieu de ln_2                                    25 réussi(s), 2 échoué(s)
+        tué par : gpt2::glouton_comme_s4a4, gpt2::logits_comme_s4a4
+tué     gpt2 : relu au lieu de gelu                                    26 réussi(s), 1 échoué(s)
+        tué par : gpt2::logits_comme_s4a4
+tué     llama : têtes kv non vérifiées                                 26 réussi(s), 1 échoué(s)
+        tué par : llama::tetes_incompatibles_refusees
+tué     llama : forme de k_proj non vérifiée                           26 réussi(s), 1 échoué(s)
+        tué par : llama::poids_de_mauvaise_forme_refuse_et_nomme
+tué     llama : présence de q_norm non vérifiée                        26 réussi(s), 1 échoué(s)
+        tué par : qwen3::qk_norm_demandee_mais_absente_refusee
+tué     llama : mise à l'échelle llama3 ignorée                        25 réussi(s), 2 échoué(s)
+        tué par : llama::logits_comme_s3_1, llama::sans_la_mise_a_l_echelle_llama3_les_logits_changent
+tué     qwen3 : QK-norm oubliée sur q                                  26 réussi(s), 1 échoué(s)
+        tué par : qwen3::logits_comme_s3_2
+tué     llama : RoPE oubliée sur k                                     25 réussi(s), 2 échoué(s)
+        tué par : llama::logits_comme_s3_1, qwen3::logits_comme_s3_2
+tué     llama : RoPE depuis 0 avec cache                               25 réussi(s), 2 échoué(s)
+        tué par : llama::cache_par_morceaux_memes_logits, qwen3::cache_par_morceaux_memes_logits
+tué     llama : résidu de l'attention oublié                           25 réussi(s), 2 échoué(s)
+        tué par : llama::logits_comme_s3_1, qwen3::logits_comme_s3_2
+tué     llama : norme finale oubliée                                   23 réussi(s), 4 échoué(s)
+        tué par : llama::cache_par_morceaux_memes_logits, llama::logits_comme_s3_1, qwen3::cache_par_morceaux_memes_logits, qwen3::logits_comme_s3_2
+tué     routeur : choix sans le biais                                  25 réussi(s), 2 échoué(s)
+        tué par : deepseek::logits_comme_s3_3, deepseek::routeur_comme_deepseek_v3
+tué     routeur : groupe noté par son meilleur seul                    25 réussi(s), 2 échoué(s)
+        tué par : deepseek::logits_comme_s3_3, deepseek::routeur_comme_deepseek_v3
+tué     routeur : groupe noté par la somme de tous                     26 réussi(s), 1 échoué(s)
+        tué par : deepseek::routeur_comme_deepseek_v3
+tué     routeur : groupes non filtrés                                  25 réussi(s), 2 échoué(s)
+        tué par : deepseek::logits_comme_s3_3, deepseek::routeur_comme_deepseek_v3
+tué     routeur : experts triés à l'envers                             25 réussi(s), 2 échoué(s)
+        tué par : deepseek::logits_comme_s3_3, deepseek::routeur_comme_deepseek_v3
+tué     routeur : poids avec le biais                                  25 réussi(s), 2 échoué(s)
+        tué par : deepseek::logits_comme_s3_3, deepseek::routeur_comme_deepseek_v3
+tué     routeur : sans l'échelle                                       25 réussi(s), 2 échoué(s)
+        tué par : deepseek::logits_comme_s3_3, deepseek::routeur_comme_deepseek_v3
+tué     moe : softmax au lieu de sigmoïde                              26 réussi(s), 1 échoué(s)
+        tué par : deepseek::logits_comme_s3_3
+tué     moe : expert partagé oublié                                    26 réussi(s), 1 échoué(s)
+        tué par : deepseek::logits_comme_s3_3
+tué     moe : sorties des experts non pondérées                        26 réussi(s), 1 échoué(s)
+        tué par : deepseek::logits_comme_s3_3
+tué     deepseek : bloc dense traité en MoE                            25 réussi(s), 2 échoué(s)
+        tué par : deepseek::cache_par_morceaux_memes_logits, deepseek::logits_comme_s3_3
+tué     deepseek : groupes non vérifiés                                26 réussi(s), 1 échoué(s)
+        tué par : deepseek::groupes_impossibles_refuses
+tué     mla : latent kv sans norme                                     26 réussi(s), 1 échoué(s)
+        tué par : deepseek::logits_comme_s3_3
+tué     mla : partie tournée de q en tête                              26 réussi(s), 1 échoué(s)
+        tué par : deepseek::logits_comme_s3_3
+tué     mla : RoPE de q depuis 0 avec cache                            26 réussi(s), 1 échoué(s)
+        tué par : deepseek::cache_par_morceaux_memes_logits
+tué     mla : valeurs prises au début                                  26 réussi(s), 1 échoué(s)
+        tué par : deepseek::logits_comme_s3_3
+57/57 mutants tués
+
+# code de retour : 0

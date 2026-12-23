@@ -1,0 +1,528 @@
+{
+ "format": 1,
+ "porte": "S4b-2",
+ "titre": "S4b-2 GPT-2, Llama 3, Qwen3 et MoE en candle",
+ "bloc_suivant": "S4-EXAM",
+ "genere_le": "2026-12-23",
+ "exercices": [
+  {
+   "id": "E1",
+   "type": "calcul",
+   "etape": "Llama 3 et Qwen3 : paramètres et cache KV",
+   "titre": "Compter un Llama ou un Qwen3",
+   "enonce": "Un modèle d'architecture Qwen3 (QK-norm : un gain de head_dim pour q, un pour k, dans chaque bloc) a vocab = 33408, d = 1024, 15 blocs, 16 têtes de requête de head_dim = 128, 1 têtes kv, hidden = 2112 (SwiGLU), tête de sortie liée aux plongements. Aucune projection n'a de biais ; chaque bloc a deux RMSNorm (gain seul), plus une norme finale. Donne son nombre de paramètres, puis les octets du cache KV en bf16 pour une séquence de 1024 tokens (K et V, tous les blocs). `E1 = [paramètres, octets_cache_kv]` dans `exercises/S4b-2/reponses.toml`.",
+   "donnees": {
+    "config": {
+     "vocab": 33408,
+     "d": 1024,
+     "n_layer": 15,
+     "n_head": 16,
+     "n_kv": 1,
+     "head_dim": 128,
+     "hidden": 2112,
+     "liee": true,
+     "qk_norm": true
+    },
+    "tokens": 1024
+   },
+   "indices": [
+    "Un bloc : q_proj d × têtes·head_dim, k_proj et v_proj d × kv·head_dim, o_proj têtes·head_dim × d ; puis gate, up, down : 3·d·hidden.",
+    "Ajoute les deux RMSNorm du bloc (2d), la norme finale (d), les plongements (vocab·d) et la tête seulement si elle n'est pas liée. Vérifie sur SmolLM2-135M : 134 515 008 ; Qwen3-0.6B : 596 049 920.",
+    "Cache : 2 (K et V) × blocs × têtes kv × head_dim × tokens × 2 octets ; les têtes de requête n'y sont pas."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "sGRYEKF2lmaz/E+7yis2Cg==",
+    "nonce": "GiPlIvgk9jsetfAo",
+    "aad": "S4b-2/E1",
+    "ct": "Ch43peXwxb3bei7kzSS6HVXtaMRwffsG+xyEJJJ0eBRj6vqmZRaMfUzfj/MgdBq/x4cMX8RRdWYIeLOE5zOJZeWZRzE9BPwv1ndq9uqenUac1q7lSYf69wVsKdd+mw=="
+   }
+  },
+  {
+   "id": "E2",
+   "type": "calcul",
+   "etape": "MoE et MLA : ce qui travaille, ce qui reste en mémoire",
+   "titre": "Compter un bloc de type DeepSeek-V3",
+   "enonce": "Un bloc MoE de type DeepSeek-V3 a d = 4096, 16 experts routés en 4 groupes, 2 expert(s) partagé(s), 4 experts choisis par token ; chaque expert est un SwiGLU sans biais de largeur 2048. Le routeur est une matrice experts × d (son biais de correction ne compte pas). Son attention MLA a 16 têtes, un latent kv de 512 nombres, des parties de clé de 64 (sans rotation) et 16 (tournée, partagée par les têtes), des valeurs de 128. Donne : les paramètres du MLP du bloc (routeur et tous les experts), ceux qui travaillent pour un token (routeur entier, experts choisis et partagés), les nombres gardés par token dans le cache MLA du bloc, puis ceux d'une attention classique aux mêmes têtes (k et v de chaque tête). `E2 = [paramètres, actifs, cache_mla, cache_mha]` dans `exercises/S4b-2/reponses.toml`.",
+   "donnees": {
+    "config": {
+     "d": 4096,
+     "n_head": 16,
+     "kv_rang": 512,
+     "nope": 64,
+     "rope": 16,
+     "v": 128,
+     "hidden_expert": 2048,
+     "experts": 16,
+     "partages": 2,
+     "k": 4,
+     "groupes": 4
+    }
+   },
+   "indices": [
+    "Un expert : gate, up et down, 3·d·largeur. Routeur : experts·d.",
+    "Le routeur calcule le score de tous les experts : il compte en entier dans les actifs ; les experts routés non choisis, non.",
+    "MLA garde le latent et la clé tournée partagée : kv_rang + rope par token et par bloc. Une attention classique garde, par tête, k (nope + rope) et v."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "qVROSxlQLOZVifQexxEodA==",
+    "nonce": "rdcc2DtesCi6S33R",
+    "aad": "S4b-2/E2",
+    "ct": "2hOvgwxVCIJfV2IKGrOMT6lGBR/p1fQH//572jhXWBXX0JpLKAJc72Q5l1v7DzpFU1LkfZP7c+grwLW+e/lpORh1E2NyZZCzkSv98JpEBtn2QMmD8onnSKKzc2F+2+tuTFkHnW2R5wrU4mA="
+   }
+  },
+  {
+   "id": "E3",
+   "type": "code",
+   "etape": "RoPE de Llama 3.1 : fréquences mises à l'échelle, rotation par moitiés",
+   "titre": "rope_llama3",
+   "enonce": "Dans `exercises/S4b-2/porte/src/lib.rs`, écris `pub fn rope_llama3(x: &[f32], h: usize, t: usize, dim: usize, debut: usize, theta: f64, reglages: [f64; 4]) -> Result<Vec<f32>>` avec candle : x de forme [h, t, dim] rangé ligne par ligne, positions debut à debut + t − 1, rotation de Llama (la coordonnée i tourne avec i + dim/2), fréquences theta^(−2i/dim) mises à l'échelle comme Llama 3.1 avec reglages = [facteur, bas, haut, contexte d'origine]. La porte l'appelle avec theta = 10000, facteur = 4, bas = 1, haut = 4, contexte = 128, sur un x caché, et compare floor(1000·y).",
+   "donnees": {
+    "h": 1,
+    "t": 2,
+    "dim": 8,
+    "debut": 36,
+    "theta": 10000.0,
+    "reglages": [
+     4.0,
+     1.0,
+     4.0,
+     128.0
+    ],
+    "x": [
+     2.0,
+     1.375,
+     1.875,
+     0.0,
+     -0.125,
+     -0.75,
+     1.25,
+     1.375,
+     1.75,
+     1.125,
+     1.375,
+     0.625,
+     0.625,
+     0.5,
+     -1.0,
+     2.0
+    ]
+   },
+   "indices": [
+    "Longueur d'onde λ = 2π / f : gardée si λ < contexte / haut, divisée par facteur si λ > contexte / bas, sinon s = (contexte / λ − bas) / (haut − bas) et f' = (1 − s)·f / facteur + s·f.",
+    "Calcule les angles (debut + p)·f' en f64, puis des tables cos et sin [t, dim/2] ; narrow coupe x en deux moitiés, cat les recolle.",
+    "Avec un contexte de 64 ou 128 et dim = 8, une fréquence tombe dans la bande lissée : vérifie-la contre frequences_llama3 de rust/s4b-2-modeles."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "boulgsdI7NCS4ciYX5o6UQ==",
+    "nonce": "0z3wI3YJH/UVmoh+",
+    "aad": "S4b-2/E3",
+    "ct": "xHm7HYBpFO6yW0UzfWAgWM0woMfi4aI8IUl1xMercri8VJB2aySkgx938xDURHalyThfMe62huMp5NsSxu8nY95jLNbFLFBCZIikFRoIms4GJMn6qDiKpgEMnsqg3DlPe8khwSTOJOvx2E90eMD/aIbZkUiKt0nojLBr5YNRvRKSqjAKawJsT7RP"
+   }
+  },
+  {
+   "id": "E4",
+   "type": "code",
+   "etape": "Attention groupée (GQA) avec un cache : requêtes en fin de suite",
+   "titre": "attention_gqa",
+   "enonce": "Dans `exercises/S4b-2/porte/src/lib.rs`, écris `pub fn attention_gqa(q: &[f32], hq: usize, tq: usize, k: &[f32], v: &[f32], hkv: usize, tk: usize, d: usize) -> Result<Vec<f32>>` avec candle : q [hq, tq, d], k et v [hkv, tk, d], rangés ligne par ligne. Les tq requêtes sont les dernières positions de la suite (la requête a est à la position tk − tq + a, comme après un cache KV) et voient les clés 0 à cette position ; la tête de requête i lit la tête kv i / (hq / hkv) ; échelle 1/√d. Sortie [hq, tq, d]. La porte compare floor(1000·y).",
+   "donnees": {
+    "hq": 6,
+    "tq": 2,
+    "hkv": 2,
+    "tk": 4,
+    "d": 2,
+    "q": [
+     -0.5,
+     -1.75,
+     0.125,
+     2.0,
+     0.25,
+     -1.5,
+     -0.5,
+     -1.625,
+     -0.375,
+     -1.375,
+     -1.375,
+     1.0,
+     -0.75,
+     -1.125,
+     0.5,
+     2.0,
+     1.0,
+     -0.5,
+     -0.625,
+     0.0,
+     1.125,
+     -0.625,
+     -0.75,
+     1.375
+    ],
+    "k": [
+     0.25,
+     -0.25,
+     -2.0,
+     0.375,
+     0.125,
+     -2.0,
+     0.625,
+     -2.0,
+     2.0,
+     -1.5,
+     -1.375,
+     0.625,
+     -0.25,
+     -1.125,
+     1.75,
+     0.0
+    ],
+    "v": [
+     -0.875,
+     0.25,
+     1.375,
+     1.0,
+     -0.25,
+     -1.625,
+     0.5,
+     -2.0,
+     -1.75,
+     1.125,
+     -1.375,
+     1.125,
+     1.375,
+     -1.5,
+     -0.875,
+     -2.0
+    ]
+   },
+   "indices": [
+    "Répète chaque tête kv hq / hkv fois à la suite : unsqueeze(1), broadcast_as((hkv, g, tk, d)), reshape((hq, tk, d)).",
+    "Masque [tq, tk] : 1 si j ≤ tk − tq + a ; where_cond avec −∞, puis softmax sur la dernière dimension.",
+    "Avec tq = tk, c'est l'attention causale de S4b-1 ; avec hkv = hq, celle de GPT-2."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "jRZaDhqT9miQYhNrLkvQ8Q==",
+    "nonce": "TqP+hN0vvjwnefoB",
+    "aad": "S4b-2/E4",
+    "ct": "gIfYo94y3ZvsKtYyUYgIjNudC70ysWesrX82WLjbweAhbA73TtFuIf0uq2uDWdY5kyfgRxPbjXv0GE1VHKGIAybPXYt+7T4oU7gldQ3SflW4M8Vf4ZFj6jHXIhojDFirrBqKba05T3/tXfXLxOCK/vpk+buNMS0UFnM="
+   }
+  },
+  {
+   "id": "E5",
+   "type": "code",
+   "etape": "Routeur de DeepSeek-V3 : groupes, biais, poids",
+   "titre": "router",
+   "enonce": "Dans `exercises/S4b-2/porte/src/lib.rs`, écris `pub fn router(s: &[f32], biais: &[f32], groupes: usize, gardes: usize, k: usize, echelle: f64) -> Vec<(usize, f32)>` : s sont les scores (déjà passés par la sigmoïde), biais le biais de correction, qui sert seulement à choisir. Un groupe vaut la somme de ses deux meilleurs s + biais ; on garde les `gardes` meilleurs groupes, puis les k meilleurs experts permis selon s + biais. Poids : s / Σ s des choisis × echelle. Rends (expert, poids) du plus haut s + biais au plus bas. La porte l'appelle sur trois cas cachés (8, 12 et 16 experts) et compare les experts, puis floor(1000·poids).",
+   "donnees": {
+    "cas": [
+     {
+      "s": [
+       0.2153756320476532,
+       0.6414431929588318,
+       0.3065868616104126,
+       0.8329605460166931,
+       0.8943124413490295,
+       0.4401814937591553,
+       0.8610638976097107,
+       0.6060158014297485
+      ],
+      "biais": [
+       0.12833446264266968,
+       -0.12270814925432205,
+       -0.11526638269424438,
+       0.06944941729307175,
+       0.0003574254224076867,
+       0.04504004120826721,
+       -0.08968764543533325,
+       0.06759028136730194
+      ],
+      "groupes": 4,
+      "gardes": 2,
+      "k": 3,
+      "echelle": 2.5
+     },
+     {
+      "s": [
+       0.5966712236404419,
+       0.6348099112510681,
+       0.9148820042610168,
+       0.9502338767051697,
+       0.48881688714027405,
+       0.3109118342399597,
+       0.3568492531776428,
+       0.4411389231681824,
+       0.671123206615448,
+       0.051259733736515045,
+       0.1234387457370758,
+       0.5011693835258484
+      ],
+      "biais": [
+       0.12897463142871857,
+       0.04793925955891609,
+       0.0931549146771431,
+       0.10456594824790955,
+       0.06259335577487946,
+       0.0171834547072649,
+       -0.0964772030711174,
+       0.011761147528886795,
+       0.0437932163476944,
+       -0.08208849281072617,
+       0.07616381347179413,
+       0.1356419175863266
+      ],
+      "groupes": 3,
+      "gardes": 1,
+      "k": 2,
+      "echelle": 1.5
+     },
+     {
+      "s": [
+       0.5845198035240173,
+       0.3798607289791107,
+       0.543450653553009,
+       0.4730706810951233,
+       0.48954319953918457,
+       0.13416258990764618,
+       0.5163213014602661,
+       0.413875937461853,
+       0.9747302532196045,
+       0.4409523010253906,
+       0.5254266262054443,
+       0.6721047759056091,
+       0.30279335379600525,
+       0.1756245642900467,
+       0.3220926821231842,
+       0.8088900446891785
+      ],
+      "biais": [
+       -0.14597484469413757,
+       0.011534927412867546,
+       0.10000307112932205,
+       -0.04262322187423706,
+       0.03999308496713638,
+       -0.140600323677063,
+       0.030475514009594917,
+       -0.041187696158885956,
+       -0.006825845222920179,
+       -0.06936770677566528,
+       0.12299451231956482,
+       -0.07080017030239105,
+       -0.006138859316706657,
+       -0.012385661713778973,
+       -0.06146376579999924,
+       -0.006966412998735905
+      ],
+      "groupes": 4,
+      "gardes": 2,
+      "k": 4,
+      "echelle": 1.0
+     }
+    ]
+   },
+   "indices": [
+    "Calcule ch = s + biais en f64 ; trie les groupes par la somme de leurs deux meilleurs ch.",
+    "Les poids prennent s, pas ch : le biais équilibre la charge sans changer la contribution d'un expert.",
+    "Le cas à 12 experts a des groupes de 4 : « meilleur seul », « deux meilleurs » et « somme de tous » n'y gardent pas le même groupe (ERR-0054)."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "C928+y9L8VuboGf4PDD44Q==",
+    "nonce": "0wDl0ajPa6MFAH4w",
+    "aad": "S4b-2/E5",
+    "ct": "Fq8T/e2QzdKxo6ovI6sJqgnvSwNUl8llCr60RT+HJZIqutUxlY2nxt9q5D88jNdomh5ThLJv/LSnG7yc2DHUlwuMadaMJ8QJgO+1pjW2Lq7zj90xs84h3icwyn60"
+   }
+  },
+  {
+   "id": "E6",
+   "type": "bug",
+   "etape": "MLP de Llama en candle : RMSNorm, SwiGLU, résidu",
+   "titre": "bloc_mlp à corriger",
+   "enonce": "Copie cette fonction dans `exercises/S4b-2/porte/src/lib.rs` (à la place du `todo!()`). Elle contient deux erreurs : une que le compilateur voit, une qu'il ne voit pas. Corrige les deux : `bloc_mlp` doit rendre x + down(silu(gate(z)) · up(z)), z = RMSNorm(x) × gain (epsilon 1e-5), x de forme [t, d], poids gate et up [h, d], down [d, h] (rangés comme nn.Linear), sortie [t, d] ligne par ligne. La porte l'appelle sur des données cachées et compare floor(1000·y).\n\n```rust\npub fn bloc_mlp(\n    x: &[f32],\n    t: usize,\n    d: usize,\n    gain: &[f32],\n    gate: &[f32],\n    up: &[f32],\n    down: &[f32],\n    h: usize,\n) -> Result<Vec<f32>> {\n    let dev = Device::Cpu;\n    let x = Tensor::from_slice(x, (t, d), &dev)?;\n    let gain = Tensor::from_slice(gain, d, &dev)?;\n    let wg = Tensor::from_slice(gate, (h, d), &dev)?;\n    let wu = Tensor::from_slice(up, (h, d), &dev)?;\n    let wd = Tensor::from_slice(down, (d, h), &dev);\n    let ms = x.sqr()?.mean_keepdim(D::Minus1)?;\n    let z = x.broadcast_div(&(ms + 1e-5)?)?.broadcast_mul(&gain)?;\n    let a = z.matmul(&wg.t()?)?;\n    let u = z.matmul(&wu.t()?)?;\n    let y = (a.silu()? * u)?.matmul(&wd.t()?)?;\n    (x + y)?.flatten_all()?.to_vec1::<f32>()\n}\n```",
+   "donnees": {
+    "code_bogue": "pub fn bloc_mlp(\n    x: &[f32],\n    t: usize,\n    d: usize,\n    gain: &[f32],\n    gate: &[f32],\n    up: &[f32],\n    down: &[f32],\n    h: usize,\n) -> Result<Vec<f32>> {\n    let dev = Device::Cpu;\n    let x = Tensor::from_slice(x, (t, d), &dev)?;\n    let gain = Tensor::from_slice(gain, d, &dev)?;\n    let wg = Tensor::from_slice(gate, (h, d), &dev)?;\n    let wu = Tensor::from_slice(up, (h, d), &dev)?;\n    let wd = Tensor::from_slice(down, (d, h), &dev);\n    let ms = x.sqr()?.mean_keepdim(D::Minus1)?;\n    let z = x.broadcast_div(&(ms + 1e-5)?)?.broadcast_mul(&gain)?;\n    let a = z.matmul(&wg.t()?)?;\n    let u = z.matmul(&wu.t()?)?;\n    let y = (a.silu()? * u)?.matmul(&wd.t()?)?;\n    (x + y)?.flatten_all()?.to_vec1::<f32>()\n}\n",
+    "t": 2,
+    "d": 4,
+    "h": 6,
+    "x": [
+     -0.875,
+     0.625,
+     0.125,
+     0.0,
+     1.875,
+     -0.625,
+     -2.0,
+     1.25
+    ],
+    "gain": [
+     1.25,
+     1.375,
+     0.875,
+     1.375
+    ],
+    "gate": [
+     0.75,
+     -0.125,
+     0.25,
+     0.5,
+     0.75,
+     -0.625,
+     -0.875,
+     -0.625,
+     -0.625,
+     -0.25,
+     0.125,
+     -0.875,
+     -1.0,
+     0.75,
+     0.375,
+     0.875,
+     -0.5,
+     0.125,
+     -0.875,
+     0.625,
+     0.75,
+     0.375,
+     -0.375,
+     -0.5
+    ],
+    "up": [
+     -0.125,
+     -0.5,
+     -0.875,
+     -0.5,
+     0.125,
+     -0.875,
+     -0.25,
+     -0.375,
+     0.75,
+     -0.25,
+     0.875,
+     1.0,
+     -0.875,
+     -0.125,
+     -0.5,
+     0.375,
+     0.625,
+     -0.375,
+     0.5,
+     -0.625,
+     -0.625,
+     -0.375,
+     0.0,
+     -0.75
+    ],
+    "down": [
+     0.0,
+     -0.5,
+     0.25,
+     -0.25,
+     -0.125,
+     0.25,
+     0.125,
+     -0.375,
+     -0.125,
+     -0.75,
+     0.5,
+     0.25,
+     -0.875,
+     -0.25,
+     0.5,
+     -0.625,
+     -0.375,
+     0.5,
+     0.75,
+     0.375,
+     0.625,
+     0.5,
+     -0.25,
+     0.375
+    ]
+   },
+   "indices": [
+    "Lis l'erreur de cargo : sur quel type la méthode est-elle appelée ?",
+    "Une fois compilé, compare avec commun::rms_norm et commun::swiglu de rust/s4b-2-modeles sur un petit x.",
+    "RMSNorm : racine de la moyenne des carrés de chaque ligne (dernière dimension) ; SwiGLU : silu sur gate, puis produit avec up ; puis le résidu."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "Sod3ThxyIdrjzftWfoE81g==",
+    "nonce": "e2Y3yeZGCFJPrCsM",
+    "aad": "S4b-2/E6",
+    "ct": "aPU+4lr3M3lGBuX+aAYTMtcknYd66et2/aPxcCca8btWkDojJvt+2o3nAjC5WTS31sNwbx2OlLOgE42Xi2Evax/SZJFj273XKpgssRdbQ4YkwI74AcZrXv4ehvTFalDqfukGEw=="
+   }
+  },
+  {
+   "id": "E7",
+   "type": "expliquer",
+   "etape": "Quatre architectures, un même code : pourquoi",
+   "titre": "Explication notée",
+   "enonce": "Explique au tuteur (10 à 20 lignes), sur des exemples : ce que GPT-2, Llama 3, Qwen3 et le MoE de DeepSeek-V3 partagent dans rust/s4b-2-modeles (trait Modele, cache, attention groupée) et ce qui les sépare (normes, RoPE et sa mise à l'échelle, QK-norm, MLA, routeur) ; pourquoi les mêmes tenseurs dorés servent de juge ; pourquoi l'écart de SmolLM2 à transformers dépasse 1e-5 × max|logit| (ERR-0053, CAP-S4B-010) sans être une erreur ; ce que le cache KV change (CAP-S4B-011) et ce qu'il coûte en mémoire sur ta RTX 3050 6 Go. Grille /20 : exactitude 8, pourquoi 6, limites 4, clarté 2. Note ≥ 16 -> jeton `E7 = \"...\"`.",
+   "donnees": {
+    "sel_tuteur": "8a1981a0165ddd7c",
+    "note_min": 16
+   },
+   "indices": [
+    "CAP-S4B-010 : les écarts mesurés aux oracles sur les trois vrais modèles, et l'enquête bloc par bloc d'ERR-0053.",
+    "CAP-S4B-011 : tokens par seconde avec et sans cache, octets du cache par token.",
+    "La mesure sur GPU (feature cuda) est à faire chez toi : l'IA ne l'a ni compilée ni lancée."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "dZtNef7N/id4DuCA+AQ26A==",
+    "nonce": "ujul3lSbHOGB0uDD",
+    "aad": "S4b-2/E7",
+    "ct": "8uyOBToRQDA9cAYQ4qe4Vbg153hrqZRGTR0qP2VpMV6KnM9ipyZOOB+M/Emhm0mQu+PnQO+kuByTgEKeWmwt/ubpu67zgoWo4AK3EoIIopE+HKK3SF+OzUyEHDO9TW2FuNk="
+   }
+  },
+  {
+   "id": "E8",
+   "type": "anki",
+   "etape": "Révision J+1",
+   "titre": "Cartes Anki J+1",
+   "enonce": "Au moins un jour après le début de S4b-2, sans notes : `E8 = [r1, r2, r3, r4]`.",
+   "donnees": {
+    "cartes": [
+     "Contexte d'origine de la mise à l'échelle llama3 de Llama 3.1 ?",
+     "Fonction candle qui colle des tenseurs le long d'une dimension (cache KV) ?",
+     "Méthode candle qui choisit entre deux tenseurs selon un masque ?",
+     "Le biais de correction de DeepSeek-V3 entre-t-il dans les poids (oui ou non) ?"
+    ],
+    "idx": [
+     1,
+     14,
+     13,
+     9
+    ]
+   },
+   "indices": [
+    "Révise companions/anki/S4b-2.csv.",
+    "La réponse attendue est le début du dos de la carte, avant le tiret long.",
+    "Les nombres sans guillemets ni espaces, les mots entre guillemets."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "2/gz9SONnJLcEeT1fAXCag==",
+    "nonce": "BkR4+F9cG1MONsc6",
+    "aad": "S4b-2/E8",
+    "ct": "zuw20jVYNwu/y8zR8MnXRsRQZO8qECGPqkNGqCJDdaaZyW5W9D4GO0P886qQT1S2fDpAi2YS8lMZEz/LgXg58n0="
+   }
+  }
+ ],
+ "cle": {
+  "kdf": "pbkdf2-sha256",
+  "iter": 200000,
+  "salt": "+qn1p88vPIXPYQvZ7VaxIA==",
+  "hash": "JGXLF2kXFRITARrOr/aTwBNJCy2yFXvP/l9NAAcpFbU="
+ }
+}

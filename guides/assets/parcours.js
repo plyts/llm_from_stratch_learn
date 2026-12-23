@@ -268,8 +268,8 @@ window.PARCOURS = [
     "id": "S4b-2",
     "titre": "GPT-2, Llama 3, Qwen3, MoE en candle",
     "ouvert_par": "S4b-1",
-    "produit": false,
-    "fichier": null
+    "produit": true,
+    "fichier": "S4b-2.html"
    },
    {
     "id": "S4-EXAM",
