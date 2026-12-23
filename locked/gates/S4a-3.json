@@ -1,0 +1,520 @@
+{
+ "format": 1,
+ "porte": "S4a-3",
+ "titre": "S4a-3 Autograd fait main : graphe, ordre topologique, accumulation, diffusion",
+ "bloc_suivant": "S4a-4",
+ "genere_le": "2026-12-23",
+ "exercices": [
+  {
+   "id": "E1",
+   "type": "calcul",
+   "etape": "Backward à la main : chaîne, accumulation, relu",
+   "titre": "Une expression, deux points",
+   "enonce": "```text\nu = a·b + c\nv = relu(u)\nf = v·v·a + v·b − b·c\n```\n\nSans exécuter de code, donne f et ses trois dérivées en (a, b, c) = (-3, -2, -2), puis en (-2, 3, -1). Toutes les valeurs sont entières. Vérifie ensuite avec tes `Value` ou avec PyTorch (`requires_grad=True`, `backward()`). `E1 = [f, df/da, df/db, df/dc, f, df/da, df/db, df/dc]` (premier point, puis second) dans `exercises/S4a-3/reponses.toml`.",
+   "donnees": {
+    "points": [
+     [
+      -3,
+      -2,
+      -2
+     ],
+     [
+      -2,
+      3,
+      -1
+     ]
+    ]
+   },
+   "indices": [
+    "a sert deux fois (dans u et dans v·v·a), b trois fois, c deux fois : additionne les chemins.",
+    "d(v·v)/dv = 2v, pas v : les deux facteurs dépendent de v.",
+    "Au second point u < 0 : relu bloque le gradient, df/du = 0, mais v·b compte encore."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "Yd6n2xXmARzU/lnZ6FOGTA==",
+    "nonce": "5v38RhheS1Nfi+/A",
+    "aad": "S4a-3/E1",
+    "ct": "SAE0EeNBaaJCVtL8UBiUJDFQJJYZgGnIKLjxPJ8Mt31VhVtmcudrAeKQWLDg3LrM3eV9Y5PejFEeh5m/bSxI+nM/kahpXKcHb2ThmOh65EepYyiuAkSq0fZJSXLX72/UN2WSBuuGR2Ll"
+   }
+  },
+  {
+   "id": "E2",
+   "type": "calcul",
+   "etape": "Diffusion : ramener un gradient à sa forme",
+   "titre": "unbroadcast à la main",
+   "enonce": "Un gradient G de forme [3, 2, 4] arrive sur un tenseur qui avait été diffusé. Pour chacune de ces formes d'origine, donne le gradient ramené à cette forme (comme `unbroadcast`, ou `G.sum_to_size(forme)` dans PyTorch), ses valeurs rangées ligne par ligne :\n\n1. [1, 4]\n2. [1, 2, 1]\n3. [2, 1]\n4. [4]\n\nG = [[[3, -3, 3, -5], [2, 3, -2, 5]], [[0, -2, 5, 1], [1, 0, 3, 5]], [[1, 2, 5, 4], [1, -3, -5, -2]]]\n\n`E2 = [[...], [...], [...], [...]]` dans `exercises/S4a-3/reponses.toml` (une liste d'entiers par forme, `[s]` pour la forme `[]`).",
+   "donnees": {
+    "forme": [
+     3,
+     2,
+     4
+    ],
+    "g": [
+     3,
+     -3,
+     3,
+     -5,
+     2,
+     3,
+     -2,
+     5,
+     0,
+     -2,
+     5,
+     1,
+     1,
+     0,
+     3,
+     5,
+     1,
+     2,
+     5,
+     4,
+     1,
+     -3,
+     -5,
+     -2
+    ],
+    "cibles": [
+     [
+      1,
+      4
+     ],
+     [
+      1,
+      2,
+      1
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      4
+     ]
+    ]
+   },
+   "indices": [
+    "Aligne la forme d'origine à droite sur celle de G : les dimensions en trop à gauche se somment.",
+    "Une dimension de taille 1 dans la forme d'origine, plus grande dans G : on la somme et on la garde (taille 1).",
+    "Un gradient se somme, il ne se prend pas au maximum ni à la première tranche."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "3sKe1Xm/FaZP9r9vDS7Ojw==",
+    "nonce": "/fZx+BPtDZYPFLdB",
+    "aad": "S4a-3/E2",
+    "ct": "j4RcOiZsY/mICjfDOSUM1oRQlUiysnPd33njm5ee+Ptvol8s9SyzGLWEf7thVnEjHRmeJY8ZzxgIEvW10S+cWTdOcuJ+RjiDA/uv/r3os3awgLEDu5ySdRTGR/GYLk4="
+   }
+  },
+  {
+   "id": "E3",
+   "type": "code",
+   "etape": "Ordre topologique et accumulation",
+   "titre": "grad_tape",
+   "enonce": "Dans `exercises/S4a-3/porte/src/lib.rs`, écris `pub fn grad_tape(leaves: &[f32], ops: &[(&str, usize, usize)]) -> Vec<f32>`. La bande décrit un calcul : les nœuds 0 à L−1 sont les feuilles, puis l'opération t crée le nœud L + t à partir des nœuds i et j (`\"add\"`, `\"sub\"`, `\"mul\"`, `\"div\"` ; pour `\"tanh\"`, `\"exp\"`, `\"relu\"`, j = i et ne sert pas). Rends le gradient du dernier nœud par rapport à chaque feuille, en float32. La porte l'appelle sur trois bandes cachées où des nœuds servent plusieurs fois (parfois x·x).",
+   "donnees": {
+    "cas": [
+     {
+      "feuilles": [
+       -1.875,
+       1.625,
+       1.25
+      ],
+      "ops": [
+       [
+        "mul",
+        0,
+        2
+       ],
+       [
+        "sub",
+        0,
+        3
+       ],
+       [
+        "exp",
+        4,
+        4
+       ],
+       [
+        "tanh",
+        2,
+        2
+       ],
+       [
+        "mul",
+        3,
+        0
+       ],
+       [
+        "relu",
+        6,
+        6
+       ],
+       [
+        "mul",
+        5,
+        1
+       ],
+       [
+        "div",
+        7,
+        1
+       ]
+      ]
+     },
+     {
+      "feuilles": [
+       -1.875,
+       1.875,
+       0.625
+      ],
+      "ops": [
+       [
+        "exp",
+        0,
+        0
+       ],
+       [
+        "add",
+        2,
+        3
+       ],
+       [
+        "sub",
+        1,
+        2
+       ],
+       [
+        "exp",
+        4,
+        4
+       ],
+       [
+        "div",
+        4,
+        5
+       ],
+       [
+        "mul",
+        6,
+        6
+       ],
+       [
+        "sub",
+        6,
+        8
+       ],
+       [
+        "mul",
+        7,
+        7
+       ]
+      ]
+     },
+     {
+      "feuilles": [
+       1.375,
+       -1.625,
+       0.625
+      ],
+      "ops": [
+       [
+        "div",
+        2,
+        1
+       ],
+       [
+        "add",
+        2,
+        1
+       ],
+       [
+        "div",
+        3,
+        0
+       ],
+       [
+        "relu",
+        5,
+        5
+       ],
+       [
+        "tanh",
+        5,
+        5
+       ],
+       [
+        "div",
+        5,
+        4
+       ],
+       [
+        "mul",
+        7,
+        7
+       ],
+       [
+        "add",
+        9,
+        7
+       ]
+      ]
+     }
+    ]
+   },
+   "indices": [
+    "La bande est déjà dans l'ordre topologique : le calcul avant la lit dans l'ordre, backward à l'envers.",
+    "grads[i] += …, jamais = : un nœud qui sert deux fois reçoit deux contributions (x·x aussi).",
+    "tanh : 1 − t² avec t la sortie ; division x / y : −x / y² pour y ; relu : 0 si x ≤ 0."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "hFirPvO4s3+dTnuF8RLWpg==",
+    "nonce": "iR6fjBDLmkw8MTdc",
+    "aad": "S4a-3/E3",
+    "ct": "DxUIB8TEwJR/0+jLOhytpPlW2HxHj+s9agllEKCcnmEu5+1ocfoN1lfjmdhL9Kf7fKZagaAWaWQeegszb1NBbOuwSYiLfG1fKdxPAeaKb+pj"
+   }
+  },
+  {
+   "id": "E4",
+   "type": "code",
+   "etape": "Gradient d'un produit par lots",
+   "titre": "matmul_backward",
+   "enonce": "Dans `exercises/S4a-3/porte/src/lib.rs`, écris `pub fn matmul_backward(a: &[f32], b: &[f32], g: &[f32], dims: [usize; 4]) -> (Vec<f32>, Vec<f32>)` pour C = A @ B, avec dims = [nb, m, k, n], A de forme [nb, m, k], B de forme [k, n] partagé par les lots (diffusé), et G = dL/dC de forme [nb, m, n], tous contigus. Rends (dL/dA, dL/dB), de mêmes formes que A et B. La porte l'appelle sur des matrices cachées non carrées.",
+   "donnees": {
+    "dims": [
+     2,
+     4,
+     2,
+     3
+    ],
+    "a": [
+     1.625,
+     -0.875,
+     0.75,
+     1.0,
+     1.0,
+     -0.875,
+     1.875,
+     -1.75,
+     -1.0,
+     -0.25,
+     2.0,
+     0.75,
+     -1.0,
+     1.5,
+     0.75,
+     0.125
+    ],
+    "b": [
+     0.25,
+     -1.25,
+     1.0,
+     0.75,
+     1.25,
+     0.625
+    ],
+    "g": [
+     1.375,
+     -1.875,
+     -0.625,
+     -0.125,
+     1.5,
+     -0.625,
+     0.25,
+     -1.25,
+     -1.25,
+     1.25,
+     0.375,
+     1.875,
+     -1.125,
+     -0.875,
+     -0.875,
+     0.25,
+     1.875,
+     0.0,
+     1.0,
+     1.5,
+     -1.875,
+     1.625,
+     -1.375,
+     -1.5
+    ]
+   },
+   "indices": [
+    "dA = G Bᵀ : dA[t][i][p] = Σⱼ G[t][i][j] · B[p][j], et B[p][j] est en p·n + j.",
+    "dB = Aᵀ G : dB[p][j] = Σᵢ A[t][i][p] · G[t][i][j], avec A[t][i][p] en (t·m + i)·k + p.",
+    "B a servi à tous les lots : son gradient est la somme sur les lots (unbroadcast)."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "L+OEOtCbPeqzlcnOGcZYwg==",
+    "nonce": "R7czYpA1kmaH6gZd",
+    "aad": "S4a-3/E4",
+    "ct": "cSQpO7bmvLnkVejEcgn9C77oM5sml9k9xGfuk6na9NvGfe1809oAwYqRC1QQZrV6O08cKuuoXbafzdLtbEWkL/q1dTfFCyByCa8WbIFKto7znw=="
+   }
+  },
+  {
+   "id": "E5",
+   "type": "code",
+   "etape": "log_softmax et entropie croisée",
+   "titre": "cross_entropy",
+   "enonce": "Dans `exercises/S4a-3/porte/src/lib.rs`, écris `pub fn cross_entropy(logits: &[f32], n: usize, c: usize, targets: &[usize]) -> (f32, Vec<f32>)` : pour des logits [n, c] contigus, la perte moyenne −(1/n) Σᵢ log softmax(xᵢ)[tᵢ] et son gradient par rapport aux logits, de forme [n, c] (comme `F.cross_entropy` puis `backward`), en float32. La porte l'appelle sur des logits cachés dont deux lignes valent plus de 100. Elle compare floor(1000·x) de la perte et de n × gradient.",
+   "donnees": {
+    "n": 4,
+    "c": 5,
+    "logits": [
+     0.25,
+     0.75,
+     -2.5,
+     -2.625,
+     2.25,
+     133.375,
+     133.75,
+     132.625,
+     132.5,
+     134.0,
+     135.5,
+     135.375,
+     131.875,
+     132.375,
+     135.0,
+     2.25,
+     -1.5,
+     0.875,
+     3.0,
+     -1.875
+    ],
+    "cibles": [
+     2,
+     4,
+     3,
+     0
+    ]
+   },
+   "indices": [
+    "exp(100) déborde en f32 : retire le maximum de chaque ligne avant exp.",
+    "log softmax(x)[t] = x[t] − max − ln Σ exp(x − max).",
+    "Gradient : (softmax − un-chaud de la cible) / n ; chaque ligne somme à 0."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "+HSaJVZoB658mpT9bKSL2g==",
+    "nonce": "K4jt9O+5TVWaa5+Y",
+    "aad": "S4a-3/E5",
+    "ct": "k7zz/y5c6wlyY/6a1rMJWj73ThA9P9Bf51X4O0PaD8Q4/RA9zhdkvq/Ch0WIpKGMnTHyW78sx0Iagh5MQmRPKYXhFpudvZUihm/PM6HJ1XwumRyH"
+   }
+  },
+  {
+   "id": "E6",
+   "type": "bug",
+   "etape": "Le compilateur comme relecteur, et ce qu'il ne voit pas",
+   "titre": "train_linear à corriger",
+   "enonce": "Copie cette fonction dans `exercises/S4a-3/porte/src/lib.rs` (à la place du `todo!()`). Elle doit entraîner y ≈ w·x + b par descente de gradient sur l'erreur quadratique moyenne (1/n) Σ (w·x + b − y)², `steps` pas de taux `lr`, et rendre (w, b). Elle contient deux erreurs : une que le compilateur voit, une qu'il ne voit pas. Corrige les deux. La porte l'appelle sur des données cachées.\n\n```rust\npub fn train_linear(xs: &[f32], ys: &[f32], w0: f32, b0: f32, lr: f32, steps: usize) -> (f32, f32) {\n    let n = xs.len() as f32;\n    let w = w0;\n    let mut b = b0;\n    for _ in 0..steps {\n        let mut dw = 0.0f32;\n        let mut db = 0.0f32;\n        for (x, y) in xs.iter().zip(ys) {\n            let r = w * x + b - y;\n            dw += 2.0 * r * x / n;\n            db += 2.0 * r / n;\n        }\n        w += lr * dw;\n        b += lr * db;\n    }\n    (w, b)\n}\n```",
+   "donnees": {
+    "code_bogue": "pub fn train_linear(xs: &[f32], ys: &[f32], w0: f32, b0: f32, lr: f32, steps: usize) -> (f32, f32) {\n    let n = xs.len() as f32;\n    let w = w0;\n    let mut b = b0;\n    for _ in 0..steps {\n        let mut dw = 0.0f32;\n        let mut db = 0.0f32;\n        for (x, y) in xs.iter().zip(ys) {\n            let r = w * x + b - y;\n            dw += 2.0 * r * x / n;\n            db += 2.0 * r / n;\n        }\n        w += lr * dw;\n        b += lr * db;\n    }\n    (w, b)\n}\n",
+    "xs": [
+     -0.5,
+     -2.0,
+     -0.75,
+     -0.625
+    ],
+    "ys": [
+     1.625,
+     -2.375,
+     -1.75,
+     2.25
+    ],
+    "w0": 0.25,
+    "b0": 0.75,
+    "lr": 0.125,
+    "pas": 3
+   },
+   "indices": [
+    "Lis l'erreur de cargo : quelle variable est modifiée sans être mutable ?",
+    "Une fois compilé, refais deux pas à la main (ou avec torch.optim.SGD) sur deux points.",
+    "d/dw de (w·x + b − y)² vaut 2(w·x + b − y)·x ; descendre, c'est retirer lr × gradient ; et un gradient se remet à zéro à chaque pas."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "kmGdkwuUJFvZeuNZ7TD/ig==",
+    "nonce": "II4+q8P/yW7BMGry",
+    "aad": "S4a-3/E6",
+    "ct": "cg5/pA7v8lxi9R/e5uJ0alOZn92Ws9PjWlJBRjZSnELd5RYtJsG0+gaiDplcUHTgWjy7zbMHW7p6rnJrWFUq8/o5F2qiCN7eviaOKwr8HG1Magm1BeTR0g1GgIzaqxNe6Ksy+S2g"
+   }
+  },
+  {
+   "id": "E7",
+   "type": "expliquer",
+   "etape": "Graphe, ordre, accumulation, diffusion : pourquoi",
+   "titre": "Explication notée",
+   "enonce": "Explique au tuteur (10 à 20 lignes), sur un exemple de calcul : ce que construit le calcul avant ; pourquoi backward parcourt l'ordre topologique à l'envers ; pourquoi les gradients s'additionnent (variable réutilisée, x·x) et pourquoi il faut zero_grad entre deux pas ; pourquoi seules les feuilles gardent leur gradient ; et ce que fait unbroadcast, y compris dans le produit par lots. Grille /20 : exactitude 8, pourquoi 6, limites 4, clarté 2. Note ≥ 16 -> jeton `E7 = \"...\"`.",
+   "donnees": {
+    "sel_tuteur": "fd1f7bb542eafc44",
+    "note_min": 16
+   },
+   "indices": [
+    "CAP-S4A-013 : le contrôle par différences finies, et l'écart à PyTorch.",
+    "Règle de dérivation en chaîne : dL/dx = Σ sur les usages de x de dL/dsortie × dsortie/dx.",
+    "Un nœud n'est traité qu'une fois tous ses usages traités : c'est l'ordre topologique inverse."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "ezqqxvJhv8i7IpDHGUHTUA==",
+    "nonce": "RQGmFeKIBroq28Z5",
+    "aad": "S4a-3/E7",
+    "ct": "qUSqIhCspo8NnhvjpxdaSYiFH+vS/w9wpLiQPnsuUDi/FcaQ/Ro7+kq6t4UN/HYK0QrSV45LEFA206rBP3oKbWJC36iBWGXOh3rPV5oOoGz6NNTdUjSl/tcQix2MpBEfuA=="
+   }
+  },
+  {
+   "id": "E8",
+   "type": "anki",
+   "etape": "Révision J+1",
+   "titre": "Cartes Anki J+1",
+   "enonce": "Au moins un jour après le début de S4a-3, sans notes : `E8 = [r1, r2, r3, r4]`.",
+   "donnees": {
+    "cartes": [
+     "Gradient de x pour y = x · x, en x = 3 ?",
+     "Gradient de départ de backward (la perte par rapport à elle-même) ?",
+     "Somme d'une ligne du gradient de l'entropie croisée par rapport aux logits ?",
+     "Pour C = A @ B, dL/dA = G @ ? (B ou BT)"
+    ],
+    "idx": [
+     1,
+     3,
+     5,
+     7
+    ]
+   },
+   "indices": [
+    "Révise companions/anki/S4a-3.csv.",
+    "La réponse attendue est le début du dos de la carte, avant le tiret long.",
+    "Les nombres sans guillemets ni espaces, les mots entre guillemets."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "lIYcPJMPcr235WEWVS6Rqg==",
+    "nonce": "b/8uEOIRxmoJMKhv",
+    "aad": "S4a-3/E8",
+    "ct": "eWA3d/Ai35hvdwcKU66EbE5cMWGYxeKUWnO/HpxWWD123frqBq0mrEypy9GZ3L4x9Yf1DEDcZJtHxbr/+5L4xhGYjA=="
+   }
+  }
+ ],
+ "cle": {
+  "kdf": "pbkdf2-sha256",
+  "iter": 200000,
+  "salt": "Mxm86mgZeYL/XIb73dQZBA==",
+  "hash": "eXRPotrEBFDQN9vYqH77iV/2tKWBSkUNrIKdigyS9gU="
+ }
+}
