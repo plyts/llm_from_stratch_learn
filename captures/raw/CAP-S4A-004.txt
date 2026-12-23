@@ -1,0 +1,73 @@
+$ uv run python scripts/mutants_s4a_1.py
+# date 2026-12-23 04:55 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+tué     mean : tranche vide -> Some(0)                                 21 réussi(s), 1 échoué(s)
+        tué par : emprunts::moyenne_et_tranche_vide
+tué     mean : divise par len - 1                                      21 réussi(s), 1 échoué(s)
+        tué par : emprunts::moyenne_et_tranche_vide
+tué     argmax : dernier en cas d'égalité (>=)                         21 réussi(s), 1 échoué(s)
+        tué par : emprunts::argmax_premier_en_cas_d_egalite
+tué     argmax : cherche le minimum                                    21 réussi(s), 1 échoué(s)
+        tué par : emprunts::argmax_premier_en_cas_d_egalite
+tué     softmax : sans retirer le maximum (déborde)                    20 réussi(s), 2 échoué(s)
+        tué par : emprunts::softmax_egal_a_pytorch, emprunts::softmax_stable_sur_de_grands_logits
+tué     softmax : oublie de normaliser                                 20 réussi(s), 2 échoué(s)
+        tué par : emprunts::softmax_egal_a_pytorch, emprunts::softmax_stable_sur_de_grands_logits
+tué     rms_norm : eps hors de la racine                               21 réussi(s), 1 échoué(s)
+        tué par : emprunts::rms_norm_eps_compte
+tué     rms_norm : somme au lieu de moyenne                            21 réussi(s), 1 échoué(s)
+        tué par : emprunts::rms_norm_sur_place_egale_a_pytorch
+tué     rms_norm : sans eps                                            21 réussi(s), 1 échoué(s)
+        tué par : emprunts::rms_norm_eps_compte
+tué     Vector::norm : somme des carrés sans racine                    21 réussi(s), 1 échoué(s)
+        tué par : emprunts::vector_possede_et_rend_ses_donnees
+tué     Vector::scale : additionne                                     21 réussi(s), 1 échoué(s)
+        tué par : emprunts::vector_scale_par_emprunt_mutable
+tué     Vector::is_empty : toujours faux                               21 réussi(s), 1 échoué(s)
+        tué par : emprunts::vector_possede_et_rend_ses_donnees
+tué     Display : une seule décimale                                   21 réussi(s), 1 échoué(s)
+        tué par : emprunts::vector_affichage_deux_decimales
+tué     Display : séparateur sans espace                               21 réussi(s), 1 échoué(s)
+        tué par : emprunts::vector_affichage_deux_decimales
+tué     ReLU : valeur absolue                                          21 réussi(s), 1 échoué(s)
+        tué par : traits::activations_egales_a_pytorch
+tué     GELU : erf remplacée par tanh(x)                               20 réussi(s), 2 échoué(s)
+        tué par : traits::activations_egales_a_pytorch, traits::gelu_est_l_approximation_tanh
+tué     GELU : coefficient 0,044715 oublié                             20 réussi(s), 2 échoué(s)
+        tué par : traits::activations_egales_a_pytorch, traits::gelu_est_l_approximation_tanh
+tué     SiLU : sigmoïde seule                                          21 réussi(s), 1 échoué(s)
+        tué par : traits::activations_egales_a_pytorch
+tué     nom de GELU : gelu_tanh                                        20 réussi(s), 2 échoué(s)
+        tué par : traits::choix_a_l_execution_par_le_nom, traits::noms_des_activations
+tué     activation_by_name : silu rend GELU                            21 réussi(s), 1 échoué(s)
+        tué par : traits::choix_a_l_execution_par_le_nom
+tué     activation_by_name : insensible à la casse                     21 réussi(s), 1 échoué(s)
+        tué par : traits::choix_a_l_execution_par_le_nom
+tué     dot : tranches vides -> Ok(0)                                  21 réussi(s), 1 échoué(s)
+        tué par : erreurs::produit_scalaire_et_ses_erreurs
+tué     dot : tailles différentes acceptées (zip tronque)              20 réussi(s), 2 échoué(s)
+        tué par : erreurs::l_operateur_point_d_interrogation_propage, erreurs::produit_scalaire_et_ses_erreurs
+tué     dot : left et right inversés                                   20 réussi(s), 2 échoué(s)
+        tué par : erreurs::l_operateur_point_d_interrogation_propage, erreurs::produit_scalaire_et_ses_erreurs
+tué     add : soustrait                                                21 réussi(s), 1 échoué(s)
+        tué par : erreurs::somme_et_tailles
+tué     add : tailles différentes acceptées                            21 réussi(s), 1 échoué(s)
+        tué par : erreurs::somme_et_tailles
+tué     cross_entropy : cible > taille au lieu de >=                   21 réussi(s), 1 échoué(s)
+        tué par : erreurs::entropie_croisee_erreurs
+tué     cross_entropy : forme naïve, sans le maximum                   21 réussi(s), 1 échoué(s)
+        tué par : erreurs::entropie_croisee_egale_a_pytorch
+tué     cross_entropy : forme max + ln Σ − x (précision perdue, ERR-0036) 21 réussi(s), 1 échoué(s)
+        tué par : erreurs::entropie_croisee_egale_a_pytorch
+tué     cross_entropy : signe opposé                                   21 réussi(s), 1 échoué(s)
+        tué par : erreurs::entropie_croisee_egale_a_pytorch
+tué     parse_vector : indice compté à partir de 1                     20 réussi(s), 2 échoué(s)
+        tué par : erreurs::l_operateur_point_d_interrogation_propage, erreurs::lecture_d_un_vecteur
+tué     parse_vector : sans trim des éléments                          20 réussi(s), 2 échoué(s)
+        tué par : erreurs::l_operateur_point_d_interrogation_propage, erreurs::lecture_d_un_vecteur
+tué     parse_vector : texte blanc lu comme élément vide               21 réussi(s), 1 échoué(s)
+        tué par : erreurs::lecture_d_un_vecteur
+tué     Display de NumError : sans les tailles                         21 réussi(s), 1 échoué(s)
+        tué par : erreurs::messages_d_erreur_lisibles
+34/34 mutants tués
+
+# code de retour : 0

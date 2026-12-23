@@ -1,0 +1,29 @@
+$ uv run python porte.py test S4a-1 --fichier build/blocks/S4a-1/exercises/S4a-1/src > build/cap_s4a_001.log 2>&1; rc=$?; grep -E "^Suite|ÉCHEC|réussi" build/cap_s4a_001.log; echo "code de retour de porte.py : $rc (attendu : non nul)"; test $rc -ne 0 && grep -q "0 réussi(s), 22 échoué(s)" build/cap_s4a_001.log
+# date 2026-12-23 04:55 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+Suite de référence rust/s4a-1-debutant/tests sur build/blocks/S4a-1/exercises/S4a-1/src (cargo test)
+  ÉCHEC emprunts::argmax_premier_en_cas_d_egalite
+  ÉCHEC emprunts::moyenne_et_tranche_vide
+  ÉCHEC emprunts::rms_norm_eps_compte
+  ÉCHEC emprunts::rms_norm_sur_place_egale_a_pytorch
+  ÉCHEC emprunts::softmax_egal_a_pytorch
+  ÉCHEC emprunts::softmax_n_emprunte_que_l_entree
+  ÉCHEC emprunts::softmax_stable_sur_de_grands_logits
+  ÉCHEC emprunts::vector_affichage_deux_decimales
+  ÉCHEC emprunts::vector_possede_et_rend_ses_donnees
+  ÉCHEC emprunts::vector_scale_par_emprunt_mutable
+  ÉCHEC erreurs::entropie_croisee_egale_a_pytorch
+  ÉCHEC erreurs::entropie_croisee_erreurs
+  ÉCHEC erreurs::l_operateur_point_d_interrogation_propage
+  ÉCHEC erreurs::lecture_d_un_vecteur
+  ÉCHEC erreurs::messages_d_erreur_lisibles
+  ÉCHEC erreurs::produit_scalaire_et_ses_erreurs
+  ÉCHEC erreurs::somme_et_tailles
+  ÉCHEC traits::activations_egales_a_pytorch
+  ÉCHEC traits::appel_dynamique_egal_a_l_appel_generique
+  ÉCHEC traits::choix_a_l_execution_par_le_nom
+  ÉCHEC traits::gelu_est_l_approximation_tanh
+  ÉCHEC traits::noms_des_activations
+S4a-1 : 0 réussi(s), 22 échoué(s)
+code de retour de porte.py : 101 (attendu : non nul)
+
+# code de retour : 0

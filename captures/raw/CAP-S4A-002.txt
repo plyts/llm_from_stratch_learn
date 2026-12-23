@@ -1,0 +1,59 @@
+$ uv run python scripts/s4a_1_compilateur.py
+# date 2026-12-23 04:54 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+rustc 1.97.0 (2d8144b78 2026-07-07)
+
+== deplace.rs
+fn total(v: Vec<f32>) -> f32 {
+    v.iter().sum()
+}
+
+fn main() {
+    let w = vec![1.0, 2.0];
+    let s = total(w);
+    println!("{s} {}", w.len());
+}
+
+-- rustc deplace.rs : code de retour 1
+error[E0382]: borrow of moved value: `w`
+ --> deplace.rs:8:24
+  |
+6 |     let w = vec![1.0, 2.0];
+  |         - move occurs because `w` has type `Vec<f32>`, which does not implement the `Copy` trait
+7 |     let s = total(w);
+  |                   - value moved here
+8 |     println!("{s} {}", w.len());
+  |                        ^ value borrowed here after move
+  |
+note: consider changing this parameter type in function `total` to borrow instead if owning the value isn't necessary
+ --> deplace.rs:1:13
+  |
+1 | fn total(v: Vec<f32>) -> f32 {
+  |    -----    ^^^^^^^^ this parameter takes ownership of the value
+  |    |
+  |    in this function
+help: consider cloning the value if the performance cost is acceptable
+  |
+7 |     let s = total(w.clone());
+  |                    ++++++++
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0382`.
+
+== emprunte.rs
+fn total(v: &[f32]) -> f32 {
+    v.iter().sum()
+}
+
+fn main() {
+    let w = vec![1.0, 2.0];
+    let s = total(&w);
+    println!("{s} {}", w.len());
+}
+
+-- rustc emprunte.rs : code de retour 0
+-- exécution : 3 2
+
+verdict : OK (refus puis acceptation, comme prévu)
+
+# code de retour : 0

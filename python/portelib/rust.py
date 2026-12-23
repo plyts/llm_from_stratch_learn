@@ -18,6 +18,7 @@ from pathlib import Path
 from .core import ROOT
 
 WORKSPACE = ROOT / "rust"
+TOOLCHAIN = ROOT / "rust-toolchain.toml"  # à la racine du dépôt : vaut pour tout ce qui est dessous
 TARGET = ROOT / "build" / "cargo-target"
 
 
@@ -59,9 +60,10 @@ def assembler(src: Path, tests: Path, dest: Path, crate: Path | None = None) -> 
     (dest / "Cargo.toml").write_text(
         f'[workspace]\nmembers = ["{nom}"]\nresolver = "3"\n', encoding="utf-8"
     )
-    for fichier in ("rust-toolchain.toml", "Cargo.lock"):
-        if (WORKSPACE / fichier).exists():
-            shutil.copy2(WORKSPACE / fichier, dest / fichier)
+    # copié aussi pour un dossier hors du dépôt (tmp de pytest), où rustup ne le trouverait pas
+    shutil.copy2(TOOLCHAIN, dest / "rust-toolchain.toml")
+    if (WORKSPACE / "Cargo.lock").exists():
+        shutil.copy2(WORKSPACE / "Cargo.lock", dest / "Cargo.lock")
     (dest / nom / "Cargo.toml").write_text(_manifeste(crate), encoding="utf-8")
     # shutil.copy (pas copy2) : fichiers datés de maintenant. cargo compare les dates de
     # modification ; une date d'origine plus ancienne que le dernier binaire du dossier cible
@@ -107,3 +109,50 @@ def cargo_test(dest: Path, golden: Path | None = None) -> Resultat:
         echecs=sorted(set(echecs)),
         sortie=sortie,
     )
+
+
+def executer_harnais(
+    src: Path, harnais: str, dest: Path, paquet: str, delai: float = 30.0
+) -> tuple[bool, str]:
+    """Compile le src/ d'un élève avec un harnais (binaire) puis l'exécute.
+
+    Rend (True, sortie standard du harnais) ou (False, erreurs de cargo). Le Cargo.toml est écrit
+    par la porte (nom de paquet fixe, aucune dépendance), pas repris de l'élève.
+    """
+    if dest.exists():
+        shutil.rmtree(dest)
+    dest.mkdir(parents=True)
+    bin_nom = f"harnais_{paquet}"
+    (dest / "Cargo.toml").write_text(
+        f'[package]\nname = "{paquet}"\nversion = "0.1.0"\nedition = "2024"\npublish = false\n\n'
+        f'[[bin]]\nname = "{bin_nom}"\npath = "harnais/main.rs"\n\n[workspace]\n',
+        encoding="utf-8",
+    )
+    shutil.copy2(TOOLCHAIN, dest / "rust-toolchain.toml")
+    shutil.copytree(src, dest / "src", copy_function=shutil.copy)  # dates du jour (ERR-0036)
+    (dest / "harnais").mkdir()
+    (dest / "harnais" / "main.rs").write_text(harnais, encoding="utf-8")
+    env = dict(os.environ, CARGO_TARGET_DIR=str(TARGET), CARGO_TERM_COLOR="never")
+    b = subprocess.run(
+        ["cargo", "build", "--offline", "--bin", bin_nom],
+        cwd=dest,
+        env=env,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        check=False,
+    )
+    if b.returncode != 0:
+        return False, b.stdout
+    try:
+        r = subprocess.run(
+            [str(TARGET / "debug" / bin_nom)],
+            cwd=dest,
+            capture_output=True,
+            text=True,
+            timeout=delai,
+            check=False,
+        )
+    except subprocess.TimeoutExpired:
+        return True, ""  # boucle sans fin : aucune réponse lue
+    return True, r.stdout

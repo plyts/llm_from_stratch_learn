@@ -1,0 +1,334 @@
+{
+ "format": 1,
+ "porte": "S4a-1",
+ "titre": "S4a-1 Rust pour débutant : propriété, emprunts, traits, erreurs, tests",
+ "bloc_suivant": "S4a-2",
+ "genere_le": "2026-12-23",
+ "exercices": [
+  {
+   "id": "E1",
+   "type": "calcul",
+   "etape": "Lire comme le compilateur",
+   "titre": "Six extraits, six verdicts",
+   "enonce": "Pour chaque extrait (édition 2024), donne le numéro de la PREMIÈRE erreur que rustc affiche, sans le E (E0382 -> 382), ou 0 si l'extrait compile. Raisonne d'abord sans compilateur, puis vérifie avec `rustc --edition 2024 extrait.rs`. `E1 = [n1, n2, n3, n4, n5, n6]` dans `exercises/S4a-1/reponses.toml`.\n\nExtrait 1 :\n```rust\nfn main() {\n    let lr = 0.001f32;\n    lr = lr * 0.5;\n    println!(\"{lr}\");\n}\n```\nExtrait 2 :\n```rust\nfn longest(a: &[f32], b: &[f32]) -> &[f32] {\n    if a.len() >= b.len() { a } else { b }\n}\n\nfn main() {\n    println!(\"{:?}\", longest(&[1.0], &[2.0, 3.0]));\n}\n```\nExtrait 3 :\n```rust\nfn main() {\n    let noms = vec![String::from(\"gelu\"), String::from(\"silu\")];\n    let premier = noms[0];\n    println!(\"{premier}\");\n}\n```\nExtrait 4 :\n```rust\nfn moyenne(xs: &[f32]) -> Option<f32> {\n    let n = xs.len();\n    if n == 0 {\n        return None;\n    }\n    Some(xs.iter().sum::<f32>() / n as f32)\n}\n\nfn main() {\n    println!(\"{:?}\", moyenne(&[]));\n}\n```\nExtrait 5 :\n```rust\nfn main() {\n    let mut w = vec![1.0f32, 2.0];\n    let first = w[0];\n    w.push(3.0);\n    println!(\"{first}\");\n}\n```\nExtrait 6 :\n```rust\nfn lire(s: &str) -> f32 {\n    let x = s.trim().parse::<f32>()?;\n    x * 2.0\n}\n\nfn main() {\n    println!(\"{}\", lire(\"1.5\"));\n}\n```",
+   "donnees": {
+    "idx": [
+     9,
+     6,
+     11,
+     15,
+     4,
+     17
+    ]
+   },
+   "indices": [
+    "Un Vec passé par valeur est déplacé : l'appelant ne peut plus s'en servir.",
+    "Un emprunt dure jusqu'à sa dernière utilisation, pas jusqu'à la fin du bloc.",
+    "Copier un f32 n'emprunte rien ; prendre &w[0] emprunte tout le vecteur."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "qY5Sl3cxbM0FLBTAzOkm/w==",
+    "nonce": "5+wdf9wrqcG0eSY7",
+    "aad": "S4a-1/E1",
+    "ct": "I09CCnam9kiY9BbmnjSvB9rpLdg8rL+6Zb4ah+AOm9ln2If03N8aBxQc14RW8AKlIWXITeGJykwREgHNzqLE2p/gMavkZmZTcw2H8oE="
+   }
+  },
+  {
+   "id": "E2",
+   "type": "code",
+   "etape": "Emprunts : une tranche lue, un Vec rendu",
+   "titre": "log_softmax",
+   "enonce": "Dans `exercises/S4a-1/porte/src/lib.rs`, écris `pub fn log_softmax(xs: &[f32]) -> Vec<f32>` : xᵢ − max − ln Σ exp(xⱼ − max), en float32. La porte l'appelle sur trois vecteurs cachés dont les valeurs dépassent 200 en valeur absolue, et dont un élément est à plus de 110 sous le maximum. Elle compare floor(1000·y) à la référence.",
+   "donnees": {
+    "cas": [
+     [
+      -650.8125,
+      -656.125,
+      -784.8125,
+      -655.125,
+      -653.25,
+      -652.25,
+      -650.6875,
+      -653.8125
+     ],
+     [
+      887.0,
+      888.5,
+      753.1875,
+      889.875,
+      886.5625,
+      892.4375,
+      889.0
+     ],
+     [
+      875.8125,
+      874.1875,
+      744.0625,
+      876.25,
+      871.0,
+      868.875,
+      872.0625,
+      872.75
+     ]
+    ]
+   },
+   "indices": [
+    "exp(800) déborde en f32 (au-delà de 88,7) : retire le maximum avant exp.",
+    "ln(softmax) ne marche pas : exp(−120) vaut 0 en f32, et ln 0 = −∞.",
+    "Le maximum se retire aussi de xᵢ, pas seulement dans la somme."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "KdOT7gZFGYInqt17njDeyQ==",
+    "nonce": "+OdGM+khdd6gYrNN",
+    "aad": "S4a-1/E2",
+    "ct": "mZad5VEmhCbBTA7d5pSxvKg20RuQNJxHuyv9Kqk/pSFVcWQfY6RQwKGlxBmKvhnjBHB5aaQxiQZB1spFj+qUy87BH4SS8mggnY3/68S8nCn0NybVlYj4Gg=="
+   }
+  },
+  {
+   "id": "E3",
+   "type": "code",
+   "etape": "Traits : une interface, un calendrier",
+   "titre": "Schedule pour WarmupCosine",
+   "enonce": "Dans `exercises/S4a-1/porte/src/lib.rs`, garde le trait `Schedule` et la structure `WarmupCosine` du squelette et écris `impl Schedule for WarmupCosine`. Pas `step` (à partir de 0) : pendant la chauffe (step < warmup), lr = base · (step + 1) / warmup ; ensuite p = (step − warmup) / (total − warmup), plafonné à 1, et lr = min_lr + ½ (base − min_lr)(1 + cos(π p)). La porte l'appelle à travers un `Box<dyn Schedule>` sur des pas cachés (début, fin de chauffe, milieu, total, au-delà) et compare floor(10⁶ · lr).",
+   "donnees": {
+    "base": 0.000331335497321561,
+    "min_lr": 2.282701461808756e-05,
+    "warmup": 37,
+    "total": 163,
+    "pas": [
+     0,
+     36,
+     37,
+     125,
+     134,
+     163,
+     171
+    ]
+   },
+   "indices": [
+    "Au pas 0, lr n'est pas nul : la chauffe atteint base au pas warmup − 1.",
+    "La progression se compte depuis la fin de la chauffe, sur total − warmup pas.",
+    "Après total, lr reste à min_lr : plafonne p à 1."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "z+OCW1LhNRmlbwc1kF6GEA==",
+    "nonce": "/rzJtl9V8f+PVfnE",
+    "aad": "S4a-1/E3",
+    "ct": "gRvRUD9w8waBH0onjoYsEtH4UO/6tGoVpo74OPV3VG3OgHclsAk+OIjkSNzSp4wzCXPZzr5rK+m498eKtGFjlCELSuKDBUhoxdg5B/OgR03XLhR3"
+   }
+  },
+  {
+   "id": "E4",
+   "type": "code",
+   "etape": "Erreurs : Result et un type d'erreur",
+   "titre": "top_k",
+   "enonce": "Dans `exercises/S4a-1/porte/src/lib.rs`, écris `pub fn top_k(logits: &[f32], k: usize) -> Result<Vec<usize>, TopKError>` avec l'énumération `TopKError` du squelette. Contrôles dans cet ordre : entrée vide -> `Empty` ; k > n -> `KTooLarge { k, n }` (k = n et k = 0 sont permis) ; premier élément NaN ou infini -> `NotFinite { index }`. Sinon : les indices des k plus grandes valeurs, de la plus grande à la plus petite, l'indice le plus petit d'abord en cas d'égalité. La porte l'appelle sur huit cas cachés.",
+   "donnees": {
+    "cas": [
+     {
+      "x": [
+       -0.5,
+       -2.0,
+       -2.5,
+       -3.0,
+       -2.5,
+       -1.0,
+       2.0,
+       2.5
+      ],
+      "k": 2
+     },
+     {
+      "x": [],
+      "k": 0
+     },
+     {
+      "x": [
+       2.5,
+       0.5,
+       -Infinity,
+       0.0,
+       2.5
+      ],
+      "k": 4
+     },
+     {
+      "x": [
+       -1.0,
+       0.0,
+       1.0,
+       0.0,
+       1.5,
+       -1.5
+      ],
+      "k": 6
+     },
+     {
+      "x": [
+       0.0,
+       1.5,
+       1.0,
+       -1.0,
+       -0.5,
+       -0.5
+      ],
+      "k": 0
+     },
+     {
+      "x": [
+       NaN,
+       2.0,
+       -3.0,
+       3.0,
+       0.5
+      ],
+      "k": 4
+     },
+     {
+      "x": [
+       -2.0,
+       0.5,
+       -2.5,
+       -3.0,
+       -2.0
+      ],
+      "k": 7
+     },
+     {
+      "x": [
+       -3.0,
+       -1.0,
+       0.5,
+       -3.0,
+       NaN,
+       -0.5
+      ],
+      "k": 8
+     }
+    ]
+   },
+   "indices": [
+    "NaN n'est égal à rien, même pas à lui-même : utilise x.is_finite().",
+    "Un tri stable par valeur décroissante garde l'ordre des indices en cas d'égalité.",
+    "k > n est contrôlé avant les valeurs : un cas a les deux défauts à la fois."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "8QJ2CSvsSKpV7FdalKY9kQ==",
+    "nonce": "N9O3ICpZEaJ/MUyt",
+    "aad": "S4a-1/E4",
+    "ct": "qDI1DS8o+uTYG1g/sJMlHFfkbuKQhhfj6fNrpUudC/Q/EPe5SFuZEE6cLoRuXa1oDCXwRparKbm64aiRw1//qXsHORP9YnIyo8W4iL8FDqQYKkl4"
+   }
+  },
+  {
+   "id": "E5",
+   "type": "bug",
+   "etape": "Le vérificateur d'emprunts comme relecteur",
+   "titre": "layer_norm_rows à corriger",
+   "enonce": "Copie cette fonction dans `exercises/S4a-1/porte/src/lib.rs` (à la place du `todo!()`). Elle contient deux erreurs : une que le compilateur voit, une qu'il ne voit pas. Corrige les deux : chaque ligne de `cols` nombres doit être normalisée par sa moyenne et sa variance (divisée par cols), avec eps sous la racine, comme `nn.LayerNorm` sans gain ni biais. La porte l'appelle sur une matrice cachée.\n\n```rust\npub fn layer_norm_rows(m: &mut Vec<f32>, cols: usize, eps: f32) {\n    for row in m.chunks_mut(cols) {\n        let mean = row.iter().sum::<f32>() / cols as f32;\n        let var = row.iter().map(|x| (x - mean) * (x - mean)).sum::<f32>() / cols as f32;\n        for x in m.iter_mut() {\n            *x = (*x - mean) / (var.sqrt() + eps);\n        }\n    }\n}\n```",
+   "donnees": {
+    "code_bogue": "pub fn layer_norm_rows(m: &mut Vec<f32>, cols: usize, eps: f32) {\n    for row in m.chunks_mut(cols) {\n        let mean = row.iter().sum::<f32>() / cols as f32;\n        let var = row.iter().map(|x| (x - mean) * (x - mean)).sum::<f32>() / cols as f32;\n        for x in m.iter_mut() {\n            *x = (*x - mean) / (var.sqrt() + eps);\n        }\n    }\n}\n",
+    "cols": 4,
+    "eps": 0.25,
+    "m": [
+     2.5625,
+     1.375,
+     0.625,
+     3.0,
+     -0.5625,
+     1.75,
+     2.0625,
+     1.75,
+     -2.1875,
+     1.8125,
+     -0.25,
+     0.875
+    ]
+   },
+   "indices": [
+    "Lis l'erreur de cargo : quelle valeur est empruntée deux fois en mutable ?",
+    "Une fois compilé, compare avec `torch.nn.functional.layer_norm` sur une ligne.",
+    "La variance de LayerNorm divise par cols (biaisée), centrée sur la moyenne."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "TOogAS5XGI+n9hUVG3ejvQ==",
+    "nonce": "QUgux3kGAwqX9i9L",
+    "aad": "S4a-1/E5",
+    "ct": "oCBSvYPJlXeVdWc3imDF6qZqqh7n+omNTwPRv3faD7GtGqrHNcKcpdVxWZ55vm/n+OipEOwpWup5/+gMm3/FVqhlV/pS9/SSnz/CTwThocQbVXkbXkgs96mc+tO33B4="
+   }
+  },
+  {
+   "id": "E6",
+   "type": "expliquer",
+   "etape": "Propriété, emprunts, traits, erreurs : pourquoi",
+   "titre": "Explication notée",
+   "enonce": "Explique au tuteur (10 à 20 lignes) les quatre idées du module, chacune sur un exemple de calcul numérique : la propriété et le déplacement (pourquoi un Vec passé par valeur n'est plus utilisable), les emprunts (&[f32] contre &mut [f32], une seule écriture à la fois, et ce que cela évite), les traits (générique contre dyn : qui choisit la fonction, à la compilation ou à l'exécution), et Result contre panique (quand chacun ; ce que fait `?`). Grille /20 : exactitude 8, pourquoi 6, limites 4, clarté 2. Note ≥ 16 -> jeton `E6 = \"...\"`.",
+   "donnees": {
+    "sel_tuteur": "3628b49ef44426d2",
+    "note_min": 16
+   },
+   "indices": [
+    "CAP-S4A-002 : l'erreur E0382 telle que rustc l'affiche, puis le correctif par emprunt.",
+    "Un trait générique est monomorphisé : une copie de la fonction par type.",
+    "Une panique arrête le fil d'exécution ; un Result laisse l'appelant décider."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "yvIZGvdp+fuhB48tRFCeaQ==",
+    "nonce": "kT05MRmJbGKOGDVr",
+    "aad": "S4a-1/E6",
+    "ct": "RUlXSPe1zNS2LZVMu2cTh9B6SLCGRLHfzWYDc4NLk7zTeEGlFN3AWgV9jZKRHQC4oblZnZeHyJiKNgvEzcBMvf5XTxvzlxkjht/q3lDhbxRljQlV2AlvmBR0B/FgsLHPsf/x3l5uyQkW"
+   }
+  },
+  {
+   "id": "E7",
+   "type": "anki",
+   "etape": "Révision J+1",
+   "titre": "Cartes Anki J+1",
+   "enonce": "Au moins un jour après le début de S4a-1, sans notes : `E7 = [r1, r2, r3, r4]`.",
+   "donnees": {
+    "cartes": [
+     "Partie entière de ln(f32::MAX), au-delà de laquelle exp déborde en f32 ?",
+     "Trait à implémenter pour afficher un type avec {} ?",
+     "Macro d'un corps pas encore écrit, qui panique à l'appel ?",
+     "Numéro de l'erreur « cannot borrow as mutable more than once at a time » ?"
+    ],
+    "idx": [
+     6,
+     12,
+     11,
+     1
+    ]
+   },
+   "indices": [
+    "Révise companions/anki/S4a-1.csv.",
+    "La réponse attendue est le début du dos de la carte, avant le tiret long.",
+    "Les nombres sans guillemets ni espaces, les mots entre guillemets."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "nn/kqlXzG/Qc7isjzHNN6g==",
+    "nonce": "UMRRAWBkUdckPqEq",
+    "aad": "S4a-1/E7",
+    "ct": "QO3YaxRE1lb5+bmqjRtFG4JsOGeAvRWX2y0aYi1pErm6ltZoCanELx4gTWkyv9rAfTw/hONMJheLGQV2/rCkzH0="
+   }
+  }
+ ],
+ "cle": {
+  "kdf": "pbkdf2-sha256",
+  "iter": 200000,
+  "salt": "+ZeLkpRd77lpbJ/IjoxC0w==",
+  "hash": "SIf7KCuk8GNn5l5ZYWWaT6ip/2DnTqFzZlJz6rqEeAs="
+ }
+}

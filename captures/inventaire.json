@@ -1404,6 +1404,54 @@
   "origine": "IA"
  },
  {
+  "id": "CAP-S4A-001",
+  "fichiers": [
+   "raw/CAP-S4A-001.txt",
+   "CAP-S4A-001.png"
+  ],
+  "date": "2026-12-23 04:55",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "uv run python porte.py test S4a-1 --fichier build/blocks/S4a-1/exercises/S4a-1/src > build/cap_s4a_001.log 2>&1; rc=$?; grep -E \"^Suite|ÉCHEC|réussi\" build/cap_s4a_001.log; echo \"code de retour de porte.py : $rc (attendu : non nul)\"; test $rc -ne 0 && grep -q \"0 réussi(s), 22 échoué(s)\" build/cap_s4a_001.log",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
+  "id": "CAP-S4A-002",
+  "fichiers": [
+   "raw/CAP-S4A-002.txt",
+   "CAP-S4A-002.png"
+  ],
+  "date": "2026-12-23 04:54",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "uv run python scripts/s4a_1_compilateur.py",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
+  "id": "CAP-S4A-003",
+  "fichiers": [
+   "raw/CAP-S4A-003.txt",
+   "CAP-S4A-003.png"
+  ],
+  "date": "2026-12-23 04:55",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "uv run python porte.py test S4a-1 --fichier rust/s4a-1-debutant/src > build/cap_s4a_003.log 2>&1; rc=$?; grep -E \"^Suite|test result|réussi\" build/cap_s4a_003.log; cd rust && cargo clippy -p s4a1 --all-targets --offline --locked -- -D warnings 2>&1 | tail -1 && cargo fmt -p s4a1 -- --check && echo \"rustfmt : aucun écart\"; exit $rc",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
+  "id": "CAP-S4A-004",
+  "fichiers": [
+   "raw/CAP-S4A-004.txt",
+   "CAP-S4A-004.png"
+  ],
+  "date": "2026-12-23 04:55",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "uv run python scripts/mutants_s4a_1.py",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
   "id": "CAP-SECOURS-I",
   "fichiers": [
    "raw/CAP-SECOURS-I.txt",

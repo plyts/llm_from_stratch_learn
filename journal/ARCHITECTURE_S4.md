@@ -5,7 +5,9 @@ VÉRIFIÉ quand une capture le prouvera.
 
 ## 1. Crates
 
-Un espace de travail cargo unique, `rust/` (toolchain figée par `rust-toolchain.toml`, 1.97.0).
+Un espace de travail cargo unique, `rust/`. Toolchain figée à 1.97.0 par `rust-toolchain.toml`, à la
+racine du dépôt : il vaut pour tout dossier du dépôt, et `portelib.rust` le recopie dans les crates
+assemblées hors du dépôt.
 
 | Module | Crate | Contenu |
 |---|---|---|

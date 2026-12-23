@@ -77,14 +77,18 @@ def cmd_init(args) -> int:
     gate_mod = core.gate_module(args.bloc)
     d = _student_dir(args.bloc, args.dossier)
     d.mkdir(parents=True, exist_ok=True)
-    files = {
-        d / f"porte_{core.REGISTRY[args.bloc]}.py": gate_mod.SKELETON,
-        d / "reponses.toml": gate_mod.ANSWERS_TEMPLATE,
-    }
+    if hasattr(gate_mod, "INIT_FILES"):  # porte Rust (S4) : une crate et des réponses
+        files = {d / rel: content for rel, content in gate_mod.INIT_FILES.items()}
+    else:
+        files = {
+            d / f"porte_{core.REGISTRY[args.bloc]}.py": gate_mod.SKELETON,
+            d / "reponses.toml": gate_mod.ANSWERS_TEMPLATE,
+        }
     for path, content in files.items():
         if path.exists():
             print(f"déjà présent, non écrasé : {path}")
         else:
+            path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(content, encoding="utf-8")
             print(f"créé : {path}")
     return 0
@@ -208,7 +212,8 @@ def _test_rust(args) -> int:
         print(f"{src / 'lib.rs'} introuvable (ouvre le bloc {args.bloc}, ou donne --fichier)")
         return 2
     crate = ROOT / crate_ref
-    print(f"Suite de référence {crate_ref}/tests sur {src} (cargo test)")
+    vu = src.relative_to(ROOT) if src.is_relative_to(ROOT) else src  # pas de dossier personnel
+    print(f"Suite de référence {crate_ref}/tests sur {vu} (cargo test)")
     dest = rust.assembler(src, crate / "tests", ROOT / "build" / "page_blanche" / args.bloc)
     r = rust.cargo_test(dest)
     print(r.sortie)
