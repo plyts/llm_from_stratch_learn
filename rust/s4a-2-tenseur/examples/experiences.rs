@@ -1,4 +1,4 @@
-//! Expériences de S4a-2 (capture CAP-S4A-007).
+//! Expériences de S4a-2 (capture CAP-S4A-009).
 //!
 //!     cargo run --release -p s4a2 --example experiences            # sections 1 à 3
 //!     cargo run --release -p s4a2 --example experiences -- --bench # + lignes CSV sur la sortie
