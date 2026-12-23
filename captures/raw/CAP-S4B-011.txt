@@ -1,0 +1,22 @@
+$ uv run python scripts/pic_memoire.py rust/target/release/examples/experiences_s4b2 --bench > build/cap_s4b_011.log 2>&1; rc=$?; grep -v "^20[0-9][0-9]-" build/cap_s4b_011.log; exit $rc
+# date 2026-12-23 11:17 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+candle 0.11.1 sur CPU, 4 fil(s)
+
+== 1. ton GPT-2 de S4a-4 contre le GPT-2 en candle (GPT-2 124M, float32)
+chargement : S4a-4 379 ms, candle 626 ms
+invite de 32 tokens : S4a-4 1965.7 ms, candle 161.1 ms (12.2 fois plus rapide)
+écart des logits : 2.480e-4 pour max|logit| = 95.492
+invite + 16 tokens gloutons avec cache : S4a-4 3361 ms, candle 823 ms ; mêmes tokens : oui
+
+== 2. les vrais modèles en candle : invite de 32, puis 16 tokens
+smollm2-135M : chargement 330 ms ; invite 173 ms ; avec cache 16.18 tokens/s, sans cache 6.58 tokens/s ; mêmes tokens : oui ; cache KV 46080 octets par token (45.0 Kio)
+qwen3-0.6B : chargement 2624 ms ; invite 424 ms ; avec cache 3.94 tokens/s, sans cache 2.32 tokens/s ; mêmes tokens : oui ; cache KV 229376 octets par token (224.0 Kio)
+
+== 3. le routeur : biais du mini-DeepSeek de S3-3, 16 tokens aux scores tirés au hasard
+6 experts routés, 2 choisis par token + 1 partagé : 3 MLP sur 7 par token ; tokens reçus par expert sur 16 : [8, 3, 6, 8, 4, 3]
+
+== CSV
+date,machine,mesure,n,essais,valeur
+pic mémoire : 3361.5 Mio (plus gros processus de : rust/target/release/examples/experiences_s4b2 --bench)
+
+# code de retour : 0

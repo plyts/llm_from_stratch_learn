@@ -1992,6 +1992,158 @@ def gen_s4b_1() -> dict[str, bytes]:
     return {"S4b-1/valeurs.txt": ("\n".join(lignes) + "\n").encode()}
 
 
+def gen_s4b_2() -> dict[str, bytes]:
+    """Briques de S4b-2 (candle) calculées à la main en float64 : fréquences de RoPE (simple et
+    « llama3 »), les deux rotations (moitiés, paires voisines), une attention causale à têtes
+    groupées où les requêtes sont les dernières positions, et des routages de type DeepSeek-V3
+    (groupes, biais de correction, poids normalisés). Les modèles entiers viennent des fichiers de
+    S4a-4, S3-1, S3-2 et S3-3 (mêmes tests d'équivalence). Chaque routage garde une marge > 1e-3
+    à chaque choix (groupes, puis experts) : un arrondi float32 ne peut pas le changer."""
+    import math
+    import random
+
+    rng = random.Random(4402)
+
+    def f32(x: float) -> float:  # entrées exactement représentables en float32
+        return float(torch.tensor(x, dtype=torch.float32))
+
+    def gauss(n: int, s: float = 1.0) -> list[float]:
+        return [f32(rng.gauss(0, s)) for _ in range(n)]
+
+    def ligne(nom: str, vals, forme=None) -> list[str]:
+        out = []
+        if forme is not None:
+            out.append(f"{nom}.forme: " + " ".join(str(d) for d in forme))
+        out.append(f"{nom}: " + " ".join(repr(float(v)) for v in vals))
+        return out
+
+    def freqs_base(hd: int, theta: float) -> list[float]:
+        return [theta ** (-2 * i / hd) for i in range(hd // 2)]
+
+    def freqs_llama3(hd, theta, factor, low, high, orig) -> list[float]:
+        out = []
+        for f in freqs_base(hd, theta):
+            lam = 2 * math.pi / f
+            if lam < orig / high:
+                out.append(f)
+            elif lam > orig / low:
+                out.append(f / factor)
+            else:
+                s = (orig / lam - low) / (high - low)
+                out.append((1 - s) * f / factor + s * f)
+        return out
+
+    lignes = [
+        "# S4b-2 : briques des modèles en candle, calculées à la main en float64. "
+        "Régénérer avec golden/generate.py."
+    ]
+    lignes += ligne("freqs.base", freqs_base(8, 1e4))
+    lignes += ligne("freqs.llama3_mini", freqs_llama3(8, 1e4, 8.0, 1.0, 4.0, 64.0))
+    lignes += ligne("freqs.llama3_8b", freqs_llama3(128, 5e5, 8.0, 1.0, 4.0, 8192.0))
+
+    # rotations : x [têtes 2, positions 3, hd 8], positions 2, 3, 4
+    h, t, hd, debut = 2, 3, 8, 2
+    fr = freqs_base(hd, 1e4)
+    x = gauss(h * t * hd)
+    moit, pair = [], []
+    for k in range(h):
+        for p in range(t):
+            v = x[(k * t + p) * hd : (k * t + p + 1) * hd]
+            m, q = list(v), list(v)
+            for i, f in enumerate(fr):
+                c, s = math.cos((debut + p) * f), math.sin((debut + p) * f)
+                a, b = v[i], v[i + hd // 2]
+                m[i], m[i + hd // 2] = a * c - b * s, a * s + b * c
+                a, b = v[2 * i], v[2 * i + 1]
+                q[2 * i], q[2 * i + 1] = a * c - b * s, a * s + b * c
+            moit += m
+            pair += q
+    lignes += ligne("rope.x", x, (h, t, hd))
+    lignes += ligne("rope.moities", moit, (h, t, hd))
+    lignes += ligne("rope.paires", pair, (h, t, hd))
+
+    # attention : 4 têtes de requête, 2 têtes kv, 3 requêtes (positions 2, 3, 4) sur 5 clés,
+    # dimension des clés 8, des valeurs 6 (différentes, comme dans MLA)
+    hq, hkv, tq, tk, dk, dv = 4, 2, 3, 5, 8, 6
+    q, kk, vv = gauss(hq * tq * dk), gauss(hkv * tk * dk), gauss(hkv * tk * dv)
+    sortie = []
+    for i in range(hq):
+        g = i // (hq // hkv)
+        for a in range(tq):
+            pos = tk - tq + a
+            qa = q[(i * tq + a) * dk : (i * tq + a + 1) * dk]
+            sc = []
+            for j in range(pos + 1):
+                kj = kk[(g * tk + j) * dk : (g * tk + j + 1) * dk]
+                sc.append(sum(u * w for u, w in zip(qa, kj, strict=True)) / math.sqrt(dk))
+            m = max(sc)
+            e = [math.exp(s - m) for s in sc]
+            z = sum(e)
+            for c in range(dv):
+                sortie.append(sum(e[j] / z * vv[(g * tk + j) * dv + c] for j in range(pos + 1)))
+    lignes += ligne("attn.q", q, (hq, tq, dk))
+    lignes += ligne("attn.k", kk, (hkv, tk, dk))
+    lignes += ligne("attn.v", vv, (hkv, tk, dv))
+    lignes += ligne("attn.sortie", sortie, (hq, tq, dv))
+
+    # routages : (experts, groupes, groupes gardés, k, échelle). Le cas 4 a des groupes de 4
+    # experts : tiré jusqu'à ce que « meilleur seul », « somme des deux meilleurs » (la règle de
+    # DeepSeek-V3) et « somme de tous » gardent trois groupes différents, et que le biais change
+    # les experts choisis ; sinon ces erreurs passeraient (groupes de 2 dans les cas 0, 1 et 3).
+    cas = [
+        (8, 4, 2, 3, 2.5),
+        (6, 3, 2, 2, 2.5),
+        (8, 1, 1, 2, 1.0),
+        (8, 4, 1, 2, 1.0),
+        (12, 3, 1, 2, 1.5),
+    ]
+
+    def router(ch, e_, g_, tg, k_, regle):
+        per = e_ // g_
+        gs = [regle(sorted(ch[i * per : (i + 1) * per], reverse=True)) for i in range(g_)]
+        ordre = sorted(range(g_), key=lambda i: -gs[i])
+        permis = [e for e in range(e_) if e // per in ordre[:tg]]
+        return gs, ordre, sorted(permis, key=lambda e: -ch[e])
+
+    def deux(v):
+        return sum(v[:2])
+
+    n = 0
+    while n < len(cas):
+        e_, g_, tg, k_, ech = cas[n]
+        s = [f32(1 / (1 + math.exp(-rng.gauss(0, 1.5)))) for _ in range(e_)]
+        biais = gauss(e_, 0.1)
+        ch = [a + b for a, b in zip(s, biais, strict=True)]
+        gs, ordre, best = router(ch, e_, g_, tg, k_, deux)
+        if tg < g_ and gs[ordre[tg - 1]] - gs[ordre[tg]] <= 1e-3:
+            continue
+        if len(best) > k_ and ch[best[k_ - 1]] - ch[best[k_]] <= 1e-3:
+            continue
+        if n == 4:
+            gardes = {
+                router(ch, e_, g_, tg, k_, regle)[1][0] for regle in (lambda v: v[0], deux, sum)
+            }
+            sans_biais = router(s, e_, g_, tg, k_, deux)[2][:k_]
+            if len(gardes) < 3 or sans_biais == best[:k_]:
+                continue
+            marges = [
+                sorted(router(ch, e_, g_, tg, k_, regle)[0], reverse=True)
+                for regle in (lambda v: v[0], sum)
+            ]
+            if min(m[0] - m[1] for m in marges) <= 1e-3:
+                continue
+        choisis = best[:k_]
+        tot = sum(s[e] for e in choisis)
+        pre = f"routeur.{n}"
+        lignes += ligne(pre + ".reglages", [e_, g_, tg, k_, ech])
+        lignes += ligne(pre + ".s", s)
+        lignes += ligne(pre + ".biais", biais)
+        lignes += ligne(pre + ".choisis", choisis)
+        lignes += ligne(pre + ".poids", [s[e] / tot * ech for e in choisis])
+        n += 1
+    return {"S4b-2/valeurs.txt": ("\n".join(lignes) + "\n").encode()}
+
+
 def octets_vers_unicode() -> dict[int, str]:
     """Alphabet « octet par octet » de GPT-2 : chaque octet devient un caractère imprimable.
 
@@ -2185,6 +2337,7 @@ def gen_s4a_4() -> dict[str, bytes]:
 
 GENERATORS = {
     "S4b-1": gen_s4b_1,
+    "S4b-2": gen_s4b_2,
     "S4a-4": gen_s4a_4,
     "S4a-3": gen_s4a_3,
     "S4a-2": gen_s4a_2,

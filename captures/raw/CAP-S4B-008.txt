@@ -1,0 +1,34 @@
+$ uv run python porte.py test S4b-2 --fichier build/blocks/S4b-2/exercises/S4b-2/src > build/cap_s4b_008.log 2>&1; rc=$?; grep -E "^Suite|ÉCHEC|réussi" build/cap_s4b_008.log; echo "code de retour de porte.py : $rc (attendu : non nul)"; test $rc -ne 0 && grep -q "0 réussi(s), 27 échoué(s)" build/cap_s4b_008.log
+# date 2026-12-23 11:04 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+Suite de référence rust/s4b-2-modeles/tests sur build/blocks/S4b-2/exercises/S4b-2/src (cargo test)
+  ÉCHEC commun::attention_groupee_requetes_en_fin_de_suite
+  ÉCHEC commun::attention_tetes_incompatibles_refusee
+  ÉCHEC commun::charger_passe_les_poids_16_bits_en_f32_et_garde_le_reste
+  ÉCHEC commun::frequences_simples_et_llama3
+  ÉCHEC commun::le_cache_met_les_positions_bout_a_bout
+  ÉCHEC commun::rotation_hors_du_contexte_refusee
+  ÉCHEC commun::rotations_par_moities_et_par_paires
+  ÉCHEC commun::un_poids_absent_ou_de_mauvaise_forme_est_nomme
+  ÉCHEC deepseek::cache_par_morceaux_memes_logits
+  ÉCHEC deepseek::groupes_impossibles_refuses
+  ÉCHEC deepseek::logits_comme_s3_3
+  ÉCHEC deepseek::routeur_comme_deepseek_v3
+  ÉCHEC gpt2::cache_par_morceaux_memes_logits
+  ÉCHEC gpt2::configuration_et_parametres
+  ÉCHEC gpt2::entrees_refusees_sans_toucher_au_cache
+  ÉCHEC gpt2::glouton_comme_s4a4
+  ÉCHEC gpt2::logits_comme_s4a4
+  ÉCHEC llama::cache_par_morceaux_memes_logits
+  ÉCHEC llama::glouton_avec_cache_comme_sans_cache
+  ÉCHEC llama::logits_comme_s3_1
+  ÉCHEC llama::poids_de_mauvaise_forme_refuse_et_nomme
+  ÉCHEC llama::sans_la_mise_a_l_echelle_llama3_les_logits_changent
+  ÉCHEC llama::tetes_incompatibles_refusees
+  ÉCHEC qwen3::cache_par_morceaux_memes_logits
+  ÉCHEC qwen3::head_dim_decouple_verifie
+  ÉCHEC qwen3::logits_comme_s3_2
+  ÉCHEC qwen3::qk_norm_demandee_mais_absente_refusee
+S4b-2 : 0 réussi(s), 27 échoué(s)
+code de retour de porte.py : 101 (attendu : non nul)
+
+# code de retour : 0

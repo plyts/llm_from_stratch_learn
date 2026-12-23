@@ -1,0 +1,16 @@
+$ uv run python porte.py test S4b-2 --fichier rust/s4b-2-modeles/src > build/cap_s4b_009.log 2>&1; rc=$?; grep -E "^Suite|test result|réussi" build/cap_s4b_009.log; cd rust && cargo clippy -p s4b2 --all-targets --offline --locked -- -D warnings > ../build/cap_s4b_009_clippy.log 2>&1; c=$?; tail -1 ../build/cap_s4b_009_clippy.log; echo "clippy : code de retour $c"; cargo fmt -p s4b2 -- --check; f=$?; test $f -eq 0 && echo "rustfmt : aucun écart"; exit $((rc + c + f))
+# date 2026-12-23 11:05 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+Suite de référence rust/s4b-2-modeles/tests sur rust/s4b-2-modeles/src (cargo test)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+S4b-2 : 27 réussi(s), 0 échoué(s)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.07s
+clippy : code de retour 0
+rustfmt : aucun écart
+
+# code de retour : 0

@@ -1,0 +1,8 @@
+$ uv run python -m pytest tests/test_s4b_2_poids.py -m poids -q -s -p no:cacheprovider > build/cap_s4b_010.log 2>&1; rc=$?; grep -E "écart max|passed|failed|Error" build/cap_s4b_010.log; exit $rc
+# date 2026-12-23 11:15 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+gpt2 : écart max 3.052e-04, max|logit| 142.136 (2.15e-06 relatif), marge d'argmax min 0.053, 12 tokens identiques
+llama : écart max 4.187e-04, max|logit| 25.948 (1.61e-05 relatif), marge d'argmax min 0.687, 12 tokens identiques
+qwen3 : écart max 6.962e-05, max|logit| 20.500 (3.40e-06 relatif), marge d'argmax min 0.549, 12 tokens identiques
+3 passed in 24.68s
+
+# code de retour : 0

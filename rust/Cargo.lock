@@ -1432,6 +1432,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "s4b2"
+version = "0.1.0"
+dependencies = [
+ "candle-core",
+ "candle-nn",
+ "s4a4",
+]
+
+[[package]]
 name = "safetensors"
 version = "0.8.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
