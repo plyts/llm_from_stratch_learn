@@ -118,6 +118,21 @@ struct Scalaire {
     parents: Vec<(Value, f32)>,
 }
 
+/// Libérer un nœud libère ses parents dont il tenait la dernière référence, qui libèrent les
+/// leurs... : le `Drop` automatique est récursif et déborde la pile sur une longue chaîne. On
+/// détache donc les parents à la main, avec une pile explicite.
+impl Drop for Scalaire {
+    fn drop(&mut self) {
+        let mut pile: Vec<Value> = self.parents.drain(..).map(|(p, _)| p).collect();
+        while let Some(v) = pile.pop() {
+            // dernière référence : on récupère le nœud et on détache ses parents avant qu'il meure
+            if let Ok(cellule) = Rc::try_unwrap(v.0) {
+                pile.extend(cellule.into_inner().parents.drain(..).map(|(p, _)| p));
+            }
+        }
+    }
+}
+
 impl fmt::Debug for Value {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let n = self.0.borrow();
@@ -313,6 +328,39 @@ impl Op {
             | Op::Reshape(a)
             | Op::LogSoftmax(a)
             | Op::CrossEntropy(a, _) => vec![a.clone()],
+        }
+    }
+}
+
+impl Op {
+    /// Les parents, en consommant l'opération (sans cloner les `Rc`).
+    fn into_parents(self) -> Vec<Var> {
+        match self {
+            Op::Leaf => vec![],
+            Op::Add(a, b) | Op::Sub(a, b) | Op::Mul(a, b) | Op::MatMul(a, b) => vec![a, b],
+            Op::Scale(a, _)
+            | Op::Relu(a)
+            | Op::Tanh(a)
+            | Op::Exp(a)
+            | Op::SumAll(a)
+            | Op::MeanAll(a)
+            | Op::Transpose(a, _, _)
+            | Op::Reshape(a)
+            | Op::LogSoftmax(a)
+            | Op::CrossEntropy(a, _) => vec![a],
+        }
+    }
+}
+
+/// Même libération sans récursion que pour `Scalaire`.
+impl Drop for Noeud {
+    fn drop(&mut self) {
+        let mut pile = std::mem::replace(&mut self.op, Op::Leaf).into_parents();
+        while let Some(v) = pile.pop() {
+            if let Ok(cellule) = Rc::try_unwrap(v.0) {
+                let mut noeud = cellule.into_inner();
+                pile.extend(std::mem::replace(&mut noeud.op, Op::Leaf).into_parents());
+            }
         }
     }
 }

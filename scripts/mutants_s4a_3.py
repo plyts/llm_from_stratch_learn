@@ -31,6 +31,15 @@ MUTANTS = {
         "        pile.push((n.clone(), true));",
         "        ordre.push(n.clone());",
     ),
+    # libération sans récursion (tests/profondeur.rs)
+    "Drop scalaire récursif": (
+        "let mut pile: Vec<Value> = self.parents.drain(..).map(|(p, _)| p).collect();",
+        "let mut pile: Vec<Value> = Vec::new();",
+    ),
+    "Drop tenseur récursif": (
+        "let mut pile = std::mem::replace(&mut self.op, Op::Leaf).into_parents();",
+        "let mut pile: Vec<Var> = Vec::new();",
+    ),
     # scalaire : dérivées locales
     "Value add : dérivée du second nulle": (
         "vec![(self.clone(), 1.0), (other.clone(), 1.0)]",

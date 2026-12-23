@@ -110,14 +110,16 @@ def cargo_test(dest: Path, golden: Path | None = None) -> Resultat:
     if not resultats:
         return Resultat(compile=False, code=r.returncode or 1, sortie=sortie)
     echecs = []
-    courant = ""
-    for ligne in sortie.splitlines():
-        m = re.search(r"Running (?:tests/)?([\w-]+)\.rs", ligne)
-        if m:
-            courant = m.group(1)
-        m = re.match(r"^test (\S+) \.\.\. FAILED$", ligne)
-        if m:
-            echecs.append(f"{courant}::{m.group(1)}")
+    # un binaire de test par section « Running … » ; sans « test result », il s'est arrêté en route
+    # (débordement de pile, abort) : ses tests ne sont pas comptés, la section devient un échec
+    sections = re.split(r"^\s*Running ", sortie, flags=re.M)[1:]
+    for section in sections:
+        m = re.search(r"(?:tests/)?([\w-]+)\.rs", section.splitlines()[0])
+        nom = m.group(1) if m else section.split()[0]
+        echecs += [f"{nom}::{t}" for t in re.findall(r"^test (\S+) \.\.\. FAILED$", section, re.M)]
+        if "test result:" not in section:
+            cause = " : débordement de pile" if "overflowed its stack" in section else ""
+            echecs.append(f"{nom} (binaire de test arrêté{cause})")
     return Resultat(
         compile=True,
         code=r.returncode,

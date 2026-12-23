@@ -121,3 +121,21 @@ def test_porte_test_rust_code_qui_ne_compile_pas(tmp_path):
 def test_porte_test_rust_dossier_absent():
     r = _porte_test("--fichier", "exercises/S4a-1/inexistant")
     assert r.returncode == 2 and "introuvable" in r.stdout + r.stderr
+
+
+def test_binaire_de_test_arrete_compte_comme_echec(tmp_path):
+    """Un fichier de tests dont le binaire s'arrête (ici un débordement de pile : Drop récursif sur
+    une chaîne de 200 000 nœuds) n'imprime pas de « test result » : il doit apparaître dans les
+    échecs, sinon la page blanche dirait « 0 échoué(s) »."""
+    crate = core.ROOT / "rust" / "s4a-3-autograd"
+    src = tmp_path / "src"
+    shutil.copytree(crate / "src", src)
+    lib = src / "lib.rs"
+    texte = lib.read_text(encoding="utf-8")
+    old = "let mut pile: Vec<Value> = self.parents.drain(..).map(|(p, _)| p).collect();"
+    assert texte.count(old) == 1
+    lib.write_text(texte.replace(old, "let mut pile: Vec<Value> = Vec::new();"), encoding="utf-8")
+    r = rust.cargo_test(rust.assembler(src, crate / "tests", tmp_path / "c"))
+    assert r.compile and r.code != 0
+    assert r.echecs == ["profondeur (binaire de test arrêté : débordement de pile)"], r.echecs
+    assert r.reussis == 22
