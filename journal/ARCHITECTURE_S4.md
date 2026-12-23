@@ -4,7 +4,8 @@ Statut : PROPOSÉ (2026-12-23), avant le premier module S4a-1. Chaque point sera
 VÉRIFIÉ quand une capture le prouvera. État au 2026-12-23 : crates S4a-1 à S4a-4 et porte-rs
 EXÉCUTÉES ET VÉRIFIÉES (CAP-S4A-001 à 019, CAP-LOCK-S4a-1 à S4a-4, CI) ; blocs scellés en chaîne :
 S4a-1 avec la clé de S3-EXAM, S4a-2 avec celle de S4a-1, S4a-3 avec celle de S4a-2, S4a-4 avec celle de
-S4a-3. Reste l'examen S4a, dont la clé ouvrira S4b.
+S4a-3, examen S4a avec celle de S4a-4 (CAP-LOCK-S4a-EXAM, CAP-SECOURS-S4a). La clé de l'examen ouvrira
+S4b-1, pas encore produit.
 
 ## 1. Crates
 
@@ -53,6 +54,13 @@ fonctions dans `exercises/S4a-1/porte/src/lib.rs` ; `porte.py check S4a-1` compi
 programme d'essai autour de ce fichier, lui passe les données tirées (texte sur l'entrée standard),
 relit ses sorties et les compare à la référence Python. Règle inchangée : un tirage n'est gardé que si
 chaque bug connu change la réponse.
+
+Examen S4a (`gates/s4aexam.py`) : six exercices repris des modules sans changement, données tirées par
+le générateur du module avec une sous-graine. Une seule crate (`exercises/S4a-EXAM/porte/`) réunit
+les quatre fonctions Rust venues de trois modules ; la référence Rust de l'examen est découpée dans
+celles des modules (un test vérifie qu'elle est identique mot pour mot). Seule exigence ajoutée :
+pour `grad_tape`, l'examen tire de nouveau tant qu'un `=` au lieu de `+=` à un seul endroit d'une
+opération binaire laisse la réponse inchangée (ERR-0050).
 
 ## 5. Outils de porte en Rust
 

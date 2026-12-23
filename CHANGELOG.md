@@ -1,5 +1,14 @@
 # Journal des modifications
 
+## [0.31.0] — 2026-12-23
+### Ajouté
+- Examen S4a (S4a-EXAM) : porte de 8 exercices sans notion nouvelle. Les strides d'une vue (S4a-2) et les comptes d'un GPT-2 (S4a-4) à la main ; `top_k` (S4a-1), `grad_tape` (S4a-3) et `causal_attention` (S4a-4) à écrire en Rust dans une seule crate, avec les données des générateurs de ces modules ; `sum_dim` (S4a-2) à corriger ; oral de synthèse ; Anki J+7 sur les quatre paquets (56 cartes). 80 tests (`tests/test_s4aexam_porte.py`) : réponses égales à celles des modules, chaque bug connu refusé, référence Rust compilée avec le harnais de l'examen égale à Python. Bloc S4a-EXAM scellé avec la clé de S4a-4 ; CAP-LOCK-S4a-EXAM. Sa clé ouvrira S4b-1.
+- Compagnons de l'examen : fiche de synthèse NotebookLM (chiffres de CAP-S4A-002 à CAP-S4A-019), examen blanc, carte mentale, dialogue audio, fiche de récitation de 15 questions.
+- Copie de secours du scénario S4a (`porte.py secours-ecrire s4a`), démontrée dans CAP-SECOURS-S4a.
+### Corrigé
+- ERR-0049 (journal) : un runner gardait une toolchain 1.97.0 incomplète et l'ajout de clippy échouait ; les deux workflows la désinstallent puis la réinstallent dans ce cas.
+- ERR-0050 (journal) : un `grad_tape` avec `=` au lieu de `+=` à un seul endroit pouvait passer ; l'examen ne garde que des tirages qui le refusent. Limite connue et non corrigée pour la porte S4a-3 déjà scellée (7 écrasements à un endroit sur 11 refusés).
+
 ## [0.30.0] — 2026-12-23
 ### Ajouté
 - S4a-4 Petit GPT-2 CPU en Rust : crate `rust/s4a-4-gpt2` (bibliothèque `s4a4`, aucune dépendance) : lecteur JSON écrit à la main, lecteur safetensors vérifié, GPT-2 au format d'OpenAI (formes vérifiées, masques ignorés, tête liée), calcul avant, cache KV, argmax et tirage reproductible (SplitMix64, température, top-k), décodage des ids en texte. 37 tests d'abord sur un mini GPT-2 doré calculé à la main en float64 (CAP-S4A-014 rouge, CAP-S4A-015 vert) ; 58 mutants tués (CAP-S4A-016).

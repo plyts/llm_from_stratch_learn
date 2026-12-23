@@ -1,0 +1,32 @@
+$ uv run python scripts/demo_secours.py s4a
+# date 2026-12-23 09:32 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+### 1. Mauvaise clé : refusée
+Clé incorrecte pour S4a-EXAM : rien n'est écrit.
+code 1
+### 2. Phrases différentes : refusé
+Les deux saisies diffèrent : rien n'est écrit.
+code 1
+### 3. Clé de référence + phrase factice : copie écrite
+Copie de secours écrite : secours/s4a.enc.json (chiffrée ; tu peux la commiter).
+code 0
+clé absente du fichier chiffré : True
+### 4. Lecture avec une mauvaise phrase, puis la bonne
+Phrase incorrecte.
+code 1
+Clé de S4a-EXAM : ■■■
+code 0
+### 5. Journal d'usage (sans secret)
+[
+ {
+  "date": "2026-12-23T09:32:48",
+  "action": "ecrire",
+  "scenario": "s4a"
+ },
+ {
+  "date": "2026-12-23T09:32:48",
+  "action": "lire",
+  "scenario": "s4a"
+ }
+]
+
+# code de retour : 0

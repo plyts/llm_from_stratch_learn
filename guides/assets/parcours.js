@@ -254,8 +254,8 @@ window.PARCOURS = [
     "id": "S4a-EXAM",
     "titre": "Examen S4a",
     "ouvert_par": "S4a-4",
-    "produit": false,
-    "fichier": null
+    "produit": true,
+    "fichier": "S4a-EXAM.html"
    },
    {
     "id": "S4b-1",

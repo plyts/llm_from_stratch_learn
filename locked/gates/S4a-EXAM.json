@@ -1,0 +1,570 @@
+{
+ "format": 1,
+ "porte": "S4a-EXAM",
+ "titre": "Examen S4a : du Rust débutant au GPT-2 sur CPU",
+ "bloc_suivant": "S4b-1",
+ "genere_le": "2026-12-23",
+ "exercices": [
+  {
+   "id": "E1",
+   "type": "calcul",
+   "etape": "Partie 1 : les strides d'une vue (S4a-2)",
+   "titre": "Trois vues, une position",
+   "enonce": "`a` est contigu, de forme [6, 5, 4], décalage 0 (`Tensor::from_vec(data, &[6, 5, 4])`). Sans exécuter de code, donne les strides et le décalage de\n\n```rust\nlet v = a.transpose(0, 1)?.narrow(2, 3, 1)?.permute(&[2, 1, 0])?;\n```\n\npuis la position dans le stockage (l'indice dans `data`) de l'élément v[0, 4, 2]. Vérifie ensuite avec ton tenseur ou avec PyTorch (`stride()`, `storage_offset()`). `E1 = [stride0, stride1, stride2, décalage, position]` dans `exercises/S4a-EXAM/reponses.toml`.",
+   "donnees": {
+    "forme": [
+     6,
+     5,
+     4
+    ],
+    "vues": [
+     [
+      "transpose",
+      0,
+      1
+     ],
+     [
+      "narrow",
+      2,
+      3,
+      1
+     ],
+     [
+      "permute",
+      [
+       2,
+       1,
+       0
+      ]
+     ]
+    ],
+    "indice": [
+     0,
+     4,
+     2
+    ]
+   },
+   "indices": [
+    "Strides contigus : le dernier vaut 1, chacun est le produit des tailles à sa droite.",
+    "transpose et permute réordonnent les strides avec les tailles ; narrow avance le décalage de start × stride.",
+    "Position = décalage + Σ indice × stride, avec les strides de la vue finale."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "/g3+BvI0Q0T/nhkt3ZscXg==",
+    "nonce": "wizo+SswptFccJqy",
+    "aad": "S4a-EXAM/E1",
+    "ct": "DFp31DbX2JsAwML248PlGWfYfFJw3a5wf84uCKmYEruS0YBW5/+TUlcyWeEOUIWT//pwfZK4myiSEPqR8eSXZWsM1mM19bp1GR6mS650kVynYqgTupuAxw=="
+   }
+  },
+  {
+   "id": "E2",
+   "type": "calcul",
+   "etape": "Partie 2 : ce que coûte un GPT-2 (S4a-4)",
+   "titre": "Les comptes d'un GPT-2",
+   "enonce": "Un GPT-2 au format d'OpenAI : vocab = 52009, ctx = 2048, d = 384, n_head = 12, n_layer = 23 (la tête réutilise wte). On génère 36 tokens après une invite de 14 tokens, comme `generate` de S4a-4 (le dernier token choisi ne repasse pas dans le modèle). Donne : le nombre de paramètres (les masques `h.{i}.attn.bias` n'en sont pas) ; le nombre de positions dans le cache KV à la fin ; la taille du cache en octets, en f32 ; le nombre de positions calculées si l'on refait tout le calcul avant à chaque pas, sans cache. `E2 = [parametres, positions, octets, positions_sans_cache]` dans `exercises/S4a-EXAM/reponses.toml`.",
+   "donnees": {
+    "vocab": 52009,
+    "ctx": 2048,
+    "d": 384,
+    "n_head": 12,
+    "n_layer": 23,
+    "invite": 14,
+    "nouveaux": 36
+   },
+   "indices": [
+    "Un bloc : deux LayerNorm (2d chacune), c_attn d·3d + 3d, c_proj d² + d, c_fc d·4d + 4d, c_proj du MLP 4d·d + d.",
+    "Le cache garde k ET v, pour chaque bloc, chaque position, d nombres de 4 octets.",
+    "Sans cache, le pas s (à partir de 0) refait les invite + s positions déjà là."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "M8ZoSKx/Lm5uZcuDOG7BUA==",
+    "nonce": "QrdsmdVzOUU1HkZ5",
+    "aad": "S4a-EXAM/E2",
+    "ct": "E0lIHbq5yIQ2Qtvnu7kuNFoy6SrElUUHxcBxCtaBKSevCyBQtJxpHaXj/V5gnoe2pU1QAam0OlPmkwDnJi7y7w0abBZDmRW64BaLRpUWLW+qdaLMUd6DQjmOWMCt"
+   }
+  },
+  {
+   "id": "E3",
+   "type": "code",
+   "etape": "Partie 3 : Result et un type d'erreur (S4a-1)",
+   "titre": "top_k",
+   "enonce": "Dans `exercises/S4a-EXAM/porte/src/lib.rs`, écris `pub fn top_k(logits: &[f32], k: usize) -> Result<Vec<usize>, TopKError>` avec l'énumération `TopKError` du squelette. Contrôles dans cet ordre : entrée vide -> `Empty` ; k > n -> `KTooLarge { k, n }` (k = n et k = 0 sont permis) ; premier élément NaN ou infini -> `NotFinite { index }`. Sinon : les indices des k plus grandes valeurs, de la plus grande à la plus petite, l'indice le plus petit d'abord en cas d'égalité. La porte l'appelle sur huit cas cachés.",
+   "donnees": {
+    "cas": [
+     {
+      "x": [
+       3.0,
+       1.0,
+       NaN,
+       2.0,
+       3.0,
+       0.0
+      ],
+      "k": 5
+     },
+     {
+      "x": [
+       NaN,
+       -3.0,
+       -0.5,
+       2.0
+      ],
+      "k": 6
+     },
+     {
+      "x": [],
+      "k": 0
+     },
+     {
+      "x": [
+       1.5,
+       0.0,
+       -2.0,
+       0.5,
+       -0.5
+      ],
+      "k": 0
+     },
+     {
+      "x": [
+       0.0,
+       -2.0,
+       0.0,
+       2.0
+      ],
+      "k": 4
+     },
+     {
+      "x": [
+       0.5,
+       Infinity,
+       2.5,
+       0.0,
+       0.5
+      ],
+      "k": 4
+     },
+     {
+      "x": [
+       3.0,
+       0.5,
+       -1.0,
+       -2.5
+      ],
+      "k": 5
+     },
+     {
+      "x": [
+       3.0,
+       1.5,
+       -2.5,
+       2.0,
+       -3.0,
+       -1.5,
+       -2.0
+      ],
+      "k": 3
+     }
+    ]
+   },
+   "indices": [
+    "NaN n'est égal à rien, même pas à lui-même : utilise x.is_finite().",
+    "Un tri stable par valeur décroissante garde l'ordre des indices en cas d'égalité.",
+    "k > n est contrôlé avant les valeurs : un cas a les deux défauts à la fois."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "AQk6Z7FdM0QTOVEkKCbaFw==",
+    "nonce": "VvJirXKmGpm/b+j8",
+    "aad": "S4a-EXAM/E3",
+    "ct": "6wyL04yXJqH+BD3d5lQgcKkiSf4sK0clXMKJsTpffi9F8nJKYlpOG02er/UoyN2HkjFmKw+ascSazeDQ+3wHdHTiYdhv4vIw5i4zUd3GBg7LHa4bceuLE8Sdgno="
+   }
+  },
+  {
+   "id": "E4",
+   "type": "code",
+   "etape": "Partie 4 : backward sur une bande (S4a-3)",
+   "titre": "grad_tape",
+   "enonce": "Dans `exercises/S4a-EXAM/porte/src/lib.rs`, écris `pub fn grad_tape(leaves: &[f32], ops: &[(&str, usize, usize)]) -> Vec<f32>`. La bande décrit un calcul : les nœuds 0 à L−1 sont les feuilles, puis l'opération t crée le nœud L + t à partir des nœuds i et j (`\"add\"`, `\"sub\"`, `\"mul\"`, `\"div\"` ; pour `\"tanh\"`, `\"exp\"`, `\"relu\"`, j = i et ne sert pas). Rends le gradient du dernier nœud par rapport à chaque feuille, en float32. La porte l'appelle sur trois bandes cachées où des nœuds servent plusieurs fois (parfois x·x).",
+   "donnees": {
+    "cas": [
+     {
+      "feuilles": [
+       -1.25,
+       1.125,
+       -0.75
+      ],
+      "ops": [
+       [
+        "tanh",
+        2,
+        2
+       ],
+       [
+        "sub",
+        1,
+        3
+       ],
+       [
+        "div",
+        3,
+        1
+       ],
+       [
+        "add",
+        3,
+        1
+       ],
+       [
+        "div",
+        6,
+        0
+       ],
+       [
+        "mul",
+        7,
+        7
+       ],
+       [
+        "mul",
+        5,
+        8
+       ],
+       [
+        "mul",
+        7,
+        3
+       ]
+      ]
+     },
+     {
+      "feuilles": [
+       2.0,
+       1.125,
+       1.0
+      ],
+      "ops": [
+       [
+        "sub",
+        1,
+        0
+       ],
+       [
+        "mul",
+        3,
+        0
+       ],
+       [
+        "mul",
+        1,
+        2
+       ],
+       [
+        "add",
+        4,
+        2
+       ],
+       [
+        "sub",
+        3,
+        0
+       ],
+       [
+        "tanh",
+        7,
+        7
+       ],
+       [
+        "div",
+        8,
+        2
+       ],
+       [
+        "tanh",
+        6,
+        6
+       ]
+      ]
+     },
+     {
+      "feuilles": [
+       1.875,
+       0.875,
+       -1.75
+      ],
+      "ops": [
+       [
+        "tanh",
+        1,
+        1
+       ],
+       [
+        "add",
+        1,
+        2
+       ],
+       [
+        "div",
+        3,
+        1
+       ],
+       [
+        "div",
+        5,
+        0
+       ],
+       [
+        "add",
+        5,
+        1
+       ],
+       [
+        "exp",
+        5,
+        5
+       ],
+       [
+        "add",
+        6,
+        2
+       ],
+       [
+        "mul",
+        9,
+        8
+       ]
+      ]
+     }
+    ]
+   },
+   "indices": [
+    "La bande est déjà dans l'ordre topologique : le calcul avant la lit dans l'ordre, backward à l'envers.",
+    "grads[i] += …, jamais = : un nœud qui sert deux fois reçoit deux contributions (x·x aussi).",
+    "tanh : 1 − t² avec t la sortie ; division x / y : −x / y² pour y ; relu : 0 si x ≤ 0."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "+V5vmA0yPkIEST8l9ERuAQ==",
+    "nonce": "orKrZNZ3duMhK+ii",
+    "aad": "S4a-EXAM/E4",
+    "ct": "vA5yLAzQa20kn93JybeuPAY4BPIDxM1PeYQJsxK/U84PjeZWs+MGTjaQJZ4ThMHBcYKYQUhSBnYVd3lXKlUn4/kYLZQGsZKab1g4fz+sHzh4cfII7BNGLgg="
+   }
+  },
+  {
+   "id": "E5",
+   "type": "code",
+   "etape": "Partie 5 : l'attention causale de GPT-2 (S4a-4)",
+   "titre": "causal_attention",
+   "enonce": "Dans `exercises/S4a-EXAM/porte/src/lib.rs`, écris `pub fn causal_attention(qkv: &[f32], t: usize, d: usize, n_head: usize) -> Vec<f32>` : qkv est la sortie de c_attn, de forme [t, 3d] (q, puis k, puis v sur chaque ligne). Rends l'attention causale à n_head têtes, de forme [t, d], avant la projection c_proj, en float32. La porte compare floor(1000·x).",
+   "donnees": {
+    "t": 4,
+    "d": 6,
+    "n_head": 3,
+    "qkv": [
+     -0.625,
+     0.25,
+     -0.375,
+     -0.25,
+     -1.375,
+     -1.375,
+     -1.75,
+     -1.125,
+     1.125,
+     -0.75,
+     0.25,
+     -0.875,
+     1.375,
+     -1.25,
+     -1.25,
+     -0.125,
+     0.875,
+     0.625,
+     -0.75,
+     0.625,
+     -1.125,
+     -0.75,
+     -1.25,
+     0.25,
+     0.75,
+     0.375,
+     -1.375,
+     0.75,
+     0.125,
+     1.75,
+     -1.25,
+     0.75,
+     0.875,
+     -1.375,
+     0.125,
+     1.375,
+     -1.75,
+     1.75,
+     -0.125,
+     0.25,
+     1.0,
+     -0.75,
+     -1.875,
+     0.875,
+     0.375,
+     -2.0,
+     0.875,
+     2.0,
+     0.125,
+     -0.375,
+     -1.875,
+     -0.875,
+     -0.25,
+     1.375,
+     -1.625,
+     -1.0,
+     0.375,
+     -1.875,
+     1.125,
+     -0.625,
+     -0.25,
+     1.25,
+     -1.625,
+     2.0,
+     1.625,
+     -2.0,
+     1.75,
+     -1.5,
+     1.0,
+     -1.125,
+     -1.75,
+     -0.625
+    ]
+   },
+   "indices": [
+    "La tête h prend les colonnes h·hd à (h+1)·hd de q, k et v, avec hd = d / n_head.",
+    "Scores divisés par √hd, pas par √d ; la position i ne voit que les positions 0 à i.",
+    "Softmax de chaque ligne de scores (retire le maximum), puis somme pondérée des v."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "gbRgbEDSrp8gLNwkxB9VvA==",
+    "nonce": "jkw4yN0/D1182Tsl",
+    "aad": "S4a-EXAM/E5",
+    "ct": "L8nW22Derk1Cps6pfihwno4RKpH3bDnjBwh3Lw/ON8NTKB7Y/o5Zh6bng6GVDDqZ0S53ROB9JNivOvMti8/rMX01TL4zQ1jgMFXdDxf1Fq5mEL6G+NmrWnx1MxsKkQ=="
+   }
+  },
+  {
+   "id": "E6",
+   "type": "bug",
+   "etape": "Partie 6 : le compilateur comme relecteur (S4a-2)",
+   "titre": "sum_dim à corriger",
+   "enonce": "Copie cette fonction dans `exercises/S4a-EXAM/porte/src/lib.rs` (à la place du `todo!()`). Elle contient deux erreurs : une que le compilateur voit, une qu'il ne voit pas. Corrige les deux : `sum_dim` doit sommer un tenseur contigu le long de `dim` et rendre le résultat rangé ligne par ligne, de forme `shape` sans `dim` (comme `t.sum(dim)`). La porte l'appelle sur un tenseur caché.\n\n```rust\npub fn sum_dim(data: &[f32], shape: &[usize], dim: usize) -> Vec<f32> {\n    let outer: usize = shape[..dim].iter().product();\n    let n = shape[dim];\n    let inner: usize = shape[dim + 1..].iter().product();\n    let out = vec![0.0f32; outer * inner];\n    for o in 0..outer {\n        for k in 0..n {\n            for i in 0..inner {\n                out[o * inner + i] += data[o * n * inner + k + i * n];\n            }\n        }\n    }\n    out\n}\n```",
+   "donnees": {
+    "code_bogue": "pub fn sum_dim(data: &[f32], shape: &[usize], dim: usize) -> Vec<f32> {\n    let outer: usize = shape[..dim].iter().product();\n    let n = shape[dim];\n    let inner: usize = shape[dim + 1..].iter().product();\n    let out = vec![0.0f32; outer * inner];\n    for o in 0..outer {\n        for k in 0..n {\n            for i in 0..inner {\n                out[o * inner + i] += data[o * n * inner + k + i * n];\n            }\n        }\n    }\n    out\n}\n",
+    "forme": [
+     4,
+     2,
+     2
+    ],
+    "dim": 1,
+    "valeurs": [
+     -0.625,
+     -1.625,
+     -2.0,
+     -3.0,
+     2.0,
+     2.75,
+     -2.6875,
+     0.75,
+     1.8125,
+     0.625,
+     -2.4375,
+     -0.8125,
+     0.1875,
+     1.75,
+     2.75,
+     -2.625
+    ]
+   },
+   "indices": [
+    "Lis l'erreur de cargo : quelle variable est modifiée sans être mutable ?",
+    "Une fois compilé, compare avec `t.sum(dim)` dans PyTorch sur un petit tenseur.",
+    "Élément (o, k, i) d'un tenseur [outer, n, inner] : position (o·n + k)·inner + i ; sortie (o, i) : o·inner + i."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "B/U+/kgJfzbY1Q6Wh0PM+Q==",
+    "nonce": "43avuu/pjaNic6X/",
+    "aad": "S4a-EXAM/E6",
+    "ct": "fEIKED8L7uAuK5VlKsSC1lroentyn+NTD4J1nJigT1r+9K4xmlnIdpU6QasUZyuaP4K7ucwFto+L7CzUiDccYnGxU51hMxxUwhHgJCeIJLvhAjQNIVdvgzKgbKRlXBi72vRqzfU="
+   }
+  },
+  {
+   "id": "E7",
+   "type": "expliquer",
+   "etape": "Partie 7 : oral de synthèse",
+   "titre": "Oral de synthèse",
+   "enonce": "Explique au tuteur (15 à 25 lignes), sans notes, le chemin de S4a : comment Rust t'a obligé à écrire ce que PyTorch cachait, du tenseur au GPT-2. Les étapes : propriété et emprunts (qui possède les données, qui les modifie), un tenseur comme stockage + forme + strides + décalage (vues sans copie, diffusion), un autograd (graphe, ordre topologique inverse, accumulation, unbroadcast), un GPT-2 lu dans son fichier (safetensors, Conv1D, cache KV, tirage reproductible). Puis les preuves : tests d'abord, valeurs dorées en float64, PyTorch et tiktoken comme oracles, marges des comparaisons, mutants ; avec des chiffres de tes captures et les limites (f32, CPU, un fil, pas d'entraînement du GPT-2 en Rust). Grille /20 : exactitude 8, liens entre modules 6, limites 4, clarté 2. Note ≥ 16 -> jeton `E7 = \"...\"`.",
+   "donnees": {
+    "sel_tuteur": "f0ab236e54204320",
+    "note_min": 16
+   },
+   "indices": [
+    "Suis une seule donnée de bout en bout : un poids lu dans le fichier, rangé dans un Vec, vu par des strides, multiplié, dérivé, puis comparé à PyTorch.",
+    "Chiffres mesurés : logits de GPT-2 124M à 2,5e-6 relatif de PyTorch, marge des argmax 0,0071, 58 mutants tués (CAP-S4A-016, CAP-S4A-018).",
+    "Limites : f32 sur CPU, un seul fil ; l'autograd de S4a-3 n'entraîne pas le GPT-2 de S4a-4 ; le BPE (texte -> ids) n'est pas refait en Rust."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "bUSJoPd0cl44UxroBB4sZQ==",
+    "nonce": "NEEsZiVH82vnYiVG",
+    "aad": "S4a-EXAM/E7",
+    "ct": "a7/2R4ZvhLCeoY9b22iVFYqM80WUzTDdq9QVf0/zvrKGS/WgjNio0D1XodBKPUjTIpz24j2i0ieUIefCAtgYsaciGdBZZh1OZbpWbjJXJA=="
+   }
+  },
+  {
+   "id": "E8",
+   "type": "anki",
+   "etape": "Révision J+7",
+   "titre": "Cartes Anki J+7",
+   "enonce": "Au moins 7 jours après le début de S4a-1, sans notes : `E8 = [r1, r2, r3, r4]`.",
+   "donnees": {
+    "cartes": [
+     "Récepteur d'une méthode qui consomme la valeur (self, &self ou &mut self) ?",
+     "À logits égaux, argmax rend le plus petit ou le plus grand id ?",
+     "Octets par élément d'un tenseur F16 ?",
+     "Rang du produit [2, 1, 3, 4] @ [5, 4, 2] ?"
+    ],
+    "idx": [
+     5,
+     54,
+     45,
+     20
+    ]
+   },
+   "indices": [
+    "Révise les paquets companions/anki/S4a-1.csv à S4a-4.csv.",
+    "La réponse attendue est le début du dos de la carte, avant le tiret long.",
+    "Les nombres sans guillemets ni espaces, les mots entre guillemets."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "gMUlZWrK3pJo9vG5KnM2xA==",
+    "nonce": "lmHHGV5V4Ozd0czI",
+    "aad": "S4a-EXAM/E8",
+    "ct": "c/Y85jVLC65J+FiNDGIiRb/Szr5tRPqvK8MNaRw0yZFtDoJeyTWvOr4rvEDD1Ww78cB/DyMq4bSBrDzNpFr+Tu4ki1Q2"
+   }
+  }
+ ],
+ "cle": {
+  "kdf": "pbkdf2-sha256",
+  "iter": 200000,
+  "salt": "b+Ch2EiohGfMuJStI1c14g==",
+  "hash": "fIbhwFXNLiZ1++S8Q1tQB+dWJXGGrHFfpqYjQbZikiE="
+ }
+}
