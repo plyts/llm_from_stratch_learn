@@ -1,0 +1,16 @@
+$ uv run python porte.py test S4a-4 --fichier rust/s4a-4-gpt2/src > build/cap_s4a_015.log 2>&1; rc=$?; grep -E "^Suite|test result|réussi" build/cap_s4a_015.log; cd rust && cargo clippy -p s4a4 --all-targets --offline --locked -- -D warnings 2>&1 | tail -1 && cargo fmt -p s4a4 -- --check && echo "rustfmt : aucun écart"; exit $rc
+# date 2026-12-23 08:36 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+Suite de référence rust/s4a-4-gpt2/tests sur rust/s4a-4-gpt2/src (cargo test)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+S4a-4 : 37 réussi(s), 0 échoué(s)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.11s
+rustfmt : aucun écart
+
+# code de retour : 0

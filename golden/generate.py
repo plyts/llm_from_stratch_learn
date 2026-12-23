@@ -1956,7 +1956,199 @@ def gen_s4a_3() -> dict[str, bytes]:
     return {"S4a-3/valeurs.txt": ("\n".join(lignes) + "\n").encode()}
 
 
+def octets_vers_unicode() -> dict[int, str]:
+    """Alphabet « octet par octet » de GPT-2 : chaque octet devient un caractère imprimable.
+
+    Les octets déjà imprimables (! à ~, ¡ à ¬, ® à ÿ) gardent leur caractère ; les 68 autres
+    (espace, contrôles…) prennent dans l'ordre les caractères 256, 257… : l'espace devient « Ġ ».
+    """
+    garde = [*range(ord("!"), ord("~") + 1), *range(ord("¡"), ord("¬") + 1)]
+    garde += range(ord("®"), ord("ÿ") + 1)
+    autres = [b for b in range(256) if b not in garde]
+    table = {b: chr(b) for b in garde}
+    table.update({b: chr(256 + i) for i, b in enumerate(autres)})
+    return table
+
+
+def gen_s4a_4() -> dict[str, bytes]:
+    """Mini GPT-2 de S4a-4 (GPT-2 en Rust) : fichier safetensors au format publié par OpenAI, petit
+    vocabulaire au format de vocab.json, valeurs de référence calculées à la main en float64.
+
+    Le fichier imite le vrai : poids Conv1D rangés (entrée, sortie), tampons de masque « attn.bias »
+    à ignorer, pas de lm_head (tête liée à wte), métadonnées {"format": "pt"}. Génération gloutonne
+    puis échantillonnée (température, top-k, SplitMix64) : un tirage n'est gardé que si chaque choix
+    a une marge > 1e-4 (deux meilleurs logits, k-ième et suivant, u et chaque somme cumulée) ; ainsi
+    un arrondi float32 ne peut pas changer un token (leçon d'ERR-0035).
+    """
+    import json
+    import math
+
+    g = torch.Generator().manual_seed(4404)
+    V, ctx, C, h, L = 48, 16, 32, 4, 2
+    hd, T, N = C // h, 5, 8
+    temperature, top_k, graine = 0.8, 5, 4404
+    marge_min = 1e-4
+    m64 = (1 << 64) - 1
+
+    def splitmix64(etat):
+        etat = (etat + 0x9E3779B97F4A7C15) & m64
+        z = etat
+        z = ((z ^ (z >> 30)) * 0xBF58476D1CE4E5B9) & m64
+        z = ((z ^ (z >> 27)) * 0x94D049BB133111EB) & m64
+        return etat, z ^ (z >> 31)
+
+    def u01(etat):  # 53 bits de poids fort -> [0, 1), exact en float64
+        etat, z = splitmix64(etat)
+        return etat, (z >> 11) * 2.0**-53
+
+    def r(*shape, s=0.3):
+        return torch.randn(*shape, generator=g) * s
+
+    def ln(z, P, nom):
+        mu = z.mean(-1, keepdim=True)
+        var = ((z - mu) ** 2).mean(-1, keepdim=True)
+        return (z - mu) / torch.sqrt(var + 1e-5) * P[nom + ".weight"] + P[nom + ".bias"]
+
+    def gelu(z):
+        return 0.5 * z * (1 + torch.tanh(math.sqrt(2 / math.pi) * (z + 0.044715 * z**3)))
+
+    def forward(P, ids):
+        n = len(ids)
+        x = P["wte.weight"][ids] + P["wpe.weight"][:n]
+        inter = {"emb": x}
+        causal = torch.tril(torch.ones(n, n, dtype=torch.bool))
+        for i in range(L):
+            q = f"h.{i}."
+            a = ln(x, P, q + "ln_1")
+            qkv = a @ P[q + "attn.c_attn.weight"] + P[q + "attn.c_attn.bias"]
+            qq, kk, vv = (t.reshape(n, h, hd).transpose(0, 1) for t in qkv.split(C, dim=1))
+            att = (qq @ kk.transpose(1, 2) / math.sqrt(hd)).masked_fill(~causal, float("-inf"))
+            y = (att.softmax(-1) @ vv).transpose(0, 1).reshape(n, C)
+            y = y @ P[q + "attn.c_proj.weight"] + P[q + "attn.c_proj.bias"]
+            if i == 0:
+                inter.update({"b0.ln1": a, "b0.qkv": qkv, "b0.attn": y})
+            x = x + y
+            m = ln(x, P, q + "ln_2") @ P[q + "mlp.c_fc.weight"] + P[q + "mlp.c_fc.bias"]
+            x = x + gelu(m) @ P[q + "mlp.c_proj.weight"] + P[q + "mlp.c_proj.bias"]
+            if i == 0:
+                inter["b0.sortie"] = x
+        return ln(x, P, "ln_f") @ P["wte.weight"].T, inter
+
+    def ordre(ligne):  # ids par logit décroissant, à égalité le plus petit id d'abord
+        return sorted(range(V), key=lambda j: (-float(ligne[j]), j))
+
+    def tirage():
+        p = {"wte.weight": r(V, C, s=0.5), "wpe.weight": r(ctx, C, s=0.5)}
+        for i in range(L):
+            q = f"h.{i}."
+            p.update(
+                {
+                    q + "ln_1.weight": 1 + r(C, s=0.1),
+                    q + "ln_1.bias": r(C, s=0.1),
+                    q + "attn.bias": torch.tril(torch.ones(ctx, ctx)).view(1, 1, ctx, ctx),
+                    q + "attn.c_attn.weight": r(C, 3 * C),
+                    q + "attn.c_attn.bias": r(3 * C, s=0.1),
+                    q + "attn.c_proj.weight": r(C, C),
+                    q + "attn.c_proj.bias": r(C, s=0.1),
+                    q + "ln_2.weight": 1 + r(C, s=0.1),
+                    q + "ln_2.bias": r(C, s=0.1),
+                    q + "mlp.c_fc.weight": r(C, 4 * C),
+                    q + "mlp.c_fc.bias": r(4 * C, s=0.1),
+                    q + "mlp.c_proj.weight": r(4 * C, C),
+                    q + "mlp.c_proj.bias": r(C, s=0.1),
+                }
+            )
+        p["ln_f.weight"] = 1 + r(C, s=0.1)
+        p["ln_f.bias"] = r(C, s=0.1)
+        invite = torch.randint(0, V, (T,), generator=g).tolist()
+        return p, invite
+
+    while True:
+        p, invite = tirage()
+        P = {k: v.double() for k, v in p.items()}
+        marge = float("inf")
+        glouton = list(invite)
+        for _ in range(N):
+            ligne = forward(P, glouton)[0][-1]
+            o = ordre(ligne)
+            marge = min(marge, float(ligne[o[0]] - ligne[o[1]]))
+            glouton.append(o[0])
+        echantillon, etat, us = list(invite), graine, []
+        for _ in range(N):
+            ligne = forward(P, echantillon)[0][-1]
+            o = ordre(ligne)
+            marge = min(marge, float(ligne[o[top_k - 1]] - ligne[o[top_k]]))
+            gardes = o[:top_k]
+            s = [float(ligne[j]) / temperature for j in gardes]
+            w = [math.exp(x - max(s)) for x in s]
+            etat, u = u01(etat)
+            us.append(u)
+            cible, cumul, choix = u * sum(w), 0.0, None
+            for j, wj in zip(gardes, w, strict=True):
+                cumul += wj
+                marge = min(marge, abs(cumul - cible) / sum(w))
+                if choix is None and cible < cumul:
+                    choix = j
+            echantillon.append(choix)
+        if marge > marge_min:
+            break
+
+    logits, inter = forward(P, invite)
+    jetons = [bytes([c]) for c in b"abcdefghijklmnopqrstuvwxyz"]
+    jetons += [b" ", b".", b"\n", b" le", b" chat", b" dort", "é".encode(), b"\xc3", b"\xa9"]
+    jetons += [" à".encode(), b"!", b"'", b" un", b" la", b" souris", b" mange", b" est"]
+    jetons += [b" petit", b" grand", b" il", b" elle", b"<|endoftext|>"]
+    assert len(jetons) == V
+    table = octets_vers_unicode()
+    vocab = {"".join(table[o] for o in jt): i for i, jt in enumerate(jetons)}
+    vocab["<|endoftext|>"] = V - 1  # comme GPT-2 : jeton spécial écrit en clair
+
+    def decode(ids):
+        return b"".join(jetons[i] for i in ids).decode("utf-8", errors="replace").encode()
+
+    lignes = [
+        "# S4a-4 : mini GPT-2 au format OpenAI, valeurs de référence calculées à la main en "
+        "float64. Régénérer avec golden/generate.py."
+    ]
+
+    def ecrire(nom, t):
+        t = torch.as_tensor(t).detach().double()
+        lignes.append(f"{nom}.forme: " + " ".join(str(d) for d in t.shape))
+        lignes.append(f"{nom}: " + " ".join(repr(float(v)) for v in t.flatten()))
+
+    def entiers(nom, valeurs):
+        lignes.append(f"{nom}: " + " ".join(str(int(v)) for v in valeurs))
+
+    entiers("cfg", [V, ctx, C, h, L])
+    # « .attn.bias » avec le point : le masque, pas « attn.c_attn.bias », qui est un vrai biais
+    masque = [k for k in p if k.endswith(".attn.bias")]
+    assert masque == [f"h.{i}.attn.bias" for i in range(L)], masque
+    entiers("cfg.n_params", [sum(v.numel() for k, v in p.items() if k not in masque)])
+    entiers("invite", invite)
+    for nom in ("emb", "b0.ln1", "b0.qkv", "b0.attn", "b0.sortie"):
+        ecrire(nom, inter[nom])
+    ecrire("logits", logits)
+    xg = torch.tensor([-3.0, -1.0, -0.5, 0.0, 0.5, 1.0, 2.0, 3.0], dtype=torch.float64)
+    ecrire("gelu.x", xg)
+    ecrire("gelu.y", gelu(xg))
+    entiers("glouton", glouton)
+    lignes.append(f"echantillon.reglages: {temperature!r} {top_k} {graine}")
+    entiers("echantillon", echantillon)
+    ecrire("echantillon.u", torch.tensor(us, dtype=torch.float64))
+    entiers("texte.glouton", decode(glouton))
+    entiers("texte.echantillon", decode(echantillon))
+    entiers("texte.coupe", decode([33]))
+    entiers("texte.e_aigu", decode([33, 34]))
+    lignes.append(f"marge_min_tirages: {marge!r}")
+    return {
+        "S4a-4/mini_gpt2.safetensors": save(p, metadata={"format": "pt"}),
+        "S4a-4/mini_vocab.json": json.dumps(vocab).encode(),
+        "S4a-4/valeurs.txt": ("\n".join(lignes) + "\n").encode(),
+    }
+
+
 GENERATORS = {
+    "S4a-4": gen_s4a_4,
     "S4a-3": gen_s4a_3,
     "S4a-2": gen_s4a_2,
     "S4a-1": gen_s4a_1,
@@ -2042,6 +2234,11 @@ def check(files: dict[str, bytes]) -> int:
 
     worst, ok = 0.0, True
     for name, data in sorted(files.items()):
+        if name.endswith(".json"):  # vocabulaire (S4a-4) : aucun calcul, octets identiques
+            if data != (HERE / name).read_bytes():
+                print(f"ÉCHEC {name} : octets différents")
+                ok = False
+            continue
         if name.endswith(".txt"):  # tenseurs dorés en texte (S4) : nombres comparés ligne à ligne
             diff, same = _check_texte(data, (HERE / name).read_bytes())
             worst = max(worst, diff)

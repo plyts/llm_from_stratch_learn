@@ -1,11 +1,12 @@
-"""Télécharge les poids publiés de GPT-2 124M (safetensors) et vérifie leur SHA-256.
+"""Télécharge les poids publiés de GPT-2 124M (safetensors) et son vocabulaire, vérifie leur SHA-256.
 
-    uv run python scripts/telecharger_gpt2.py           # télécharge si absent, puis vérifie
+    uv run python scripts/telecharger_gpt2.py           # télécharge ce qui manque, puis vérifie
     uv run python scripts/telecharger_gpt2.py --check   # vérifie seulement (code 1 si absent ou faux)
 
 Source : dépôt Hugging Face « openai-community/gpt2 », révision figée ci-dessous. Ce sont les
-poids publiés par OpenAI en 2019 (licence MIT modifiée), convertis au format safetensors.
-548 105 171 octets. Le fichier va dans data/weights/ (ignoré par git).
+poids publiés par OpenAI en 2019 (licence MIT modifiée), convertis au format safetensors
+(548 105 171 octets), et vocab.json (1 042 301 octets : le texte de chaque token, lu par le GPT-2
+en Rust de S4a-4). Les fichiers vont dans data/weights/gpt2-124M/ (ignoré par git).
 """
 
 from __future__ import annotations
@@ -25,6 +26,12 @@ URL = f"https://huggingface.co/{REPO}/resolve/{REVISION}/model.safetensors"
 SHA256 = "248dfc3911869ec493c76e65bf2fcf7f615828b0254c12b473182f0f81d3a707"
 SIZE = 548_105_171
 DEST = ROOT / "data" / "weights" / "gpt2-124M" / "model.safetensors"
+VOCAB_URL = f"https://huggingface.co/{REPO}/resolve/{REVISION}/vocab.json"
+VOCAB_SHA256 = "196139668be63f3b5d6574427317ae82f612a97c5d1cdaf36ed2256dbf636783"
+VOCAB_SIZE = 1_042_301
+VOCAB = DEST.parent / "vocab.json"
+# (adresse, SHA-256, taille, destination) de chaque fichier
+FICHIERS = [(URL, SHA256, SIZE, DEST), (VOCAB_URL, VOCAB_SHA256, VOCAB_SIZE, VOCAB)]
 CHUNK = 1 << 20
 
 
@@ -36,37 +43,42 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
-def check(path: Path = DEST) -> bool:
+def check_one(path: Path, sha256: str, size: int) -> bool:
     if not path.exists():
         print(f"absent : {path.relative_to(ROOT)}")
         return False
-    size = path.stat().st_size
+    got = path.stat().st_size
     digest = sha256_file(path)
-    ok = size == SIZE and digest == SHA256
+    ok = got == size and digest == sha256
     print(
-        f"{path.relative_to(ROOT)} : {size} octets, SHA-256 {digest[:16]}… -> {'OK' if ok else 'FAUX'}"
+        f"{path.relative_to(ROOT)} : {got} octets, SHA-256 {digest[:16]}… -> {'OK' if ok else 'FAUX'}"
     )
     return ok
 
 
-def download(path: Path = DEST) -> None:
+def check() -> bool:
+    """Vérifie chaque fichier (tous, même après un échec : le message dit lequel manque)."""
+    return all([check_one(dest, sha, size) for _, sha, size, dest in FICHIERS])
+
+
+def download(url: str, sha256: str, size: int, path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    part = path.with_suffix(".safetensors.part")
+    part = path.with_name(path.name + ".part")
     h = hashlib.sha256()
     done, next_report = 0, 0.1
-    print(f"téléchargement de {REPO}@{REVISION[:7]} ({SIZE / 1e6:.1f} Mo)")
-    with reseau.ouvrir(URL, timeout=60) as r, part.open("wb") as f:
+    print(f"téléchargement de {REPO}@{REVISION[:7]} : {path.name} ({size / 1e6:.1f} Mo)")
+    with reseau.ouvrir(url, timeout=60) as r, part.open("wb") as f:
         while block := r.read(CHUNK):
             f.write(block)
             h.update(block)
             done += len(block)
-            if done / SIZE >= next_report:
-                print(f"  {done / SIZE:4.0%}")
+            if done / size >= next_report:
+                print(f"  {done / size:4.0%}")
                 next_report += 0.1
-    if done != SIZE or h.hexdigest() != SHA256:
+    if done != size or h.hexdigest() != sha256:
         part.unlink()
         raise SystemExit(
-            f"fichier refusé : {done} octets, SHA-256 {h.hexdigest()} (attendu {SHA256})"
+            f"fichier refusé : {done} octets, SHA-256 {h.hexdigest()} (attendu {sha256})"
         )
     part.replace(path)
 
@@ -77,8 +89,9 @@ def main() -> int:
     args = ap.parse_args()
     if args.check:
         return 0 if check() else 1
-    if not (DEST.exists() and check()):
-        download()
+    for url, sha, size, dest in FICHIERS:
+        if not (dest.exists() and check_one(dest, sha, size)):
+            download(url, sha, size, dest)
     return 0 if check() else 1
 
 

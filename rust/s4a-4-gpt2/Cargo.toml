@@ -1,0 +1,10 @@
+[package]
+name = "s4a4"
+version = "0.1.0"
+description = "S4a-4 : petit GPT-2 sur CPU (safetensors, calcul avant, cache KV, génération), sans dépendance"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]

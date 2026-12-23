@@ -1,0 +1,38 @@
+$ uv run python scripts/pic_memoire.py -- cargo run -q --release --manifest-path rust/Cargo.toml -p s4a4 --example experiences_s4a4 --offline --locked -- --bench
+# date 2026-12-23 08:39 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+== 1. l'en-tête d'abord : on sait tout du fichier sans lire les données
+160 tenseurs (12 masques « .attn.bias » compris), métadonnées [("format", "pt")]
+fichier : 548105171 octets ; données décrites par l'en-tête : 548090880 octets ; reste (8 octets de longueur + en-tête JSON) : 14291 octets
+  wte.weight               F32 [50257, 768]
+  wpe.weight               F32 [1024, 768]
+  h.0.attn.c_attn.weight   F32 [768, 2304]
+  h.0.attn.bias            F32 [1, 1, 1024, 1024]
+
+== 2. la configuration vient des formes ; la mémoire vient de la configuration
+Config { vocab: 50257, ctx: 1024, d: 768, n_head: 12, n_layer: 12 }
+paramètres : 124439808 (masques exclus) ; en f32 : 497.8 Mo
+cache KV : 2 (k, v) × 12 blocs × 768 × 4 octets = 73728 octets par position ; 75.5 Mo pour les 1024 positions de la fenêtre
+après l'invite : 5 positions dans le cache
+
+== 3. cache KV : même suite, beaucoup moins de positions calculées
+avec cache : "The capital of France is the capital of the French Republic, and the capital of the"
+mêmes ids sans cache : true
+positions calculées pour 12 tokens : 16 avec cache, 126 sans
+temps : 1369 ms avec cache, 9536 ms sans (7.0 fois plus) ; 8.8 tokens/s avec cache
+
+== 4. tirages : même graine, même texte ; autre graine, autre texte
+graine 1 : " in a huge debt crisis and unemployment is at 10 per cent. The government has"
+graine 1 : " in a huge debt crisis and unemployment is at 10 per cent. The government has"
+graine 2 : " in a state of war with Spain and the Franco dictatorship.\n\nThey are"
+graine 1 deux fois, même texte : true ; graine 2, autre texte : true
+top-k = 1 donne la suite gloutonne : true
+
+== CSV
+date,machine,mesure,n,essais,valeur
+2026-12-23 08:39,"IA cloud Linux CPU 4 vCPU, Rust release, un fil",entete_ms,160,1,0.1896
+2026-12-23 08:39,"IA cloud Linux CPU 4 vCPU, Rust release, un fil",chargement_ms,124439808,1,439.7137
+2026-12-23 08:39,"IA cloud Linux CPU 4 vCPU, Rust release, un fil",glouton_avec_cache_ms,12,1,1369.1059
+2026-12-23 08:39,"IA cloud Linux CPU 4 vCPU, Rust release, un fil",glouton_sans_cache_ms,12,1,9536.2774
+pic mémoire : 499.7 Mio (plus gros processus de : cargo run -q --release --manifest-path rust/Cargo.toml -p s4a4 --example experiences_s4a4 --offline --locked -- --bench)
+
+# code de retour : 0

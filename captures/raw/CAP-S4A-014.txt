@@ -1,0 +1,44 @@
+$ uv run python porte.py test S4a-4 --fichier build/blocks/S4a-4/exercises/S4a-4/src > build/cap_s4a_014.log 2>&1; rc=$?; grep -E "^Suite|ÉCHEC|réussi" build/cap_s4a_014.log; echo "code de retour de porte.py : $rc (attendu : non nul)"; test $rc -ne 0 && grep -q "0 réussi(s), 37 échoué(s)" build/cap_s4a_014.log
+# date 2026-12-23 08:37 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+Suite de référence rust/s4a-4-gpt2/tests sur build/blocks/S4a-4/exercises/S4a-4/src (cargo test)
+  ÉCHEC cache::cache_egal_au_calcul_complet
+  ÉCHEC cache::cache_par_morceaux_quelconques
+  ÉCHEC cache::cache_plein
+  ÉCHEC decodage::alphabet_octet_par_octet
+  ÉCHEC decodage::decoder_comme_python
+  ÉCHEC decodage::id_hors_du_vocabulaire
+  ÉCHEC decodage::vocabulaire_invalide
+  ÉCHEC generation::argmax_a_egalite_le_plus_petit_id
+  ÉCHEC generation::echantillon_comme_la_reference
+  ÉCHEC generation::generation_dans_la_fenetre_de_contexte
+  ÉCHEC generation::glouton_comme_la_reference
+  ÉCHEC generation::reglages_refuses
+  ÉCHEC generation::splitmix64_comme_python
+  ÉCHEC generation::temperature_et_top_k_sur_des_logits_simples
+  ÉCHEC generation::top_k_1_egal_glouton
+  ÉCHEC json::echappements_et_utf8
+  ÉCHEC json::erreurs_avec_position
+  ÉCHEC json::imbrication_profonde_refusee_sans_debordement
+  ÉCHEC json::nombres_et_entiers_exacts
+  ÉCHEC json::objets_tableaux_et_litteraux
+  ÉCHEC modele::attention_causale_a_plusieurs_tetes
+  ÉCHEC modele::bloc_complet
+  ÉCHEC modele::configuration_et_nombre_de_parametres
+  ÉCHEC modele::entrees_refusees
+  ÉCHEC modele::gelu_approximation_tanh
+  ÉCHEC modele::layer_norm_du_bloc_0
+  ÉCHEC modele::linear_au_format_conv1d
+  ÉCHEC modele::logits_du_calcul_avant
+  ÉCHEC modele::plongements_token_plus_position
+  ÉCHEC modele::poids_manquant_ou_de_mauvaise_forme
+  ÉCHEC safetensors::decalages_hors_des_donnees
+  ÉCHEC safetensors::en_tete_du_mini_gpt2
+  ÉCHEC safetensors::fichier_tronque
+  ÉCHEC safetensors::lire_un_tenseur_ecrit_a_la_main
+  ÉCHEC safetensors::taille_incoherente_avec_la_forme
+  ÉCHEC safetensors::tenseur_absent_et_en_tete_invalide
+  ÉCHEC safetensors::types_autres_que_f32
+S4a-4 : 0 réussi(s), 37 échoué(s)
+code de retour de porte.py : 101 (attendu : non nul)
+
+# code de retour : 0

@@ -1,0 +1,121 @@
+$ uv run python scripts/mutants_s4a_4.py
+# date 2026-12-23 08:36 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+tué     JSON : profondeur non bornée                                   32 réussi(s), 1 échoué(s)
+        tué par : json (binaire de test arrêté : débordement de pile)
+tué     JSON : texte après la valeur accepté                           36 réussi(s), 1 échoué(s)
+        tué par : json::erreurs_avec_position
+tué     JSON : zéro en tête accepté                                    36 réussi(s), 1 échoué(s)
+        tué par : json::erreurs_avec_position
+tué     JSON : « 1. » accepté                                          36 réussi(s), 1 échoué(s)
+        tué par : json::erreurs_avec_position
+tué     JSON : saut de ligne brut accepté dans une chaîne              36 réussi(s), 1 échoué(s)
+        tué par : json::erreurs_avec_position
+tué     JSON : demi-paire sans seconde moitié lue plus loin            36 réussi(s), 1 échoué(s)
+        tué par : json::erreurs_avec_position
+tué     JSON : paire de substitution sans + 0x10000                    36 réussi(s), 1 échoué(s)
+        tué par : json::echappements_et_utf8
+tué     JSON : position de l'échappement inconnu décalée               36 réussi(s), 1 échoué(s)
+        tué par : json::erreurs_avec_position
+tué     JSON : chiffres hexadécimaux non vérifiés                      36 réussi(s), 1 échoué(s)
+        tué par : json::erreurs_avec_position
+tué     as_usize : fraction acceptée                                   36 réussi(s), 1 échoué(s)
+        tué par : json::nombres_et_entiers_exacts
+tué     as_usize : négatif accepté                                     36 réussi(s), 1 échoué(s)
+        tué par : json::nombres_et_entiers_exacts
+tué     safetensors : en-tête plus long que le fichier accepté         36 réussi(s), 1 échoué(s)
+        tué par : safetensors::fichier_tronque
+tué     safetensors : décalages hors des données acceptés              36 réussi(s), 1 échoué(s)
+        tué par : safetensors::decalages_hors_des_donnees
+tué     safetensors : taille non comparée à la forme                   36 réussi(s), 1 échoué(s)
+        tué par : safetensors::taille_incoherente_avec_la_forme
+tué     safetensors : nom en double accepté                            36 réussi(s), 1 échoué(s)
+        tué par : safetensors::tenseur_absent_et_en_tete_invalide
+tué     safetensors : type non vérifié à la lecture                    36 réussi(s), 1 échoué(s)
+        tué par : safetensors::types_autres_que_f32
+tué     safetensors : type inconnu accepté                             36 réussi(s), 1 échoué(s)
+        tué par : safetensors::types_autres_que_f32
+tué     safetensors : décalage compté depuis le début du fichier       25 réussi(s), 12 échoué(s)
+        tué par : cache::cache_egal_au_calcul_complet, cache::cache_par_morceaux_quelconques, generation::echantillon_comme_la_reference, generation::glouton_comme_la_reference, generation::top_k_1_egal_glouton, modele::attention_causale_a_plusieurs_tetes
+tué     safetensors : octets lus en gros-boutiste                      25 réussi(s), 12 échoué(s)
+        tué par : cache::cache_egal_au_calcul_complet, cache::cache_par_morceaux_quelconques, generation::echantillon_comme_la_reference, generation::glouton_comme_la_reference, generation::top_k_1_egal_glouton, modele::attention_causale_a_plusieurs_tetes
+tué     layer_norm : variance non centrée                              33 réussi(s), 4 échoué(s)
+        tué par : generation::echantillon_comme_la_reference, modele::bloc_complet, modele::layer_norm_du_bloc_0, modele::logits_du_calcul_avant
+tué     layer_norm : epsilon oublié                                    34 réussi(s), 3 échoué(s)
+        tué par : modele::bloc_complet, modele::layer_norm_du_bloc_0, modele::logits_du_calcul_avant
+tué     linear : biais oublié                                          32 réussi(s), 5 échoué(s)
+        tué par : generation::echantillon_comme_la_reference, modele::attention_causale_a_plusieurs_tetes, modele::bloc_complet, modele::linear_au_format_conv1d, modele::logits_du_calcul_avant
+tué     gelu : terme cubique oublié                                    34 réussi(s), 3 échoué(s)
+        tué par : modele::bloc_complet, modele::gelu_approximation_tanh, modele::logits_du_calcul_avant
+tué     gelu : facteur 0,5 oublié                                      31 réussi(s), 6 échoué(s)
+        tué par : generation::echantillon_comme_la_reference, generation::glouton_comme_la_reference, generation::top_k_1_egal_glouton, modele::bloc_complet, modele::gelu_approximation_tanh, modele::logits_du_calcul_avant
+tué     attention : pas de division par √hd                            33 réussi(s), 4 échoué(s)
+        tué par : generation::echantillon_comme_la_reference, modele::attention_causale_a_plusieurs_tetes, modele::bloc_complet, modele::logits_du_calcul_avant
+tué     attention : √d au lieu de √hd                                  31 réussi(s), 6 échoué(s)
+        tué par : generation::echantillon_comme_la_reference, generation::glouton_comme_la_reference, generation::top_k_1_egal_glouton, modele::attention_causale_a_plusieurs_tetes, modele::bloc_complet, modele::logits_du_calcul_avant
+tué     attention : masque causal oublié                               29 réussi(s), 8 échoué(s)
+        tué par : cache::cache_egal_au_calcul_complet, cache::cache_par_morceaux_quelconques, generation::echantillon_comme_la_reference, generation::glouton_comme_la_reference, generation::top_k_1_egal_glouton, modele::attention_causale_a_plusieurs_tetes
+tué     attention : la position ne se voit pas elle-même               31 réussi(s), 6 échoué(s)
+        tué par : generation::echantillon_comme_la_reference, generation::glouton_comme_la_reference, generation::top_k_1_egal_glouton, modele::attention_causale_a_plusieurs_tetes, modele::bloc_complet, modele::logits_du_calcul_avant
+tué     attention : même tranche de q pour toutes les têtes            31 réussi(s), 6 échoué(s)
+        tué par : generation::echantillon_comme_la_reference, generation::glouton_comme_la_reference, generation::top_k_1_egal_glouton, modele::attention_causale_a_plusieurs_tetes, modele::bloc_complet, modele::logits_du_calcul_avant
+tué     bloc : résidu de l'attention oublié                            32 réussi(s), 5 échoué(s)
+        tué par : generation::echantillon_comme_la_reference, generation::glouton_comme_la_reference, generation::top_k_1_egal_glouton, modele::bloc_complet, modele::logits_du_calcul_avant
+tué     bloc : résidu du MLP oublié                                    32 réussi(s), 5 échoué(s)
+        tué par : generation::echantillon_comme_la_reference, generation::glouton_comme_la_reference, generation::top_k_1_egal_glouton, modele::bloc_complet, modele::logits_du_calcul_avant
+tué     bloc : GELU oublié                                             32 réussi(s), 5 échoué(s)
+        tué par : generation::echantillon_comme_la_reference, generation::glouton_comme_la_reference, generation::top_k_1_egal_glouton, modele::bloc_complet, modele::logits_du_calcul_avant
+tué     bloc : ln_1 à la place de ln_2                                 32 réussi(s), 5 échoué(s)
+        tué par : generation::echantillon_comme_la_reference, generation::glouton_comme_la_reference, generation::top_k_1_egal_glouton, modele::bloc_complet, modele::logits_du_calcul_avant
+tué     chargement : formes non vérifiées                              36 réussi(s), 1 échoué(s)
+        tué par : modele::poids_manquant_ou_de_mauvaise_forme
+tué     chargement : un bloc de moins                                  31 réussi(s), 6 échoué(s)
+        tué par : generation::echantillon_comme_la_reference, generation::glouton_comme_la_reference, generation::top_k_1_egal_glouton, modele::configuration_et_nombre_de_parametres, modele::logits_du_calcul_avant, modele::poids_manquant_ou_de_mauvaise_forme
+tué     embed : position comptée depuis 0 malgré le cache              32 réussi(s), 5 échoué(s)
+        tué par : cache::cache_egal_au_calcul_complet, cache::cache_par_morceaux_quelconques, generation::echantillon_comme_la_reference, generation::glouton_comme_la_reference, generation::top_k_1_egal_glouton
+tué     embed : id égal au vocabulaire accepté                         36 réussi(s), 1 échoué(s)
+        tué par : modele::entrees_refusees
+tué     embed : contexte non vérifié                                   35 réussi(s), 2 échoué(s)
+        tué par : cache::cache_plein, modele::entrees_refusees
+tué     forward_cached : aucun id accepté                              36 réussi(s), 1 échoué(s)
+        tué par : modele::entrees_refusees
+tué     forward_cached : longueur du cache remplacée                   32 réussi(s), 5 échoué(s)
+        tué par : cache::cache_egal_au_calcul_complet, cache::cache_par_morceaux_quelconques, generation::echantillon_comme_la_reference, generation::glouton_comme_la_reference, generation::top_k_1_egal_glouton
+tué     SplitMix64 : incrément faux                                    35 réussi(s), 2 échoué(s)
+        tué par : generation::echantillon_comme_la_reference, generation::splitmix64_comme_python
+tué     SplitMix64 : décalage 30 remplacé par 31                       35 réussi(s), 2 échoué(s)
+        tué par : generation::echantillon_comme_la_reference, generation::splitmix64_comme_python
+tué     next_f64 : 64 bits divisés par u64::MAX                        36 réussi(s), 1 échoué(s)
+        tué par : generation::splitmix64_comme_python
+tué     argmax : à égalité, le plus grand id                           36 réussi(s), 1 échoué(s)
+        tué par : generation::argmax_a_egalite_le_plus_petit_id
+tué     pick : à égalité, le plus grand id d'abord                     36 réussi(s), 1 échoué(s)
+        tué par : generation::temperature_et_top_k_sur_des_logits_simples
+tué     pick : top-k ignoré                                            34 réussi(s), 3 échoué(s)
+        tué par : generation::echantillon_comme_la_reference, generation::temperature_et_top_k_sur_des_logits_simples, generation::top_k_1_egal_glouton
+tué     pick : température ignorée                                     35 réussi(s), 2 échoué(s)
+        tué par : generation::echantillon_comme_la_reference, generation::temperature_et_top_k_sur_des_logits_simples
+tué     pick : température multipliée                                  35 réussi(s), 2 échoué(s)
+        tué par : generation::echantillon_comme_la_reference, generation::temperature_et_top_k_sur_des_logits_simples
+tué     Sampler : température nulle acceptée                           36 réussi(s), 1 échoué(s)
+        tué par : generation::reglages_refuses
+tué     Sampler : top-k nul accepté                                    36 réussi(s), 1 échoué(s)
+        tué par : generation::reglages_refuses
+tué     generate : un token au-delà du contexte accepté                36 réussi(s), 1 échoué(s)
+        tué par : generation::generation_dans_la_fenetre_de_contexte
+tué     generate : n = 0 calcule quand même                            36 réussi(s), 1 échoué(s)
+        tué par : generation::generation_dans_la_fenetre_de_contexte
+tué     generate : logits de la première position                      34 réussi(s), 3 échoué(s)
+        tué par : generation::echantillon_comme_la_reference, generation::glouton_comme_la_reference, generation::top_k_1_egal_glouton
+tué     alphabet : ¬ (0xAC) traité comme non imprimable                36 réussi(s), 1 échoué(s)
+        tué par : decodage::alphabet_octet_par_octet
+tué     alphabet : 255 au lieu de 256                                  35 réussi(s), 2 échoué(s)
+        tué par : decodage::alphabet_octet_par_octet, decodage::decoder_comme_python
+tué     vocab : id égal au nombre de tokens accepté                    36 réussi(s), 1 échoué(s)
+        tué par : decodage::vocabulaire_invalide
+tué     vocab : id en double accepté                                   36 réussi(s), 1 échoué(s)
+        tué par : decodage::vocabulaire_invalide
+tué     decode : UTF-8 invalide donne un texte vide                    36 réussi(s), 1 échoué(s)
+        tué par : decodage::decoder_comme_python
+58/58 mutants tués
+
+# code de retour : 0

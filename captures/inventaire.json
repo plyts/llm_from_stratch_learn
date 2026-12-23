@@ -1596,6 +1596,54 @@
   "origine": "IA"
  },
  {
+  "id": "CAP-S4A-014",
+  "fichiers": [
+   "raw/CAP-S4A-014.txt",
+   "CAP-S4A-014.png"
+  ],
+  "date": "2026-12-23 08:37",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "uv run python porte.py test S4a-4 --fichier build/blocks/S4a-4/exercises/S4a-4/src > build/cap_s4a_014.log 2>&1; rc=$?; grep -E \"^Suite|ÉCHEC|réussi\" build/cap_s4a_014.log; echo \"code de retour de porte.py : $rc (attendu : non nul)\"; test $rc -ne 0 && grep -q \"0 réussi(s), 37 échoué(s)\" build/cap_s4a_014.log",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
+  "id": "CAP-S4A-015",
+  "fichiers": [
+   "raw/CAP-S4A-015.txt",
+   "CAP-S4A-015.png"
+  ],
+  "date": "2026-12-23 08:36",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "uv run python porte.py test S4a-4 --fichier rust/s4a-4-gpt2/src > build/cap_s4a_015.log 2>&1; rc=$?; grep -E \"^Suite|test result|réussi\" build/cap_s4a_015.log; cd rust && cargo clippy -p s4a4 --all-targets --offline --locked -- -D warnings 2>&1 | tail -1 && cargo fmt -p s4a4 -- --check && echo \"rustfmt : aucun écart\"; exit $rc",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
+  "id": "CAP-S4A-016",
+  "fichiers": [
+   "raw/CAP-S4A-016.txt",
+   "CAP-S4A-016.png"
+  ],
+  "date": "2026-12-23 08:36",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "uv run python scripts/mutants_s4a_4.py",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
+  "id": "CAP-S4A-017",
+  "fichiers": [
+   "raw/CAP-S4A-017.txt",
+   "CAP-S4A-017.png"
+  ],
+  "date": "2026-12-23 08:39",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "uv run python scripts/pic_memoire.py -- cargo run -q --release --manifest-path rust/Cargo.toml -p s4a4 --example experiences_s4a4 --offline --locked -- --bench",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
   "id": "CAP-SECOURS-I",
   "fichiers": [
    "raw/CAP-SECOURS-I.txt",

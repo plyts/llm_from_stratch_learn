@@ -1,0 +1,6 @@
+date,machine,mesure,n,essais,valeur
+2026-12-23 08:39,"IA cloud Linux CPU 4 vCPU, Rust release, un fil",entete_ms,160,1,0.1896
+2026-12-23 08:39,"IA cloud Linux CPU 4 vCPU, Rust release, un fil",chargement_ms,124439808,1,439.7137
+2026-12-23 08:39,"IA cloud Linux CPU 4 vCPU, Rust release, un fil",glouton_avec_cache_ms,12,1,1369.1059
+2026-12-23 08:39,"IA cloud Linux CPU 4 vCPU, Rust release, un fil",glouton_sans_cache_ms,12,1,9536.2774
+2026-12-23 08:39,"IA cloud Linux CPU 4 vCPU, Rust release, un fil",pic_memoire_mio,1,1,499.7
