@@ -247,8 +247,8 @@ window.PARCOURS = [
     "id": "S4a-4",
     "titre": "Petit GPT-2 CPU en Rust",
     "ouvert_par": "S4a-3",
-    "produit": false,
-    "fichier": null
+    "produit": true,
+    "fichier": "S4a-4.html"
    },
    {
     "id": "S4a-EXAM",

@@ -238,10 +238,10 @@ BUGS_RUST = {
     ],
     "E5": [
         ("let max = ligne.iter().copied().fold(f32::NEG_INFINITY, f32::max);", "let max = 0.0f32;"),
-        ("grad.push((ej / s - un_chaud) / n as f32);", "grad.push(ej / s - un_chaud);"),
+        ("grad.push((ej / s - one_hot) / n as f32);", "grad.push(ej / s - one_hot);"),
         (
-            "let un_chaud = if j == t { 1.0 } else { 0.0 };",
-            "let un_chaud = if j == t { 0.0 } else { 0.0 };",
+            "let one_hot = if j == t { 1.0 } else { 0.0 };",
+            "let one_hot = if j == t { 0.0 } else { 0.0 };",
         ),
         ("perte -= ligne[t] - max - s.ln();", "perte -= ligne[t] - max;"),
     ],

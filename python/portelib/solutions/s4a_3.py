@@ -89,7 +89,7 @@ pub fn matmul_backward(a: &[f32], b: &[f32], g: &[f32], dims: [usize; 4]) -> (Ve
     (da, db)
 }
 
-/// E5 : log_softmax stable (max retiré), perte moyenne, gradient (softmax − un-chaud) / n.
+/// E5 : log_softmax stable (max retiré), perte moyenne, gradient (softmax − one-hot) / n.
 pub fn cross_entropy(logits: &[f32], n: usize, c: usize, targets: &[usize]) -> (f32, Vec<f32>) {
     let mut perte = 0.0f32;
     let mut grad = Vec::with_capacity(n * c);
@@ -99,8 +99,8 @@ pub fn cross_entropy(logits: &[f32], n: usize, c: usize, targets: &[usize]) -> (
         let s: f32 = e.iter().sum();
         perte -= ligne[t] - max - s.ln();
         for (j, ej) in e.iter().enumerate() {
-            let un_chaud = if j == t { 1.0 } else { 0.0 };
-            grad.push((ej / s - un_chaud) / n as f32);
+            let one_hot = if j == t { 1.0 } else { 0.0 };
+            grad.push((ej / s - one_hot) / n as f32);
         }
     }
     (perte / n as f32, grad)

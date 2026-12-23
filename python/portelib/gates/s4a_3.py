@@ -320,12 +320,12 @@ def gen_e4(rng: random.Random) -> dict:
 
 # ------------------------------------------------------------------ E5 : entropie croisée et son gradient
 
-E5_BUGS = ("max_oublie", "pas_divise_par_n", "un_chaud_oublie", "perte_sans_lse")
+E5_BUGS = ("max_oublie", "pas_divise_par_n", "one_hot_oublie", "perte_sans_lse")
 EXP_MAX_F32 = 88.72  # au-delà, exp déborde en float32 (f32::MAX ≈ 3,4e38 ≈ e^88,72)
 
 
 def ref_cross_entropy(d: dict, *, bug: str = "") -> list[float]:
-    """[perte moyenne, puis N × gradient] : N × dL/dx = softmax − un-chaud, dans [−1, 1]."""
+    """[perte moyenne, puis N × gradient] : N × dL/dx = softmax − one-hot, dans [−1, 1]."""
     n, c, x, cibles = d["n"], d["c"], d["logits"], d["cibles"]
     perte, grad = 0.0, []
     for i in range(n):
@@ -338,7 +338,7 @@ def ref_cross_entropy(d: dict, *, bug: str = "") -> list[float]:
         t = cibles[i]
         perte -= ligne[t] - m - (0.0 if bug == "perte_sans_lse" else math.log(s))
         p = [v / s for v in e]
-        if bug != "un_chaud_oublie":
+        if bug != "one_hot_oublie":
             p[t] -= 1.0
         grad += [v * (n if bug == "pas_divise_par_n" else 1) for v in p]
     return [perte / n, *grad]
@@ -640,7 +640,7 @@ def generate(rng: random.Random) -> list[dict[str, Any]]:
             "indices": [
                 "exp(100) déborde en f32 : retire le maximum de chaque ligne avant exp.",
                 "log softmax(x)[t] = x[t] − max − ln Σ exp(x − max).",
-                "Gradient : (softmax − un-chaud de la cible) / n ; chaque ligne somme à 0.",
+                "Gradient : (softmax − one-hot de la cible) / n ; chaque ligne somme à 0.",
             ],
         },
         {

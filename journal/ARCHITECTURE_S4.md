@@ -1,10 +1,10 @@
 # Architecture du scénario S4 (Rust) — décisions de l'architecte
 
 Statut : PROPOSÉ (2026-12-23), avant le premier module S4a-1. Chaque point sera marqué EXÉCUTÉ ET
-VÉRIFIÉ quand une capture le prouvera. État au 2026-12-23 : crates S4a-1, S4a-2, S4a-3 et porte-rs
-EXÉCUTÉES ET VÉRIFIÉES (CAP-S4A-001 à 013, CAP-LOCK-S4a-1 à S4a-3, CI) ; blocs scellés en chaîne :
-S4a-1 avec la clé de S3-EXAM, S4a-2 avec celle de S4a-1, S4a-3 avec celle de S4a-2. Restent S4a-4 (GPT-2
-CPU en Rust) et l'examen S4a, dont la clé ouvrira S4b.
+VÉRIFIÉ quand une capture le prouvera. État au 2026-12-23 : crates S4a-1 à S4a-4 et porte-rs
+EXÉCUTÉES ET VÉRIFIÉES (CAP-S4A-001 à 019, CAP-LOCK-S4a-1 à S4a-4, CI) ; blocs scellés en chaîne :
+S4a-1 avec la clé de S3-EXAM, S4a-2 avec celle de S4a-1, S4a-3 avec celle de S4a-2, S4a-4 avec celle de
+S4a-3. Reste l'examen S4a, dont la clé ouvrira S4b.
 
 ## 1. Crates
 
@@ -17,7 +17,7 @@ assemblées hors du dépôt.
 | S4a-1 | `rust/s4a-1-debutant` (bibliothèque `s4a1`) | petits exercices numériques : propriété, emprunts, traits, erreurs, tests |
 | S4a-2 | `rust/s4a-2-tenseur` (bibliothèque `s4a2`) | tenseur fait main : stockage `Rc<Vec<f32>>`, forme, strides, décalage, vues, diffusion, réductions, matmul par lots |
 | S4a-3 | `rust/s4a-3-autograd` (dépend de `s4a2`) | autograd sur ce tenseur, testé contre les gradients PyTorch exportés |
-| S4a-4 | `rust/gpt2-cpu` | GPT-2 CPU : safetensors, forward, génération |
+| S4a-4 | `rust/s4a-4-gpt2` (bibliothèque `s4a4`, aucune dépendance) | GPT-2 CPU : JSON, safetensors, calcul avant, cache KV, tirage, décodage |
 | S4b-1, S4b-2 | `rust/candle-models` | candle, CPU puis CUDA (étapes CUDA : EXÉCUTÉ PAR L'UTILISATEUR) |
 
 Décision prise en S4a-2 : deux crates au lieu d'une `rust/tensor-autograd`. Chaque module a sa page
@@ -102,6 +102,26 @@ Dépendances (crates.io, inscrites dans CREDITS.md) : `aes-gcm`, `pbkdf2`, `sha2
   `*dependencies` seulement, ERR-0040).
 - `portelib.rust.cargo_test` compte un binaire de test arrêté (débordement de pile, abandon) comme un
   échec nommé : sans cela, la page blanche affichait « 0 échoué » sur un code qui déborde.
+
+## 5c. Décisions prises en S4a-4 (GPT-2 CPU)
+
+- Crate `rust/s4a-4-gpt2` au lieu de `rust/gpt2-cpu` (nom prévu ci-dessus) : même schéma de noms que
+  les trois premières. Aucune dépendance, pas même le tenseur de S4a-2 : un GPT-2 en inférence n'a
+  besoin que de tableaux à plat, et la page blanche reste autonome. Le lecteur JSON et le lecteur
+  safetensors sont écrits à la main (pas de `serde_json`, pas de `safetensors`) : c'est le sujet du
+  module.
+- Lecture à la demande (`Seek`) plutôt que `mmap` : la bibliothèque standard n'a pas de `mmap`, et
+  `unsafe` est exclu des crates de l'élève. Le pic mesuré (499,7 Mio pour un fichier de 548 Mo,
+  CAP-S4A-017) montre que le fichier n'est jamais tenu en entier en plus des poids.
+- Oracle à deux niveaux : un mini GPT-2 doré au format exact d'OpenAI, calculé à la main en float64
+  (37 tests, toujours en CI) ; le vrai GPT-2 124M contre le GPTModel PyTorch de S2-3 et contre
+  tiktoken (`tests/test_s4a_4_poids.py`, marqueur `poids`, en CI avec le cache des poids). La marge
+  des argmax est mesurée pour que l'égalité des suites prouve quelque chose (ERR-0035).
+- Le sens texte → ids n'est pas refait : le BPE est l'objet de S1-1, et le module se concentre sur
+  le fichier, le calcul et la génération. Les invites arrivent en ids donnés par tiktoken.
+- Tirage reproductible : SplitMix64, écrit aussi en Python dans `golden/generate.py`, pour que le
+  tirage doré soit le même des deux côtés. Mutants équivalents exclus et expliqués dans
+  `scripts/mutants_s4a_4.py`.
 
 ## 6. Ce qui reste à confirmer avec l'élève
 

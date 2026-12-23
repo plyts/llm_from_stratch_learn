@@ -456,6 +456,18 @@
   "origine": "IA"
  },
  {
+  "id": "CAP-LOCK-S4a-4",
+  "fichiers": [
+   "raw/CAP-LOCK-S4a-4.txt",
+   "CAP-LOCK-S4a-4.png"
+  ],
+  "date": "2026-12-23 09:03",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "PORTE_MASQUER=1 uv run python scripts/demo_porte_reference.py S4a-4",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
   "id": "CAP-S1-001",
   "fichiers": [
    "raw/CAP-S1-001.txt",
@@ -1640,6 +1652,30 @@
   "date": "2026-12-23 08:39",
   "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
   "commande": "uv run python scripts/pic_memoire.py -- cargo run -q --release --manifest-path rust/Cargo.toml -p s4a4 --example experiences_s4a4 --offline --locked -- --bench",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
+  "id": "CAP-S4A-018",
+  "fichiers": [
+   "raw/CAP-S4A-018.txt",
+   "CAP-S4A-018.png"
+  ],
+  "date": "2026-12-23 08:57",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "uv run python scripts/s4a_4_comparer.py",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
+  "id": "CAP-S4A-019",
+  "fichiers": [
+   "raw/CAP-S4A-019.txt",
+   "CAP-S4A-019.png"
+  ],
+  "date": "2026-12-23 08:57",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "CARGO_TARGET_DIR=build/cible_neuve_s4a4 uv run python scripts/pic_memoire.py -- cargo test -q --manifest-path rust/Cargo.toml -p s4a4 --offline --locked",
   "statut": "EXÉCUTÉ ET VÉRIFIÉ",
   "origine": "IA"
  },

@@ -1,5 +1,16 @@
 # Journal des modifications
 
+## [0.30.0] — 2026-12-23
+### Ajouté
+- S4a-4 Petit GPT-2 CPU en Rust : crate `rust/s4a-4-gpt2` (bibliothèque `s4a4`, aucune dépendance) : lecteur JSON écrit à la main, lecteur safetensors vérifié, GPT-2 au format d'OpenAI (formes vérifiées, masques ignorés, tête liée), calcul avant, cache KV, argmax et tirage reproductible (SplitMix64, température, top-k), décodage des ids en texte. 37 tests d'abord sur un mini GPT-2 doré calculé à la main en float64 (CAP-S4A-014 rouge, CAP-S4A-015 vert) ; 58 mutants tués (CAP-S4A-016).
+- Sur le vrai GPT-2 124M : logits à 2,5e-6 près (relatif) du GPTModel PyTorch de S2-3, mêmes suites gloutonnes, mêmes octets que tiktoken pour les 50 257 tokens (`tests/test_s4a_4_poids.py`, marqueur `poids`, en CI ; `scripts/s4a_4_comparer.py`, CAP-S4A-018). Expériences et banc (CAP-S4A-017, `benchmarks/results/s4a_4_rust_cpu.csv`) ; pic de `cargo test` (CAP-S4A-019).
+- `scripts/telecharger_gpt2.py` télécharge aussi `vocab.json` (SHA-256 vérifié) ; page blanche Rust `porte.py test S4a-4`, exécutée en CI sur la référence avec les mutants.
+- Porte S4a-4 (8 exercices : en-tête safetensors à la main, comptes d'un GPT-2, `conv1d`, `causal_attention`, `sample`, `layer_norm` à corriger, oral, Anki), vérifiée contre safetensors, transformers et PyTorch (238 tests) ; bloc S4a-4 scellé avec la clé de S4a-3 ; CAP-LOCK-S4a-4. Sa clé ouvrira l'examen S4a.
+### Modifié
+- Porte S4a-3 : l'indice de E5 dit « one-hot » au lieu de « un-chaud » (seuls les indices changent ; énoncés, données et empreinte de clé identiques, vérifié) ; le nom du bug correspondant suit.
+### Corrigé
+- ERR-0046 à ERR-0048 (journal) : nombre de paramètres doré faux (filtre des masques trop large), chemins privés dans les premières captures de la page blanche, générateur de la porte qui ne se terminait pas.
+
 ## [0.29.0] — 2026-12-23
 ### Ajouté
 - S4 Rust commence. S4a-1 Rust pour débutant : crate `rust/s4a-1-debutant` (bibliothèque `s4a1`), 22 tests d'abord (emprunts, propriété, traits, erreurs) contre des valeurs de PyTorch en float64 rangées en texte ; référence 22/22, clippy et rustfmt propres ; 34 mutants tués ; expériences (softmax naïf et stable, trois entropies croisées en f32, coût d'une copie et d'un appel `dyn`) et banc `benchmarks/results/s4a_1_rust_cpu.csv`.

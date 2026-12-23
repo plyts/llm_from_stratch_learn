@@ -402,7 +402,7 @@
    "indices": [
     "exp(100) déborde en f32 : retire le maximum de chaque ligne avant exp.",
     "log softmax(x)[t] = x[t] − max − ln Σ exp(x − max).",
-    "Gradient : (softmax − un-chaud de la cible) / n ; chaque ligne somme à 0."
+    "Gradient : (softmax − one-hot de la cible) / n ; chaque ligne somme à 0."
    ],
    "fragment": {
     "kdf": "pbkdf2-sha256",

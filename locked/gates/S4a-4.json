@@ -1,0 +1,463 @@
+{
+ "format": 1,
+ "porte": "S4a-4",
+ "titre": "S4a-4 Petit GPT-2 CPU en Rust : safetensors, calcul avant, cache KV, tirage",
+ "bloc_suivant": "S4a-EXAM",
+ "genere_le": "2026-12-23",
+ "exercices": [
+  {
+   "id": "E1",
+   "type": "calcul",
+   "etape": "Le format safetensors, octet par octet",
+   "titre": "Un en-tête lu à la main",
+   "enonce": "Début d'un fichier safetensors. Ses 8 premiers octets, en hexadécimal :\n\n```text\n50 01 00 00 00 00 00 00\n```\n\npuis l'en-tête JSON (les espaces de fin en font partie) :\n\n```json\n{\"__metadata__\":{\"format\":\"pt\"},\"wpe.weight\":{\"dtype\":\"F32\",\"shape\":[32,16],\"data_offsets\":[192,2240]},\"h.0.ln_1.weight\":{\"dtype\":\"F16\",\"shape\":[16],\"data_offsets\":[5312,5344]},\"h.0.attn.c_attn.weight\":{\"dtype\":\"F32\",\"shape\":[16,48],\"data_offsets\":[2240,5312]},\"h.0.attn.c_attn.bias\":{\"dtype\":\"F32\",\"shape\":[48],\"data_offsets\":[0,192]}}\n```\n\nSans exécuter de code, donne : la longueur n de l'en-tête ; la position dans le fichier (en octets, depuis le premier octet du fichier) du premier octet de `wpe.weight` ; la position juste après le dernier octet de `h.0.ln_1.weight` ; le nombre d'octets de `h.0.ln_1.weight` ; la taille du fichier entier. `E1 = [n, debut, fin, octets, taille]` dans `exercises/S4a-4/reponses.toml`. Vérifie ensuite avec ton lecteur ou la bibliothèque Python safetensors sur un fichier que tu écris.",
+   "donnees": {
+    "octets_longueur": "50 01 00 00 00 00 00 00",
+    "entete": "{\"__metadata__\":{\"format\":\"pt\"},\"wpe.weight\":{\"dtype\":\"F32\",\"shape\":[32,16],\"data_offsets\":[192,2240]},\"h.0.ln_1.weight\":{\"dtype\":\"F16\",\"shape\":[16],\"data_offsets\":[5312,5344]},\"h.0.attn.c_attn.weight\":{\"dtype\":\"F32\",\"shape\":[16,48],\"data_offsets\":[2240,5312]},\"h.0.attn.c_attn.bias\":{\"dtype\":\"F32\",\"shape\":[48],\"data_offsets\":[0,192]}}",
+    "donnees": 5344,
+    "x": "wpe.weight",
+    "y": "h.0.ln_1.weight",
+    "f16": "h.0.ln_1.weight"
+   },
+   "indices": [
+    "Les 8 octets sont un entier non signé little-endian : l'octet de poids faible vient en premier.",
+    "data_offsets compte depuis le début des données, qui commencent après les 8 octets et les n octets d'en-tête.",
+    "F16 : 2 octets par élément, F32 : 4. La taille du fichier : 8 + n + toutes les données."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "cfjHB0e+iXonqUwg45nTUQ==",
+    "nonce": "GJjFmOi2uVjS68ER",
+    "aad": "S4a-4/E1",
+    "ct": "1GUprmTHMSeQj2wevn9LOHwGs7bvx+gTzd14mGU8SM3F/z30H8AbgbKZi+TYnvwAAa4NwvuqbbFy+uazjptOXgKHTAMABn/TzQzOgxoF7M34JG4Zd3Y="
+   }
+  },
+  {
+   "id": "E2",
+   "type": "calcul",
+   "etape": "Ce que coûte un GPT-2 : paramètres, cache KV, calculs",
+   "titre": "Les comptes d'un GPT-2",
+   "enonce": "Un GPT-2 au format d'OpenAI : vocab = 6752, ctx = 1024, d = 384, n_head = 12, n_layer = 6 (la tête réutilise wte). On génère 38 tokens après une invite de 12 tokens, comme `generate` de S4a-4 (le dernier token choisi ne repasse pas dans le modèle). Donne : le nombre de paramètres (les masques `h.{i}.attn.bias` n'en sont pas) ; le nombre de positions dans le cache KV à la fin ; la taille du cache en octets, en f32 ; le nombre de positions calculées si l'on refait tout le calcul avant à chaque pas, sans cache. `E2 = [parametres, positions, octets, positions_sans_cache]` dans `exercises/S4a-4/reponses.toml`.",
+   "donnees": {
+    "vocab": 6752,
+    "ctx": 1024,
+    "d": 384,
+    "n_head": 12,
+    "n_layer": 6,
+    "invite": 12,
+    "nouveaux": 38
+   },
+   "indices": [
+    "Un bloc : deux LayerNorm (2d chacune), c_attn d·3d + 3d, c_proj d² + d, c_fc d·4d + 4d, c_proj du MLP 4d·d + d.",
+    "Le cache garde k ET v, pour chaque bloc, chaque position, d nombres de 4 octets.",
+    "Sans cache, le pas s (à partir de 0) refait les invite + s positions déjà là."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "0Of5sdyZSHGalcB5GbiLsA==",
+    "nonce": "z3TiyaBaspn1pcOL",
+    "aad": "S4a-4/E2",
+    "ct": "nS/TpNo/bEBKbZ/GPCA6MRwklEXgxV82GgDz+fSsRUH2JmVUz06lstB6vfeuZKYzSonPG2XyG3H6bJDAKRKQAd02x3Wi1Pp3lP+M24Rnq6pYdzuKn6lAgSV5MopcqrNr7EyukoC0jD5RJwehNqBgD44zDg=="
+   }
+  },
+  {
+   "id": "E3",
+   "type": "code",
+   "etape": "Une couche Conv1D, au rangement du fichier",
+   "titre": "conv1d",
+   "enonce": "Dans `exercises/S4a-4/porte/src/lib.rs`, écris `pub fn conv1d(x: &[f32], w: &[f32], b: &[f32], n_in: usize) -> Vec<f32>` : y = x · W + b pour x de forme [t, n_in], W rangée comme dans le fichier de GPT-2, de forme (n_in, n_out), et b de longueur n_out ; tout est contigu, ligne par ligne. La porte l'appelle sur des matrices cachées non carrées.",
+   "donnees": {
+    "t": 3,
+    "n_in": 4,
+    "x": [
+     -1.5,
+     1.5,
+     0.75,
+     -1.5,
+     -2.0,
+     0.875,
+     1.0,
+     -0.125,
+     1.0,
+     -1.75,
+     -1.875,
+     -0.875
+    ],
+    "w": [
+     -1.875,
+     1.0,
+     -1.125,
+     0.625,
+     1.0,
+     0.125,
+     0.125,
+     1.5,
+     1.75,
+     -1.75,
+     0.125,
+     1.0,
+     -0.625,
+     -0.25,
+     -1.125,
+     -1.25,
+     1.75,
+     0.125,
+     1.25,
+     -1.125,
+     0.875,
+     -1.75,
+     2.0,
+     1.25,
+     -1.625,
+     -1.625,
+     0.375,
+     -1.75
+    ],
+    "b": [
+     -1.625,
+     -0.625,
+     1.875,
+     1.0,
+     1.75,
+     -0.5,
+     -0.25
+    ]
+   },
+   "indices": [
+    "n_out = b.len() ; t = x.len() / n_in.",
+    "y[i][j] = b[j] + Σₖ x[i][k] · W[k][j], et W[k][j] est en k·n_out + j : pas de transposition.",
+    "Pour lire W dans l'ordre de la mémoire : pour chaque k, ajoute x[i][k] fois la ligne k de W."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "2k3wKXOu2Bz/GfpGPpPdjA==",
+    "nonce": "Kgm25HYi4IW6+gaJ",
+    "aad": "S4a-4/E3",
+    "ct": "dwy8y4v81aYD6ifLTXeOW5Ypp2Rznpur4VD4VRJJ7oE7ozt3jbK2C+q1DZWHZoUgkJjhxUW39uhaKrAUY7QTKbTf8whdPh1JHbZQ1RsmcSdq4/iRwLWS2jzH0nE="
+   }
+  },
+  {
+   "id": "E4",
+   "type": "code",
+   "etape": "Attention causale à plusieurs têtes",
+   "titre": "causal_attention",
+   "enonce": "Dans `exercises/S4a-4/porte/src/lib.rs`, écris `pub fn causal_attention(qkv: &[f32], t: usize, d: usize, n_head: usize) -> Vec<f32>` : qkv est la sortie de c_attn, de forme [t, 3d] (q, puis k, puis v sur chaque ligne). Rends l'attention causale à n_head têtes, de forme [t, d], avant la projection c_proj, en float32. La porte compare floor(1000·x).",
+   "donnees": {
+    "t": 4,
+    "d": 6,
+    "n_head": 3,
+    "qkv": [
+     2.0,
+     0.375,
+     1.625,
+     -1.5,
+     -0.125,
+     0.5,
+     1.75,
+     1.875,
+     1.375,
+     0.125,
+     -0.75,
+     -0.875,
+     1.375,
+     -2.0,
+     -1.75,
+     -0.625,
+     -1.0,
+     -0.5,
+     -2.0,
+     -1.5,
+     0.875,
+     1.625,
+     -0.25,
+     0.375,
+     0.875,
+     0.75,
+     1.375,
+     0.5,
+     -1.0,
+     -1.75,
+     0.625,
+     1.875,
+     -0.25,
+     -1.5,
+     -0.75,
+     -0.25,
+     0.125,
+     -0.75,
+     -0.5,
+     -0.625,
+     1.0,
+     -0.75,
+     1.625,
+     0.125,
+     0.75,
+     1.375,
+     -0.25,
+     1.75,
+     -0.5,
+     0.875,
+     0.25,
+     0.25,
+     0.75,
+     -1.625,
+     0.875,
+     -1.875,
+     -0.75,
+     1.125,
+     -0.625,
+     -0.75,
+     -1.25,
+     0.25,
+     0.375,
+     1.875,
+     1.5,
+     -0.75,
+     0.5,
+     -0.375,
+     -0.25,
+     2.0,
+     1.5,
+     1.25
+    ]
+   },
+   "indices": [
+    "La tête h prend les colonnes h·hd à (h+1)·hd de q, k et v, avec hd = d / n_head.",
+    "Scores divisés par √hd, pas par √d ; la position i ne voit que les positions 0 à i.",
+    "Softmax de chaque ligne de scores (retire le maximum), puis somme pondérée des v."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "UreKpAwkRr4Ynih15aXlhA==",
+    "nonce": "8jVa4ZOZK8gt74GQ",
+    "aad": "S4a-4/E4",
+    "ct": "XQo/uhowNZHXKSBhS5Aql0sxz8h7dmkVx6c9QTxjSurXx+Y2uXj20RVP8ejHOHK9NPWQ0nf89wI7zAhUVRvCPMjWKwV+h83uWZD83pf7+Ayi8R29toT1LT0j6nqv"
+   }
+  },
+  {
+   "id": "E5",
+   "type": "code",
+   "etape": "Tirer le token suivant : température et top-k",
+   "titre": "sample",
+   "enonce": "Dans `exercises/S4a-4/porte/src/lib.rs`, écris `pub fn sample(logits: &[f32], temperature: f64, top_k: usize, u: f64) -> usize`, la règle du `Sampler` de S4a-4 avec u donné : ids triés par logit décroissant (à égalité, le plus petit id d'abord), les top_k premiers gardés ; poids exp((logit − max) / température) en f64 ; on rend le premier id, dans cet ordre, dont la somme cumulée des poids dépasse u × la somme. La porte l'appelle sur six cas cachés, du genre de ceux-ci :\n\n1. logits [-0.25, -0.125, -1.375, 0.5, 1.5, -0.5, -0.625, -0.5, -1.375], température 0.5, top-k 4, u = 0.567\n2. logits [0.25, -1.125, -1.125, 1.5, 1.125, -1.375, -1.0, -0.75], température 2.0, top-k 3, u = 0.367\n3. logits [0.5, 0.5, 1.0, 0.5, -1.25, 1.5], température 1.25, top-k 2, u = 0.614\n4. logits [-0.75, -1.125, -0.375, -0.375, 0.625, -0.625, 0.25, -0.25], température 0.5, top-k 2, u = 0.529\n5. logits [-0.625, 0.125, 0.5, -0.5, -0.625, 0.0, -1.25, 0.125], température 0.75, top-k 3, u = 0.61\n6. logits [1.25, 1.25, -1.25, 1.0, -1.25, 1.125, -0.625], température 1.25, top-k 3, u = 0.223",
+   "donnees": {
+    "cas": [
+     {
+      "logits": [
+       -0.25,
+       -0.125,
+       -1.375,
+       0.5,
+       1.5,
+       -0.5,
+       -0.625,
+       -0.5,
+       -1.375
+      ],
+      "t": 0.5,
+      "k": 4,
+      "u": 0.567
+     },
+     {
+      "logits": [
+       0.25,
+       -1.125,
+       -1.125,
+       1.5,
+       1.125,
+       -1.375,
+       -1.0,
+       -0.75
+      ],
+      "t": 2.0,
+      "k": 3,
+      "u": 0.367
+     },
+     {
+      "logits": [
+       0.5,
+       0.5,
+       1.0,
+       0.5,
+       -1.25,
+       1.5
+      ],
+      "t": 1.25,
+      "k": 2,
+      "u": 0.614
+     },
+     {
+      "logits": [
+       -0.75,
+       -1.125,
+       -0.375,
+       -0.375,
+       0.625,
+       -0.625,
+       0.25,
+       -0.25
+      ],
+      "t": 0.5,
+      "k": 2,
+      "u": 0.529
+     },
+     {
+      "logits": [
+       -0.625,
+       0.125,
+       0.5,
+       -0.5,
+       -0.625,
+       0.0,
+       -1.25,
+       0.125
+      ],
+      "t": 0.75,
+      "k": 3,
+      "u": 0.61
+     },
+     {
+      "logits": [
+       1.25,
+       1.25,
+       -1.25,
+       1.0,
+       -1.25,
+       1.125,
+       -0.625
+      ],
+      "t": 1.25,
+      "k": 3,
+      "u": 0.223
+     }
+    ]
+   },
+   "indices": [
+    "Trie des indices, pas des logits : sort_by avec total_cmp, puis then(a.cmp(&b)) pour les ex aequo.",
+    "Diviser par la température : T < 1 creuse les écarts, T > 1 les aplatit.",
+    "Les poids n'ont pas besoin d'être normalisés : compare u × somme à la somme cumulée."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "+Ir4NtHGa43ePwTNwcosoA==",
+    "nonce": "NumYF2EKmiaAS5/e",
+    "aad": "S4a-4/E5",
+    "ct": "asmR2P0KT38Se1HCIkaBk4Ow/ixfjo6L0qSaKuk/RBoG8y+vmjU+ooelo9o+8GeLgnxGSwpFbSv0GN0TuBlxv8+pUNYU/Yd4hYY0R5dqSiMErZzTb6R2MuVvXqXY62xrKZE="
+   }
+  },
+  {
+   "id": "E6",
+   "type": "bug",
+   "etape": "Le compilateur comme relecteur, et ce qu'il ne voit pas",
+   "titre": "layer_norm à corriger",
+   "enonce": "Copie cette fonction dans `exercises/S4a-4/porte/src/lib.rs` (à la place du `todo!()`). Elle doit calculer la LayerNorm de GPT-2 sur chaque ligne de x : (x − moyenne) / √(variance + 1e-5) · w + b, la variance divisée par d. Elle contient deux erreurs : une que le compilateur voit, une qu'il ne voit pas. Corrige les deux. La porte l'appelle sur des données cachées, dont une ligne presque constante.\n\n```rust\npub fn layer_norm(x: &[f32], w: &[f32], b: &[f32]) -> Vec<f32> {\n    let d = w.len();\n    let out = Vec::with_capacity(x.len());\n    for row in x.chunks_exact(d) {\n        let mean = row.iter().sum::<f32>() / d as f32;\n        let var = row.iter().map(|v| (v - mean) * (v - mean)).sum::<f32>() / d as f32;\n        let inv = 1.0 / (var + 1e-5).sqrt();\n        for i in 0..d {\n            out.push((row[i] - mean) * inv * w[i]);\n        }\n    }\n    out\n}\n```",
+   "donnees": {
+    "code_bogue": "pub fn layer_norm(x: &[f32], w: &[f32], b: &[f32]) -> Vec<f32> {\n    let d = w.len();\n    let out = Vec::with_capacity(x.len());\n    for row in x.chunks_exact(d) {\n        let mean = row.iter().sum::<f32>() / d as f32;\n        let var = row.iter().map(|v| (v - mean) * (v - mean)).sum::<f32>() / d as f32;\n        let inv = 1.0 / (var + 1e-5).sqrt();\n        for i in 0..d {\n            out.push((row[i] - mean) * inv * w[i]);\n        }\n    }\n    out\n}\n",
+    "x": [
+     0.875,
+     -1.125,
+     -1.0,
+     -1.125,
+     -1.15625,
+     -1.09375,
+     -1.109375,
+     -1.125
+    ],
+    "w": [
+     1.875,
+     -0.125,
+     -0.875,
+     -0.875
+    ],
+    "b": [
+     0.875,
+     2.0,
+     1.5,
+     -0.5
+    ]
+   },
+   "indices": [
+    "Lis l'erreur de cargo : dans quoi pousse-t-on sans l'avoir déclaré mutable ?",
+    "Une fois compilé, compare à torch.nn.functional.layer_norm sur une ligne presque constante : c'est là qu'epsilon compte.",
+    "Variance biaisée (divisée par d), centrée sur la moyenne ; epsilon sous la racine ; le biais b à la fin."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "Fo2u0k/IHOfTuqPwq1cZQg==",
+    "nonce": "/4RZxHqHJJSGiX2S",
+    "aad": "S4a-4/E6",
+    "ct": "lOO9YcIU+AvmXkSER3cvNDTK5VfffXZgT7g/b44sq2ArA5wgqcs0nIIuWaTokrGSanti2lX045ngqrao0D0lRE3Oxg3g8+270XD4jOF5MoXFsf1A3DwKtSpNKfFNWcbe4jMskmUjWw=="
+   }
+  },
+  {
+   "id": "E7",
+   "type": "expliquer",
+   "etape": "Du fichier au texte : pourquoi",
+   "titre": "Explication notée",
+   "enonce": "Explique au tuteur (10 à 20 lignes), sur le vrai GPT-2 124M : comment le lecteur safetensors trouve un tenseur sans charger tout le fichier ; pourquoi les couches Conv1D se lisent sans transposer ; d'où viennent les 124 439 808 paramètres et pourquoi les masques n'en sont pas ; ce que garde le cache KV, ce qu'il économise et ce qu'il coûte en mémoire ; pourquoi la même graine redonne le même texte, et ce que montrent les comparaisons à PyTorch et à tiktoken. Grille /20 : exactitude 8, pourquoi 6, limites 4, clarté 2. Note ≥ 16 -> jeton `E7 = \"...\"`.",
+   "donnees": {
+    "sel_tuteur": "a2b090403cefdfa8",
+    "note_min": 16
+   },
+   "indices": [
+    "CAP-S4A-017 : l'en-tête, la mémoire, les positions calculées avec et sans cache.",
+    "tests/test_s4a_4_poids.py : écart aux logits de PyTorch, suites gloutonnes, 50 257 tokens.",
+    "Le cache n'enlève pas l'attention sur toutes les positions passées : il évite de refaire k et v."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "8xRP97cy9LAqnr+KLfKQcw==",
+    "nonce": "G0q9zbHgdoNtz8eR",
+    "aad": "S4a-4/E7",
+    "ct": "Hq0mi4XQKJLv+CW9cW7r+tuTW6vzVAGwjk/Lc/2+Xr0na5leH+BJLl5KrCejKvYBwPtqE/EIGr/jzJn5HsvmHIYbNT0417wtT9+qRS2D"
+   }
+  },
+  {
+   "id": "E8",
+   "type": "anki",
+   "etape": "Révision J+1",
+   "titre": "Cartes Anki J+1",
+   "enonce": "Au moins un jour après le début de S4a-4, sans notes : `E8 = [r1, r2, r3, r4]`.",
+   "donnees": {
+    "cartes": [
+     "Octets par élément d'un tenseur F16 ?",
+     "Paramètres d'un bloc de GPT-2 de largeur d : 12·d² + ?·d",
+     "Id de <|endoftext|> dans le vocabulaire de GPT-2 ?",
+     "Positions calculées avec cache pour 12 tokens après une invite de 5 ?"
+    ],
+    "idx": [
+     3,
+     6,
+     10,
+     8
+    ]
+   },
+   "indices": [
+    "Révise companions/anki/S4a-4.csv.",
+    "La réponse attendue est le début du dos de la carte, avant le tiret long.",
+    "Les nombres sans guillemets ni espaces, les mots entre guillemets."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "Ucdoivmp6gPFLFKKiizb9A==",
+    "nonce": "+MU8nf+nDQxo998T",
+    "aad": "S4a-4/E8",
+    "ct": "jHWBMRg8MoT8GFmbKuzgXuwlRZPRuUol8hDGnmet0/+tQBBe6Brpx62doFVflm1U88oGH3W6GKZj8IW0/bBg9Q=="
+   }
+  }
+ ],
+ "cle": {
+  "kdf": "pbkdf2-sha256",
+  "iter": 200000,
+  "salt": "XJgD2c0SvQB9KtThVsIRHA==",
+  "hash": "BAAHOPKUZCx2lsaXFcgb8Bj52/LXwjYSGeZ+Pd7ukFs="
+ }
+}

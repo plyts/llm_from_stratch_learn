@@ -1,0 +1,24 @@
+$ uv run python scripts/s4a_4_comparer.py
+# date 2026-12-23 08:57 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+== logits et 12 pas gloutons : Rust (f32) contre le GPTModel PyTorch de S2-3 (f32)
+'The capital of France is' : 5 ids
+  écart max 2.594e-04, relatif (au-delà de 1) 2.137e-06, |logit| max 129.9
+  marge min entre les deux meilleurs logits 0.0071 ; mêmes ids : True
+  suite : ' the capital of the French Republic, and the capital of the'
+'Hello, my name is' : 5 ids
+  écart max 1.755e-04, relatif (au-delà de 1) 2.513e-06, |logit| max 86.3
+  marge min entre les deux meilleurs logits 0.0129 ; mêmes ids : True
+  suite : " John. I'm a writer, and I'm a writer"
+'In 1905, Albert Einstein published' : 6 ids
+  écart max 1.984e-04, relatif (au-delà de 1) 2.535e-06, |logit| max 96.0
+  marge min entre les deux meilleurs logits 0.0449 ; mêmes ids : True
+  suite : ' his first paper on the subject. He wrote that the universe'
+
+== décodage : Rust contre tiktoken
+octets des tokens identiques : 50257 / 50257
+accents et emoji : ids [34, 1878, 2634, 11, 41492, 11, 10545, 251, 109, 12859, 105, 2123, 30325, 222, 5145] -> 'Café, naïve, 東京 et 😀 !' ; comme tiktoken : True
+emoji coupé : ids [47249] -> '�' ; comme tiktoken : True
+
+bilan : OK
+
+# code de retour : 0

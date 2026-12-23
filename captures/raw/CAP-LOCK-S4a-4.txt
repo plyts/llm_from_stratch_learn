@@ -1,0 +1,42 @@
+$ PORTE_MASQUER=1 uv run python scripts/demo_porte_reference.py S4a-4
+# date 2026-12-23 09:03 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+### 1. Porte S4a-4 fermée : élève sans réponse
+SKIP  E1 Un en-tête lu à la main (pas de réponse ou exception)
+SKIP  E2 Les comptes d'un GPT-2 (pas de réponse ou exception)
+SKIP  E3 conv1d (pas de réponse ou exception)
+SKIP  E4 causal_attention (pas de réponse ou exception)
+SKIP  E5 sample (pas de réponse ou exception)
+SKIP  E6 layer_norm à corriger (pas de réponse ou exception)
+SKIP  E7 Explication notée (pas de réponse ou exception)
+SKIP  E8 Cartes Anki J+1 (pas de réponse ou exception)
+
+Fragments gagnés : 0/8 (présentés dans le désordre)
+
+### 2. Porte S4a-4 avec les solutions de référence (fragments masqués)
+PASS  E1 Un en-tête lu à la main
+PASS  E2 Les comptes d'un GPT-2
+PASS  E3 conv1d
+PASS  E4 causal_attention
+PASS  E5 sample
+PASS  E6 layer_norm à corriger
+PASS  E7 Explication notée
+PASS  E8 Cartes Anki J+1
+
+Fragments gagnés : 8/8 (présentés dans le désordre)
+  [Attention causale à plusieurs têtes] ■■■
+  [Ce que coûte un GPT-2 : paramètres, cache KV, calculs] ■■■
+  [Du fichier au texte : pourquoi] ■■■
+  [Une couche Conv1D, au rangement du fichier] ■■■
+  [Le compilateur comme relecteur, et ce qu'il ne voit pas] ■■■
+  [Révision J+1] ■■■
+  [Tirer le token suivant : température et top-k] ■■■
+  [Le format safetensors, octet par octet] ■■■
+
+Tous les exercices sont réussis. Remets les fragments dans l'ordre logique du module,
+joins-les par des tirets, puis : python porte.py open S4a-EXAM <clé>
+
+### 3. Mauvaise clé pour le bloc suivant
+Le bloc S4a-EXAM n'est pas encore scellé dans le dépôt (pas encore produit).
+Clé : INCORRECTE
+
+# code de retour : 0
