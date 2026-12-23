@@ -1,0 +1,10 @@
+[package]
+name = "s4a1"
+version = "0.1.0"
+description = "S4a-1 Rust pour débutant : propriété, emprunts, traits, erreurs, tests (exercices numériques)"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]

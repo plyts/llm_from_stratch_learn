@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["check-env"]
+members = ["check-env", "s4a-1-debutant"]
 
 [workspace.package]
 edition = "2024"

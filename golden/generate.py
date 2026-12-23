@@ -1733,7 +1733,60 @@ def gen_s3_8() -> dict[str, bytes]:
     return {"S3-8/hybride_mini.safetensors": save(tensors)}
 
 
+def gen_s4a_1() -> dict[str, bytes]:
+    """Valeurs de référence de S4a-1 (Rust pour débutant), en texte : une ligne « nom: nombres ».
+
+    Entrées tirées en float32 et écrites exactement (le Rust les relit sans arrondi) ; sorties
+    calculées par PyTorch en float64 à partir de ces float32 : softmax (dont des logits de 1 000, où
+    une exponentielle naïve déborde), RMSNorm, GELU tanh de GPT-2, SiLU, ReLU, entropie croisée.
+    """
+    import torch.nn.functional as F
+
+    g = torch.Generator().manual_seed(4101)
+    lignes = [
+        "# S4a-1 : valeurs de référence (PyTorch, float64). Régénérer avec golden/generate.py."
+    ]
+
+    def ecrire(nom, valeurs):
+        lignes.append(f"{nom}: " + " ".join(repr(float(v)) for v in valeurs))
+
+    def f32(t):
+        return t.float().double()
+
+    softmax_in = [
+        f32(torch.randn(7, generator=g) * 3),
+        f32(torch.tensor([1000.0, 1001.0, 1002.0])),
+        f32(torch.tensor([-1000.0, 0.0, 3.5, -2.25])),
+        f32(torch.tensor([0.5])),
+    ]
+    for i, x in enumerate(softmax_in):
+        ecrire(f"softmax.entree.{i}", x)
+        ecrire(f"softmax.sortie.{i}", torch.softmax(x, dim=0))
+    x = f32(torch.randn(9, generator=g) * 2)
+    eps = float(torch.tensor(1e-5).float())
+    ecrire("rms.entree", x)
+    ecrire("rms.eps", [eps])
+    ecrire("rms.sortie", x / torch.sqrt((x * x).mean() + eps))
+    grille = f32(torch.cat([torch.arange(-4, 4.25, 0.25), torch.tensor([-10.0, 10.0, 1e-3])]))
+    ecrire("activation.x", grille)
+    ecrire("relu.y", torch.relu(grille))
+    ecrire("gelu_tanh.y", F.gelu(grille, approximate="tanh"))
+    ecrire("silu.y", F.silu(grille))
+    cas = [
+        (f32(torch.randn(11, generator=g) * 2), 3),
+        (f32(torch.tensor([1000.0, -1000.0, 999.0])), 2),
+        (f32(torch.tensor([0.0, 0.0, 0.0, 0.0])), 0),
+    ]
+    for i, (logits, cible) in enumerate(cas):
+        ecrire(f"ce.logits.{i}", logits)
+        ecrire(f"ce.cible.{i}", [cible])
+        perte = F.cross_entropy(logits[None], torch.tensor([cible]))
+        ecrire(f"ce.perte.{i}", [perte])
+    return {"S4a-1/valeurs.txt": ("\n".join(lignes) + "\n").encode()}
+
+
 GENERATORS = {
+    "S4a-1": gen_s4a_1,
     "S3-8": gen_s3_8,
     "S3-7": gen_s3_7,
     "S3-6": gen_s3_6,
@@ -1792,11 +1845,39 @@ INPUT_KEYS = {
 REGEN_TOL = 1e-6
 
 
+def _check_texte(new: bytes, old: bytes) -> tuple[float, bool]:
+    """Écart max entre deux fichiers « nom: nombres » ; infini si les noms ou les tailles diffèrent."""
+    if new == old:
+        return 0.0, True
+
+    def lire(b):
+        out = {}
+        for ligne in b.decode().splitlines():
+            if ligne and not ligne.startswith("#"):
+                nom, _, nombres = ligne.partition(":")
+                out[nom] = [float(v) for v in nombres.split()]
+        return out
+
+    a, b = lire(new), lire(old)
+    if a.keys() != b.keys() or any(len(a[k]) != len(b[k]) for k in a):
+        return float("inf"), False
+    return max((abs(x - y) for k in a for x, y in zip(a[k], b[k], strict=True)), default=0.0), False
+
+
 def check(files: dict[str, bytes]) -> int:
     from safetensors.torch import load
 
     worst, ok = 0.0, True
     for name, data in sorted(files.items()):
+        if name.endswith(".txt"):  # tenseurs dorés en texte (S4) : nombres comparés ligne à ligne
+            diff, same = _check_texte(data, (HERE / name).read_bytes())
+            worst = max(worst, diff)
+            if diff > REGEN_TOL:
+                print(f"ÉCHEC {name} : écart {diff:.3e} > {REGEN_TOL}")
+                ok = False
+            elif not same:
+                print(f"note  {name} : écart {diff:.3e} (≤ {REGEN_TOL}, dû au CPU)")
+            continue
         new, old = load(data), load((HERE / name).read_bytes())
         if set(new) != set(old):
             print(f"ÉCHEC {name} : clés différentes")
