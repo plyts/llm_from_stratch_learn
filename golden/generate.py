@@ -1956,6 +1956,42 @@ def gen_s4a_3() -> dict[str, bytes]:
     return {"S4a-3/valeurs.txt": ("\n".join(lignes) + "\n").encode()}
 
 
+def gen_s4b_1() -> dict[str, bytes]:
+    """Arrondis de S4b-1 (candle) : des float32 convertis en bfloat16 et en float16 par PyTorch.
+
+    Le reste des valeurs de S4b-1 vient des fichiers de S4a-1 à S4a-4 (mêmes tests d'équivalence).
+    Les cas choisis montrent ce qui change d'un format à l'autre : 1/3 et 0,1 (arrondis), des
+    égalités à mi-chemin (arrondi au pair), 65 504 (plus grand float16) et 70 000 (au-delà : inf en
+    float16, fini en bfloat16), 3e-5 (sous-normal en float16), 1e-8 (0 en float16). S'y ajoutent des
+    float32 tirés au hasard. Valeurs relues sans arrondi : un float16 ou un bfloat16 est exact en f64.
+    """
+    g = torch.Generator().manual_seed(4401)
+    choisis = [
+        1 / 3,
+        0.1,
+        -2.718281828,
+        1.00390625,
+        1.01171875,
+        256.5,
+        1000.5,
+        65504.0,
+        70000.0,
+        3e-5,
+        1e-8,
+        -0.0,
+        6.1e-5,
+    ]
+    x = torch.cat([torch.tensor(choisis), torch.randn(19, generator=g) * 50]).float()
+    lignes = [
+        "# S4b-1 : arrondis en bfloat16 et float16 (PyTorch, conversion des float32 ci-dessous). "
+        "Régénérer avec golden/generate.py."
+    ]
+    lignes.append("dtype.x: " + " ".join(repr(float(v)) for v in x.double()))
+    lignes.append("dtype.bf16: " + " ".join(repr(float(v)) for v in x.bfloat16().double()))
+    lignes.append("dtype.f16: " + " ".join(repr(float(v)) for v in x.half().double()))
+    return {"S4b-1/valeurs.txt": ("\n".join(lignes) + "\n").encode()}
+
+
 def octets_vers_unicode() -> dict[int, str]:
     """Alphabet « octet par octet » de GPT-2 : chaque octet devient un caractère imprimable.
 
@@ -2148,6 +2184,7 @@ def gen_s4a_4() -> dict[str, bytes]:
 
 
 GENERATORS = {
+    "S4b-1": gen_s4b_1,
     "S4a-4": gen_s4a_4,
     "S4a-3": gen_s4a_3,
     "S4a-2": gen_s4a_2,

@@ -1,0 +1,44 @@
+$ cd rust && cargo run -q --release -p s4b1 --example experiences_s4b1 --offline --locked -- --bench
+# date 2026-12-23 10:09 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+candle 0.11.1 sur CPU, 4 fil(s)
+
+== 1. une vue ne copie rien (1024 × 1024, médiane de 21 essais)
+a : strides [1024, 1] ; aᵀ : strides [1, 1024], contigu : false
+transpose (vue) : 0.0001 ms ; contiguous (copie) : 6.520 ms
+
+== 2. produit f32 n × n : candle contre la boucle i-k-j et le tenseur de S4a-2
+n = 256 : candle 0.24 ms (137.0 GFLOP/s) ; i-k-j 1.61 ms (20.8) ; s4a2::Tensor 35.7 ms (0.94) ; résultat identique à i-k-j : true
+n = 512 : candle 1.59 ms (168.7 GFLOP/s) ; i-k-j 12.69 ms (21.2) ; s4a2::Tensor 284.6 ms (0.94) ; résultat identique à i-k-j : true
+n = 1024 : candle 6.49 ms (331.1 GFLOP/s) ; i-k-j 201.24 ms (10.7) ; s4a2::Tensor 9905.1 ms (0.22) ; résultat identique à i-k-j : true
+
+== 3. le même produit (n = 512) dans quatre formats, contre le résultat exact
+F64 : écart relatif max 0.00e0 ; 3.02 ms (88.8 GFLOP/s)
+F32 : écart relatif max 0.00e0 ; 0.94 ms (286.0 GFLOP/s)
+BF16 : écart relatif max 3.89e-3 ; 1.49 ms (179.7 GFLOP/s)
+F16 : écart relatif max 4.88e-4 ; 1.19 ms (226.0 GFLOP/s)
+
+== 4. GPT-2 124M avec candle_core::safetensors::load
+160 tenseurs lus en 692.2 ms (un essai) ; 124439808 paramètres (masques exclus)
+poids en F32 : 497759232 octets
+poids en BF16 : 248879616 octets
+
+== CSV
+date,machine,mesure,n,essais,valeur
+2026-12-23 10:09,"IA cloud Linux CPU 4 vCPU, candle 0.11.1, Rust release",candle_transpose_vue_ms,1024,21,0.0001
+2026-12-23 10:09,"IA cloud Linux CPU 4 vCPU, candle 0.11.1, Rust release",candle_contiguous_copie_ms,1024,21,6.5197
+2026-12-23 10:09,"IA cloud Linux CPU 4 vCPU, candle 0.11.1, Rust release",candle_matmul_ms_4fils,256,7,0.2449
+2026-12-23 10:09,"IA cloud Linux CPU 4 vCPU, candle 0.11.1, Rust release",ikj_matmul_ms,256,7,1.6116
+2026-12-23 10:09,"IA cloud Linux CPU 4 vCPU, candle 0.11.1, Rust release",s4a2_tensor_matmul_ms,256,3,35.7483
+2026-12-23 10:09,"IA cloud Linux CPU 4 vCPU, candle 0.11.1, Rust release",candle_matmul_ms_4fils,512,7,1.5912
+2026-12-23 10:09,"IA cloud Linux CPU 4 vCPU, candle 0.11.1, Rust release",ikj_matmul_ms,512,7,12.6913
+2026-12-23 10:09,"IA cloud Linux CPU 4 vCPU, candle 0.11.1, Rust release",s4a2_tensor_matmul_ms,512,3,284.5839
+2026-12-23 10:09,"IA cloud Linux CPU 4 vCPU, candle 0.11.1, Rust release",candle_matmul_ms_4fils,1024,5,6.4854
+2026-12-23 10:09,"IA cloud Linux CPU 4 vCPU, candle 0.11.1, Rust release",ikj_matmul_ms,1024,5,201.2389
+2026-12-23 10:09,"IA cloud Linux CPU 4 vCPU, candle 0.11.1, Rust release",s4a2_tensor_matmul_ms,1024,3,9905.1312
+2026-12-23 10:09,"IA cloud Linux CPU 4 vCPU, candle 0.11.1, Rust release",matmul_f64_ms,512,5,3.0214
+2026-12-23 10:09,"IA cloud Linux CPU 4 vCPU, candle 0.11.1, Rust release",matmul_f32_ms,512,5,0.9385
+2026-12-23 10:09,"IA cloud Linux CPU 4 vCPU, candle 0.11.1, Rust release",matmul_bf16_ms,512,5,1.4935
+2026-12-23 10:09,"IA cloud Linux CPU 4 vCPU, candle 0.11.1, Rust release",matmul_f16_ms,512,5,1.1876
+2026-12-23 10:09,"IA cloud Linux CPU 4 vCPU, candle 0.11.1, Rust release",gpt2_124m_chargement_ms,124439808,1,692.2067
+
+# code de retour : 0

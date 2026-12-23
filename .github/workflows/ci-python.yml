@@ -121,6 +121,10 @@ jobs:
         run: |
           uv run python porte.py test S4a-4 --fichier rust/s4a-4-gpt2/src
           uv run python scripts/mutants_s4a_4.py
+      - name: Page blanche Rust S4b-1 (candle, CPU) exécutée sur la référence, et mutants S4b-1
+        run: |
+          uv run python porte.py test S4b-1 --fichier rust/s4b-1-candle/src
+          uv run python scripts/mutants_s4b_1.py
       - name: porte-rs (Rust) — mutants
         run: uv run python scripts/mutants_porte_rs.py
       - name: Page blanche I-1 exécutée sur la référence (même suite que l'élève)

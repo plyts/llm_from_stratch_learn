@@ -1,0 +1,14 @@
+$ debut=$(date +%s); CARGO_TARGET_DIR=build/cible_neuve_s4b1 uv run python scripts/pic_memoire.py -- cargo test -q --manifest-path rust/Cargo.toml -p s4b1 --offline --locked > build/cap_s4b_005.log 2>&1; rc=$?; grep -E "test result|pic mémoire" build/cap_s4b_005.log; echo "durée totale (compilation à froid de candle + 34 tests) : $(( $(date +%s) - debut )) s"; echo "taille du dossier target : $(du -sh build/cible_neuve_s4b1 | cut -f1)"; exit $rc
+# date 2026-12-23 10:10 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+pic mémoire : 926.7 Mio (plus gros processus de : cargo test -q --manifest-path rust/Cargo.toml -p s4b1 --offline --locked)
+durée totale (compilation à froid de candle + 34 tests) : 30 s
+taille du dossier target : 1.7G
+
+# code de retour : 0

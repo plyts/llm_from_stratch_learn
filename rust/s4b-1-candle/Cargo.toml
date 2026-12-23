@@ -1,0 +1,20 @@
+[package]
+name = "s4b1"
+version = "0.1.0"
+description = "S4b-1 : prise en main de candle (appareil, formats, vues, opérations, autograd, bloc de GPT-2)"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+candle-core = "=0.11.1"
+candle-nn = "=0.11.1"
+
+[features]
+# Jamais compilée par l'IA ni en CI (pas de GPU, pas de nvcc) : étapes CUDA EXÉCUTÉES PAR L'UTILISATEUR.
+cuda = ["candle-core/cuda", "candle-nn/cuda"]
+
+[dev-dependencies]
+# pour les expériences seulement : le tenseur fait main de S4a-2, comparé à candle
+s4a2 = { path = "../s4a-2-tenseur" }

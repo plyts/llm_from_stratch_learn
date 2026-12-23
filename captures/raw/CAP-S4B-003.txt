@@ -1,0 +1,113 @@
+$ uv run python scripts/mutants_s4b_1.py
+# date 2026-12-23 10:08 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+tué     appareil : cpu refusé                                          4 réussi(s), 30 échoué(s)
+        tué par : appareil::arrondis_bf16_et_f16_comme_pytorch, appareil::le_cpu_est_toujours_disponible, autograd::diffusion, autograd::expression_scalaire, autograd::gradients_du_mlp, autograd::log_softmax_pondere
+tué     appareil : message CUDA sans la commande                       33 réussi(s), 1 échoué(s)
+        tué par : appareil::cuda_sans_la_fonctionnalite_dit_comment_compiler
+tué     appareil : nom refusé non nommé                                33 réussi(s), 1 échoué(s)
+        tué par : appareil::un_nom_inconnu_est_refuse_et_nomme
+tué     appareil : auto exige CUDA                                     33 réussi(s), 1 échoué(s)
+        tué par : appareil::auto_sans_cuda_rend_le_cpu
+tué     formats : pas de conversion                                    33 réussi(s), 1 échoué(s)
+        tué par : appareil::arrondis_bf16_et_f16_comme_pytorch
+tué     formats : 4 octets par paramètre                               33 réussi(s), 1 échoué(s)
+        tué par : appareil::octets_des_poids_selon_le_format
+tué     vues : transpose sans effet                                    31 réussi(s), 3 échoué(s)
+        tué par : tenseurs::position_dans_le_stockage, tenseurs::transpose_est_une_vue_comme_en_s4a2, tenseurs::vues_enchainees_puis_copie
+tué     vues : narrow depuis 0                                         33 réussi(s), 1 échoué(s)
+        tué par : tenseurs::permute_et_narrow
+tué     vues : permute ignoré                                          32 réussi(s), 2 échoué(s)
+        tué par : tenseurs::permute_et_narrow, tenseurs::position_dans_le_stockage
+tué     vues : strides recalculés comme contigus                       31 réussi(s), 3 échoué(s)
+        tué par : tenseurs::permute_et_narrow, tenseurs::position_dans_le_stockage, tenseurs::transpose_est_une_vue_comme_en_s4a2
+tué     vues : décalage oublié                                         32 réussi(s), 2 échoué(s)
+        tué par : tenseurs::permute_et_narrow, tenseurs::position_dans_le_stockage
+tué     vues : toujours contigu                                        33 réussi(s), 1 échoué(s)
+        tué par : tenseurs::transpose_est_une_vue_comme_en_s4a2
+tué     position : décalage oublié                                     33 réussi(s), 1 échoué(s)
+        tué par : tenseurs::position_dans_le_stockage
+tué     position : strides inversés                                    33 réussi(s), 1 échoué(s)
+        tué par : tenseurs::position_dans_le_stockage
+tué     produit : sans diffusion des lots                              32 réussi(s), 2 échoué(s)
+        tué par : autograd::produit_par_lots, tenseurs::produits_par_lots_diffuses
+tué     softmax : maximum non retiré                                   33 réussi(s), 1 échoué(s)
+        tué par : ops::softmax_stable_comme_pytorch
+tué     softmax : somme sur la dimension 0                             31 réussi(s), 3 échoué(s)
+        tué par : gpt2::attention_causale_ligne_0_et_une_tete, gpt2::bloc_0_etape_par_etape, ops::softmax_sur_la_derniere_dimension_comme_candle_nn
+tué     log_softmax : log oublié                                       28 réussi(s), 6 échoué(s)
+        tué par : autograd::gradients_du_mlp, autograd::log_softmax_pondere, autograd::trois_pas_de_sgd, ops::entropie_croisee_comme_pytorch, ops::entropie_croisee_moyenne_sur_le_lot_comme_candle_nn, ops::softmax_sur_la_derniere_dimension_comme_candle_nn
+tué     log_softmax : maximum non retiré                               33 réussi(s), 1 échoué(s)
+        tué par : ops::entropie_croisee_comme_pytorch
+tué     entropie croisée : somme au lieu de moyenne                    31 réussi(s), 3 échoué(s)
+        tué par : autograd::gradients_du_mlp, autograd::trois_pas_de_sgd, ops::entropie_croisee_moyenne_sur_le_lot_comme_candle_nn
+tué     entropie croisée : signe oublié                                30 réussi(s), 4 échoué(s)
+        tué par : autograd::gradients_du_mlp, autograd::trois_pas_de_sgd, ops::entropie_croisee_comme_pytorch, ops::entropie_croisee_moyenne_sur_le_lot_comme_candle_nn
+tué     entropie croisée : softmax sur le lot                          30 réussi(s), 4 échoué(s)
+        tué par : autograd::gradients_du_mlp, autograd::trois_pas_de_sgd, ops::entropie_croisee_comme_pytorch, ops::entropie_croisee_moyenne_sur_le_lot_comme_candle_nn
+tué     rms_norm : |x| au lieu de x²                                   33 réussi(s), 1 échoué(s)
+        tué par : ops::rms_norm_comme_pytorch
+tué     gelu : coefficient 0,0447                                      33 réussi(s), 1 échoué(s)
+        tué par : gpt2::bloc_0_etape_par_etape
+tué     gelu : sans le facteur 1/2                                     32 réussi(s), 2 échoué(s)
+        tué par : gpt2::bloc_0_etape_par_etape, ops::gelu_tanh_comme_pytorch
+tué     gelu : 2/π sans racine                                         32 réussi(s), 2 échoué(s)
+        tué par : gpt2::bloc_0_etape_par_etape, ops::gelu_tanh_comme_pytorch
+tué     layer_norm : variance non biaisée                              32 réussi(s), 2 échoué(s)
+        tué par : gpt2::bloc_0_etape_par_etape, ops::layer_norm_comme_candle_nn
+tué     layer_norm : sans epsilon                                      32 réussi(s), 2 échoué(s)
+        tué par : gpt2::bloc_0_etape_par_etape, ops::layer_norm_comme_candle_nn
+tué     layer_norm : biais oublié                                      32 réussi(s), 2 échoué(s)
+        tué par : gpt2::bloc_0_etape_par_etape, ops::layer_norm_comme_candle_nn
+tué     expression : premier relu oublié                               33 réussi(s), 1 échoué(s)
+        tué par : autograd::expression_scalaire
+tué     expression : carré oublié                                      33 réussi(s), 1 échoué(s)
+        tué par : autograd::expression_scalaire
+tué     expression : ln(exp(a·c)) sans le 1                            33 réussi(s), 1 échoué(s)
+        tué par : autograd::expression_scalaire
+tué     diffusion : + x oublié                                         33 réussi(s), 1 échoué(s)
+        tué par : autograd::diffusion
+tué     produit par lots : tanh oublié                                 33 réussi(s), 1 échoué(s)
+        tué par : autograd::produit_par_lots
+tué     log_softmax pondéré : sur la dimension 0                       33 réussi(s), 1 échoué(s)
+        tué par : autograd::log_softmax_pondere
+tué     transpose_produit : transpose(0, 1)                            33 réussi(s), 1 échoué(s)
+        tué par : autograd::transpose_reshape_produit
+tué     transpose_produit : divisé par 2                               33 réussi(s), 1 échoué(s)
+        tué par : autograd::transpose_reshape_produit
+tué     MLP : relu oublié                                              32 réussi(s), 2 échoué(s)
+        tué par : autograd::gradients_du_mlp, autograd::trois_pas_de_sgd
+tué     MLP : b2 oublié                                                32 réussi(s), 2 échoué(s)
+        tué par : autograd::gradients_du_mlp, autograd::trois_pas_de_sgd
+tué     MLP : b2 absent des variables                                  33 réussi(s), 1 échoué(s)
+        tué par : autograd::trois_pas_de_sgd
+tué     SGD : dernière perte oubliée                                   33 réussi(s), 1 échoué(s)
+        tué par : autograd::trois_pas_de_sgd
+tué     gpt2 : c_attn.bias pris pour un masque                         33 réussi(s), 1 échoué(s)
+        tué par : gpt2::configuration_et_parametres
+tué     gpt2 : têtes non vérifiées                                     33 réussi(s), 1 échoué(s)
+        tué par : gpt2::nombre_de_tetes_incompatible_refuse
+tué     gpt2 : blocs comptés depuis 1                                  33 réussi(s), 1 échoué(s)
+        tué par : gpt2::configuration_et_parametres
+tué     gpt2 : conv1d sans biais                                       32 réussi(s), 2 échoué(s)
+        tué par : gpt2::bloc_0_etape_par_etape, gpt2::conv1d_et_linear_de_candle
+tué     gpt2 : Linear sans transposer                                  33 réussi(s), 1 échoué(s)
+        tué par : gpt2::conv1d_et_linear_de_candle
+tué     gpt2 : positions décalées                                      32 réussi(s), 2 échoué(s)
+        tué par : gpt2::bloc_0_etape_par_etape, gpt2::plongement
+tué     attention : échelle 1/√d                                       33 réussi(s), 1 échoué(s)
+        tué par : gpt2::bloc_0_etape_par_etape
+tué     attention : sans masque                                        32 réussi(s), 2 échoué(s)
+        tué par : gpt2::attention_causale_ligne_0_et_une_tete, gpt2::bloc_0_etape_par_etape
+tué     attention : têtes mélangées                                    33 réussi(s), 1 échoué(s)
+        tué par : gpt2::bloc_0_etape_par_etape
+tué     attention : q et k inversés                                    32 réussi(s), 2 échoué(s)
+        tué par : gpt2::attention_causale_ligne_0_et_une_tete, gpt2::bloc_0_etape_par_etape
+tué     bloc : résidu de l'attention oublié                            33 réussi(s), 1 échoué(s)
+        tué par : gpt2::bloc_0_etape_par_etape
+tué     bloc : ln_1 au lieu de ln_2                                    33 réussi(s), 1 échoué(s)
+        tué par : gpt2::bloc_0_etape_par_etape
+tué     bloc : GELU oubliée                                            33 réussi(s), 1 échoué(s)
+        tué par : gpt2::bloc_0_etape_par_etape
+54/54 mutants tués
+
+# code de retour : 0

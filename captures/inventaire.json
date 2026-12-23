@@ -1692,6 +1692,78 @@
   "origine": "IA"
  },
  {
+  "id": "CAP-S4B-001",
+  "fichiers": [
+   "raw/CAP-S4B-001.txt",
+   "CAP-S4B-001.png"
+  ],
+  "date": "2026-12-23 10:02",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "uv run python porte.py test S4b-1 --fichier build/blocks/S4b-1/exercises/S4b-1/src > build/cap_s4b_001.log 2>&1; rc=$?; grep -E \"^Suite|ÉCHEC|réussi\" build/cap_s4b_001.log; echo \"code de retour de porte.py : $rc (attendu : non nul)\"; test $rc -ne 0 && grep -q \"0 réussi(s), 34 échoué(s)\" build/cap_s4b_001.log",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
+  "id": "CAP-S4B-002",
+  "fichiers": [
+   "raw/CAP-S4B-002.txt",
+   "CAP-S4B-002.png"
+  ],
+  "date": "2026-12-23 10:02",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "uv run python porte.py test S4b-1 --fichier rust/s4b-1-candle/src > build/cap_s4b_002.log 2>&1; rc=$?; grep -E \"^Suite|test result|réussi\" build/cap_s4b_002.log; cd rust && cargo clippy -p s4b1 --all-targets --offline --locked -- -D warnings 2>&1 | tail -1 && cargo fmt -p s4b1 -- --check && echo \"rustfmt : aucun écart\"; exit $rc",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
+  "id": "CAP-S4B-003",
+  "fichiers": [
+   "raw/CAP-S4B-003.txt",
+   "CAP-S4B-003.png"
+  ],
+  "date": "2026-12-23 10:08",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "uv run python scripts/mutants_s4b_1.py",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
+  "id": "CAP-S4B-004",
+  "fichiers": [
+   "raw/CAP-S4B-004.txt",
+   "CAP-S4B-004.png"
+  ],
+  "date": "2026-12-23 10:09",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "cd rust && cargo run -q --release -p s4b1 --example experiences_s4b1 --offline --locked -- --bench",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
+  "id": "CAP-S4B-005",
+  "fichiers": [
+   "raw/CAP-S4B-005.txt",
+   "CAP-S4B-005.png"
+  ],
+  "date": "2026-12-23 10:10",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "debut=$(date +%s); CARGO_TARGET_DIR=build/cible_neuve_s4b1 uv run python scripts/pic_memoire.py -- cargo test -q --manifest-path rust/Cargo.toml -p s4b1 --offline --locked > build/cap_s4b_005.log 2>&1; rc=$?; grep -E \"test result|pic mémoire\" build/cap_s4b_005.log; echo \"durée totale (compilation à froid de candle + 34 tests) : $(( $(date +%s) - debut )) s\"; echo \"taille du dossier target : $(du -sh build/cible_neuve_s4b1 | cut -f1)\"; exit $rc",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
+  "id": "CAP-S4B-006",
+  "fichiers": [
+   "raw/CAP-S4B-006.txt",
+   "CAP-S4B-006.png"
+  ],
+  "date": "2026-12-23 10:11",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "RAYON_NUM_THREADS=1 uv run python scripts/pic_memoire.py -- cargo run -q --release --manifest-path rust/Cargo.toml -p s4b1 --example experiences_s4b1 --offline --locked -- --bench",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
   "id": "CAP-SECOURS-I",
   "fichiers": [
    "raw/CAP-SECOURS-I.txt",

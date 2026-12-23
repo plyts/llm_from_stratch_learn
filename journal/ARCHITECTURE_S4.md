@@ -131,6 +131,29 @@ Dépendances (crates.io, inscrites dans CREDITS.md) : `aes-gcm`, `pbkdf2`, `sha2
   tirage doré soit le même des deux côtés. Mutants équivalents exclus et expliqués dans
   `scripts/mutants_s4a_4.py`.
 
+## 5d. Plan de S4b-1 (candle) — PROPOSÉ
+
+- Crate `rust/s4b-1-candle` (bibliothèque `s4b1`) ; `candle-core` et `candle-nn` figés à `=0.11.1`
+  (dernière version stable sur crates.io au 2026-12-23, publiée le 2026-10-31, licence MIT ou
+  Apache-2.0). `tokenizers` arrive avec `candle-core` sans ses options par défaut (Rust pur). Une
+  sonde a compilé et tourné sur le CPU de l'IA : vues à strides, `broadcast_matmul`, `Var` et
+  `backward`, `log_softmax`, `Linear` aux poids (sortie, entrée), SGD, bf16.
+- Fonctionnalité `cuda` facultative (`candle-core/cuda`, `candle-nn/cuda`). Jamais compilée par l'IA
+  ni en CI (pas de GPU, pas de nvcc) : toute étape CUDA est marquée EXÉCUTÉ PAR L'UTILISATEUR.
+  L'appareil des tests vient de `S4B_APPAREIL` (`cpu` par défaut, `cuda`). Sous Windows : d'abord
+  l'installation native (CUDA Toolkit, outils MSVC), WSL2 en repli.
+- Mêmes tests d'équivalence : la suite relit les valeurs dorées de S4a-1 à S4a-4 (softmax, entropie
+  croisée, vues, diffusion, produits, gradients et SGD du MLP, bloc 0 du mini GPT-2). Seules valeurs
+  nouvelles, `golden/S4b-1/` : arrondis en bf16 et f16 calculés par PyTorch.
+- Ce que l'élève écrit : choix de l'appareil, disposition d'un tenseur candle, softmax, entropie
+  croisée et LayerNorm avec les opérations de base, les calculs de S4a-3 construits avec candle
+  (gradients rendus par candle), le bloc 0 du mini GPT-2 lu avec `candle_core::safetensors` (Conv1D
+  rangées (entrée, sortie), contre `Linear` (sortie, entrée)). Le GPT-2 complet, Llama 3, Qwen3 et
+  le MoE restent pour S4b-2.
+- Page blanche et porte : même mécanisme qu'en S4a ; `portelib.rust` recopie déjà `Cargo.lock`.
+  Le harnais de la porte doit apprendre à déclarer des dépendances (aujourd'hui : aucune). Hors
+  ligne, il faut avoir lancé `cargo fetch --locked` dans `rust/` après la mise à jour.
+
 ## 6. Ce qui reste à confirmer avec l'élève
 
 - S3-Jev (option) : fermé tant que l'élève ne l'a pas confirmé.

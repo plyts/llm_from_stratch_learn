@@ -198,6 +198,7 @@ PAGE_BLANCHE_RUST = {
     "S4a-2": ("rust/s4a-2-tenseur", "exercises/S4a-2/src"),
     "S4a-3": ("rust/s4a-3-autograd", "exercises/S4a-3/src"),
     "S4a-4": ("rust/s4a-4-gpt2", "exercises/S4a-4/src"),
+    "S4b-1": ("rust/s4b-1-candle", "exercises/S4b-1/src"),
 }
 
 

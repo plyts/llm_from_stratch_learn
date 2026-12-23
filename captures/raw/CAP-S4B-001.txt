@@ -1,0 +1,41 @@
+$ uv run python porte.py test S4b-1 --fichier build/blocks/S4b-1/exercises/S4b-1/src > build/cap_s4b_001.log 2>&1; rc=$?; grep -E "^Suite|ÉCHEC|réussi" build/cap_s4b_001.log; echo "code de retour de porte.py : $rc (attendu : non nul)"; test $rc -ne 0 && grep -q "0 réussi(s), 34 échoué(s)" build/cap_s4b_001.log
+# date 2026-12-23 10:02 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+Suite de référence rust/s4b-1-candle/tests sur build/blocks/S4b-1/exercises/S4b-1/src (cargo test)
+  ÉCHEC appareil::arrondis_bf16_et_f16_comme_pytorch
+  ÉCHEC appareil::auto_sans_cuda_rend_le_cpu
+  ÉCHEC appareil::cuda_sans_la_fonctionnalite_dit_comment_compiler
+  ÉCHEC appareil::le_cpu_est_toujours_disponible
+  ÉCHEC appareil::octets_des_poids_selon_le_format
+  ÉCHEC appareil::un_nom_inconnu_est_refuse_et_nomme
+  ÉCHEC autograd::diffusion
+  ÉCHEC autograd::expression_scalaire
+  ÉCHEC autograd::gradients_du_mlp
+  ÉCHEC autograd::log_softmax_pondere
+  ÉCHEC autograd::produit_par_lots
+  ÉCHEC autograd::transpose_reshape_produit
+  ÉCHEC autograd::trois_pas_de_sgd
+  ÉCHEC gpt2::attention_causale_ligne_0_et_une_tete
+  ÉCHEC gpt2::bloc_0_etape_par_etape
+  ÉCHEC gpt2::configuration_et_parametres
+  ÉCHEC gpt2::conv1d_et_linear_de_candle
+  ÉCHEC gpt2::le_bloc_garde_le_format_f32
+  ÉCHEC gpt2::nombre_de_tetes_incompatible_refuse
+  ÉCHEC gpt2::plongement
+  ÉCHEC ops::entropie_croisee_comme_pytorch
+  ÉCHEC ops::entropie_croisee_moyenne_sur_le_lot_comme_candle_nn
+  ÉCHEC ops::gelu_tanh_comme_pytorch
+  ÉCHEC ops::layer_norm_comme_candle_nn
+  ÉCHEC ops::rms_norm_comme_pytorch
+  ÉCHEC ops::softmax_stable_comme_pytorch
+  ÉCHEC ops::softmax_sur_la_derniere_dimension_comme_candle_nn
+  ÉCHEC tenseurs::la_diffusion_est_explicite
+  ÉCHEC tenseurs::permute_et_narrow
+  ÉCHEC tenseurs::position_dans_le_stockage
+  ÉCHEC tenseurs::produits_par_lots_diffuses
+  ÉCHEC tenseurs::reductions
+  ÉCHEC tenseurs::transpose_est_une_vue_comme_en_s4a2
+  ÉCHEC tenseurs::vues_enchainees_puis_copie
+S4b-1 : 0 réussi(s), 34 échoué(s)
+code de retour de porte.py : 101 (attendu : non nul)
+
+# code de retour : 0

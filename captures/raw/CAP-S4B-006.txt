@@ -1,0 +1,45 @@
+$ RAYON_NUM_THREADS=1 uv run python scripts/pic_memoire.py -- cargo run -q --release --manifest-path rust/Cargo.toml -p s4b1 --example experiences_s4b1 --offline --locked -- --bench
+# date 2026-12-23 10:11 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+candle 0.11.1 sur CPU, 1 fil(s)
+
+== 1. une vue ne copie rien (1024 × 1024, médiane de 21 essais)
+a : strides [1024, 1] ; aᵀ : strides [1, 1024], contigu : false
+transpose (vue) : 0.0001 ms ; contiguous (copie) : 6.732 ms
+
+== 2. produit f32 n × n : candle contre la boucle i-k-j et le tenseur de S4a-2
+n = 256 : candle 0.33 ms (101.8 GFLOP/s) ; i-k-j 1.62 ms (20.7) ; s4a2::Tensor 34.2 ms (0.98) ; résultat identique à i-k-j : true
+n = 512 : candle 2.78 ms (96.7 GFLOP/s) ; i-k-j 12.74 ms (21.1) ; s4a2::Tensor 280.4 ms (0.96) ; résultat identique à i-k-j : true
+n = 1024 : candle 22.43 ms (95.7 GFLOP/s) ; i-k-j 156.56 ms (13.7) ; s4a2::Tensor 6361.8 ms (0.34) ; résultat identique à i-k-j : true
+
+== 3. le même produit (n = 512) dans quatre formats, contre le résultat exact
+F64 : écart relatif max 0.00e0 ; 5.64 ms (47.6 GFLOP/s)
+F32 : écart relatif max 0.00e0 ; 2.76 ms (97.1 GFLOP/s)
+BF16 : écart relatif max 3.89e-3 ; 3.16 ms (85.0 GFLOP/s)
+F16 : écart relatif max 4.88e-4 ; 3.58 ms (74.9 GFLOP/s)
+
+== 4. GPT-2 124M avec candle_core::safetensors::load
+160 tenseurs lus en 637.5 ms (un essai) ; 124439808 paramètres (masques exclus)
+poids en F32 : 497759232 octets
+poids en BF16 : 248879616 octets
+
+== CSV
+date,machine,mesure,n,essais,valeur
+2026-12-23 10:11,"IA cloud Linux CPU 4 vCPU, candle 0.11.1, Rust release",candle_transpose_vue_ms,1024,21,0.0001
+2026-12-23 10:11,"IA cloud Linux CPU 4 vCPU, candle 0.11.1, Rust release",candle_contiguous_copie_ms,1024,21,6.7315
+2026-12-23 10:11,"IA cloud Linux CPU 4 vCPU, candle 0.11.1, Rust release",candle_matmul_ms_1fils,256,7,0.3297
+2026-12-23 10:11,"IA cloud Linux CPU 4 vCPU, candle 0.11.1, Rust release",ikj_matmul_ms,256,7,1.6187
+2026-12-23 10:11,"IA cloud Linux CPU 4 vCPU, candle 0.11.1, Rust release",s4a2_tensor_matmul_ms,256,3,34.2154
+2026-12-23 10:11,"IA cloud Linux CPU 4 vCPU, candle 0.11.1, Rust release",candle_matmul_ms_1fils,512,7,2.7769
+2026-12-23 10:11,"IA cloud Linux CPU 4 vCPU, candle 0.11.1, Rust release",ikj_matmul_ms,512,7,12.7376
+2026-12-23 10:11,"IA cloud Linux CPU 4 vCPU, candle 0.11.1, Rust release",s4a2_tensor_matmul_ms,512,3,280.3814
+2026-12-23 10:11,"IA cloud Linux CPU 4 vCPU, candle 0.11.1, Rust release",candle_matmul_ms_1fils,1024,5,22.4290
+2026-12-23 10:11,"IA cloud Linux CPU 4 vCPU, candle 0.11.1, Rust release",ikj_matmul_ms,1024,5,156.5604
+2026-12-23 10:11,"IA cloud Linux CPU 4 vCPU, candle 0.11.1, Rust release",s4a2_tensor_matmul_ms,1024,3,6361.7907
+2026-12-23 10:11,"IA cloud Linux CPU 4 vCPU, candle 0.11.1, Rust release",matmul_f64_ms,512,5,5.6433
+2026-12-23 10:11,"IA cloud Linux CPU 4 vCPU, candle 0.11.1, Rust release",matmul_f32_ms,512,5,2.7633
+2026-12-23 10:11,"IA cloud Linux CPU 4 vCPU, candle 0.11.1, Rust release",matmul_bf16_ms,512,5,3.1576
+2026-12-23 10:11,"IA cloud Linux CPU 4 vCPU, candle 0.11.1, Rust release",matmul_f16_ms,512,5,3.5832
+2026-12-23 10:11,"IA cloud Linux CPU 4 vCPU, candle 0.11.1, Rust release",gpt2_124m_chargement_ms,124439808,1,637.5263
+pic mémoire : 1143.8 Mio (plus gros processus de : cargo run -q --release --manifest-path rust/Cargo.toml -p s4b1 --example experiences_s4b1 --offline --locked -- --bench)
+
+# code de retour : 0
