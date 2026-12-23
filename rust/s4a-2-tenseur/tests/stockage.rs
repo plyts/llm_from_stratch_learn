@@ -9,8 +9,16 @@ fn strides_contigus() {
     assert_eq!(contiguous_strides(&[2, 3, 4]), vec![12, 4, 1]);
     assert_eq!(contiguous_strides(&[5]), vec![1]);
     assert_eq!(contiguous_strides(&[]), Vec::<usize>::new());
-    // une dimension de taille 0 ne change pas les strides des autres
-    assert_eq!(contiguous_strides(&[3, 0, 2]), vec![0, 2, 1]);
+    // comme torch.empty(3, 0, 2).stride() : une taille 0 compte pour 1 dans le pas
+    assert_eq!(contiguous_strides(&[3, 0, 2]), vec![2, 2, 1]);
+    assert_eq!(contiguous_strides(&[2, 3, 0]), vec![3, 1, 1]);
+    // aucun élément : contigu même transposé (comme PyTorch)
+    assert!(
+        Tensor::zeros(&[3, 0, 2])
+            .transpose(0, 2)
+            .unwrap()
+            .is_contiguous()
+    );
 }
 
 #[test]

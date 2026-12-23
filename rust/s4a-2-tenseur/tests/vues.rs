@@ -54,6 +54,19 @@ fn contiguous_copie_seulement_si_il_faut() {
 }
 
 #[test]
+fn une_dimension_de_taille_1_ne_compte_pas() {
+    // comme torch.zeros(3, 1, 4).transpose(0, 1).is_contiguous() == True
+    let t = tenseur("diff.x").transpose(0, 1).unwrap(); // [1, 3, 4], strides [4, 4, 1]
+    assert_eq!(t.strides(), &[4, 4, 1]);
+    assert!(t.is_contiguous());
+    assert!(t.view(&[12]).unwrap().shares_storage(&t));
+    // une tranche de la première dimension reste contiguë, avec un décalage
+    let n = tenseur("vue.a").narrow(0, 1, 1).unwrap();
+    assert!(n.is_contiguous() && n.contiguous().shares_storage(&n));
+    assert_eq!(n.view(&[3, 4]).unwrap().to_vec(), n.to_vec());
+}
+
+#[test]
 fn view_refuse_un_tenseur_non_contigu() {
     let a = tenseur("vue.a");
     let v = a.view(&[6, 4]).unwrap();

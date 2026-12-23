@@ -29,6 +29,26 @@ fn produit_plus_grand() {
 }
 
 #[test]
+fn produit_d_une_tranche() {
+    // lignes 4 à 6 de g : une vue avec un décalage ; résultat = lignes 4 à 6 de g @ h
+    let g = tenseur("mm.g").narrow(0, 4, 3).unwrap();
+    let attendu = tenseur("mm.g_h").narrow(0, 4, 3).unwrap();
+    common::assert_close(
+        &g.matmul(&tenseur("mm.h")).unwrap().to_vec(),
+        &attendu.to_vec(),
+        "g[4..7] @ h",
+    );
+    // et une tranche de colonnes de h : décalage dans le second facteur
+    let h = tenseur("mm.h").narrow(1, 5, 4).unwrap();
+    let attendu = tenseur("mm.g_h").narrow(1, 5, 4).unwrap();
+    common::assert_close(
+        &tenseur("mm.g").matmul(&h).unwrap().to_vec(),
+        &attendu.to_vec(),
+        "g @ h[:, 5..9]",
+    );
+}
+
+#[test]
 fn produits_refuses() {
     let (a, b) = (tenseur("mm.a"), tenseur("mm.b"));
     assert_eq!(
@@ -44,6 +64,14 @@ fn produits_refuses() {
         TensorError::Matmul {
             left: vec![3, 5],
             right: vec![5]
+        }
+    );
+    // un vecteur à gauche non plus (PyTorch le traiterait comme une ligne ; pas ce tenseur)
+    assert_eq!(
+        v.matmul(&b).unwrap_err(),
+        TensorError::Matmul {
+            left: vec![5],
+            right: vec![5, 2]
         }
     );
     assert_eq!(
