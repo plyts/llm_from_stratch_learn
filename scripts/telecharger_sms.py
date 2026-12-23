@@ -15,9 +15,11 @@ import argparse
 import hashlib
 import io
 import sys
-import urllib.request
 import zipfile
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import reseau  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 URL = "https://archive.ics.uci.edu/static/public/228/sms+spam+collection.zip"
@@ -42,7 +44,7 @@ def check(path: Path = DEST) -> bool:
 
 def download(path: Path = DEST) -> None:
     print(f"téléchargement de {URL}")
-    with urllib.request.urlopen(URL, timeout=60) as r:
+    with reseau.ouvrir(URL, timeout=60) as r:
         archive = r.read()
     with zipfile.ZipFile(io.BytesIO(archive)) as z:
         data = z.read(MEMBER)

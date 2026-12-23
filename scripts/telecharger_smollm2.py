@@ -20,8 +20,10 @@ from __future__ import annotations
 import argparse
 import hashlib
 import sys
-import urllib.request
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import reseau  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 REPO = "HuggingFaceTB/SmolLM2-135M"
@@ -82,7 +84,7 @@ def download(name: str, dest: Path = DEST) -> None:
     h = hashlib.sha256()
     done, next_report = 0, 0.1
     print(f"téléchargement de {REPO}@{REVISION[:7]} : {name} ({size / 1e6:.1f} Mo)")
-    with urllib.request.urlopen(url(name), timeout=60) as r, part.open("wb") as f:
+    with reseau.ouvrir(url(name), timeout=60) as r, part.open("wb") as f:
         while block := r.read(CHUNK):
             f.write(block)
             h.update(block)

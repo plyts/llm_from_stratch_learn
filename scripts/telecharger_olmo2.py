@@ -25,6 +25,9 @@ import time
 import urllib.request
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import reseau  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[1]
 REPO = "allenai/OLMo-2-0425-1B"
 REVISION = "a1847dff35000b4271fa70afc5db10fd29fedbdf"
@@ -93,7 +96,7 @@ def _fetch(name: str, part: Path, size: int) -> None:
     if done >= size:
         return
     req = urllib.request.Request(url(name), headers={"Range": f"bytes={done}-"} if done else {})
-    with urllib.request.urlopen(req, timeout=60) as r:
+    with reseau.ouvrir(req, timeout=60) as r:
         if done and r.status != 206:  # le serveur renvoie tout le fichier : on repart de zéro
             done = 0
         with part.open("ab" if done else "wb") as f:

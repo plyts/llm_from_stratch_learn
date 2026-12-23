@@ -37,6 +37,9 @@ import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import reseau  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[1]
 CHUNK = 64 * 2**20
 CORPUS = ROOT / "data" / "corpus" / "texte.txt"
@@ -129,7 +132,7 @@ def get(src: Source, name: str, start: int | None = None, end: int | None = None
             req = urllib.request.Request(url(src, name))
             if start is not None:
                 req.add_header("Range", f"bytes={start}-{end}")
-            with urllib.request.urlopen(req, timeout=120) as r:
+            with reseau.ouvrir(req, timeout=120) as r:
                 data = r.read()
             if start is not None and len(data) != end - start + 1:
                 raise OSError(f"{len(data)} octets reçus, {end - start + 1} demandés")

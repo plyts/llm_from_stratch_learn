@@ -32,6 +32,9 @@ import time
 import urllib.request
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import reseau  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[1]
 CHUNK = 1 << 20
 QWEN35 = {
@@ -123,7 +126,7 @@ def download(src: dict, name: str) -> None:
     h = hashlib.sha256()
     done, next_report = 0, 0.1
     print(f"téléchargement de {src['repo']}@{src['revision'][:7]} : {name} ({size / 1e6:.1f} Mo)")
-    with urllib.request.urlopen(url(src, name), timeout=60) as r, part.open("wb") as f:
+    with reseau.ouvrir(url(src, name), timeout=60) as r, part.open("wb") as f:
         while block := r.read(CHUNK):
             f.write(block)
             h.update(block)
@@ -141,7 +144,7 @@ def get_range(src: dict, name: str, start: int, end: int) -> bytes:
     for essai in range(4):
         try:
             req = urllib.request.Request(url(src, name), headers={"Range": f"bytes={start}-{end}"})
-            with urllib.request.urlopen(req, timeout=120) as r:
+            with reseau.ouvrir(req, timeout=120) as r:
                 data = r.read()
             if len(data) != end - start + 1:
                 raise OSError(f"{len(data)} octets reçus, {end - start + 1} demandés")

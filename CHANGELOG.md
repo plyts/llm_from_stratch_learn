@@ -10,6 +10,7 @@
 ### Corrigé
 - Tenseurs dorés S3 trop près de leur tolérance (ERR-0035) : la CI échouait sur celui de S3-7 (écart 8,88e-06 en local pour une tolérance de 1e-5). Graines changées pour des mini-modèles mieux conditionnés, tolérance inchangée : S3-7 3701 → 3712, S3-2 3201 → 3203, S3-6 3601 → 3621. Guide de S3-2 annoté (écart de l'ancien tenseur cité), bloc S3-2 rescellé.
 ### Ajouté (outillage)
+- `scripts/reseau.py` : les neuf téléchargeurs réessaient au lieu de s'arrêter sur HTTP 429 (limite de Hugging Face), 5xx ou coupure réseau, en attendant la durée annoncée par le serveur ; tests dans `tests/test_reseau.py`.
 - `scripts/marges_dores.py` : part de sa tolérance utilisée par chaque test de tenseur doré ; CAP-TEST-DORES la mesure sous cinq jeux d'instructions.
 
 ## [0.27.0] — 2026-12-23

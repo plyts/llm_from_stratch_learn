@@ -1560,6 +1560,18 @@
   "origine": "IA"
  },
  {
+  "id": "CAP-TEST-S3",
+  "fichiers": [
+   "raw/CAP-TEST-S3.txt",
+   "CAP-TEST-S3.png"
+  ],
+  "date": "2026-12-23 02:12",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "rm -rf build/rejeu && git clone -q --branch claude/clever-einstein-yrhe35 https://github.com/plyts/llm_from_stratch_learn build/rejeu && cd build/rejeu && git log -1 --format='commit %h' && { bash scripts/reproduce.sh > ../rejeu_s3.log 2>&1; rc=$?; grep -E '^==|passed|failed|PASS,|ERROR|VERDICT|régénération|vérifié|All checks|already formatted|test result|Error|error:|mutants' ../rejeu_s3.log; exit $rc; }",
+  "statut": "EXÉCUTÉ AVEC ANOMALIE",
+  "origine": "IA"
+ },
+ {
   "id": "CAP-TEST-UI",
   "fichiers": [
    "raw/CAP-TEST-UI.txt",

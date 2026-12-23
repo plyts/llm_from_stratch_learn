@@ -1,0 +1,14 @@
+$ rm -rf build/rejeu && git clone -q --branch claude/clever-einstein-yrhe35 https://github.com/plyts/llm_from_stratch_learn build/rejeu && cd build/rejeu && git log -1 --format='commit %h' && { bash scripts/reproduce.sh > ../rejeu_s3.log 2>&1; rc=$?; grep -E '^==|passed|failed|PASS,|ERROR|VERDICT|régénération|vérifié|All checks|already formatted|test result|Error|error:|mutants' ../rejeu_s3.log; exit $rc; }
+# date 2026-12-23 02:12 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+commit 0db1a88
+== 1. Environnement Python figé (uv.lock)
+== 2. Vérification de l'environnement
+=== check_env.py — rapport d'environnement ===
+== 3. Lint
+All checks passed!
+224 files already formatted
+== 3b. Poids publiés de GPT-2 124M (548 Mo), SmolLM2-135M (271 Mo), Qwen3-0.6B (1,5 Go), biais de routage de DeepSeek-V3 (61 Ko), OLMo-2-0425-1B (5,9 Go), extraits de gpt-oss-20b (0,99 Go), de GLM-4.5-Air et de Kimi K2 (1,35 Go), Qwen3.5-0.8B et en-têtes de Qwen3-Next-80B (1,77 Go) et jeu SMS (478 Ko), SHA-256 vérifiés ; rien si déjà présents
+    raise HTTPError(req.full_url, code, msg, hdrs, fp)
+urllib.error.HTTPError: HTTP Error 429: Too Many Requests
+
+# code de retour : 1

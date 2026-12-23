@@ -32,6 +32,9 @@ import time
 import urllib.request
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import reseau  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[1]
 REPO = "openai/gpt-oss-20b"
 REVISION = "6cee5e81ee83917806bbde320786a8fb61efebee"
@@ -64,7 +67,7 @@ def get(name: str, start: int | None = None, end: int | None = None) -> bytes:
             req = urllib.request.Request(url(name))
             if start is not None:
                 req.add_header("Range", f"bytes={start}-{end}")
-            with urllib.request.urlopen(req, timeout=120) as r:
+            with reseau.ouvrir(req, timeout=120) as r:
                 data = r.read()
             if start is not None and len(data) != end - start + 1:
                 raise OSError(f"{len(data)} octets reçus, {end - start + 1} demandés")
