@@ -172,7 +172,7 @@ MUTANTS = {
         "    decale.sub(&lse)",
         "    let _ = lse;\n    Ok(decale)",
     ),
-    "cross_entropy : un-chaud non retranché": (
+    "cross_entropy : one-hot non retranché": (
         "p[i * c + t] -= 1.0;",
         "p[i * c + t] -= 0.0;",
     ),

@@ -1,5 +1,5 @@
 $ uv run python scripts/mutants_s4a_3.py
-# date 2026-12-23 06:52 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+# date 2026-12-23 07:51 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
 tué     topo : nœud partagé parcouru plusieurs fois                    22 réussi(s), 2 échoué(s)
         tué par : scalaire::graphe_en_losange, scalaire::une_variable_utilisee_plusieurs_fois
 tué     topo : nœud rangé avant ses parents (préfixe)                  6 réussi(s), 18 échoué(s)
@@ -72,7 +72,7 @@ tué     log_softmax : Σ g oublié                                       23 ré
         tué par : tenseur::log_softmax_contre_pytorch
 tué     log_softmax : ln Σ exp non retranché                           20 réussi(s), 4 échoué(s)
         tué par : mlp::entropie_croisee_de_logits_uniformes, mlp::perte_et_gradients_contre_pytorch, mlp::trois_pas_de_sgd, tenseur::log_softmax_contre_pytorch
-tué     cross_entropy : un-chaud non retranché                         21 réussi(s), 3 échoué(s)
+tué     cross_entropy : one-hot non retranché                          21 réussi(s), 3 échoué(s)
         tué par : mlp::entropie_croisee_de_logits_uniformes, mlp::perte_et_gradients_contre_pytorch, mlp::trois_pas_de_sgd
 tué     cross_entropy : gradient non divisé par N                      21 réussi(s), 3 échoué(s)
         tué par : mlp::entropie_croisee_de_logits_uniformes, mlp::perte_et_gradients_contre_pytorch, mlp::trois_pas_de_sgd

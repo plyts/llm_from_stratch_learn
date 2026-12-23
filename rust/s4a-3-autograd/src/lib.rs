@@ -621,7 +621,7 @@ fn vjp(op: &Op, y: &Tensor, g: &Tensor) -> Result<Vec<(Var, Tensor)>, TensorErro
             vec![(a.clone(), g.sub(&y.map(f32::exp).mul(&somme)?)?)]
         }
         Op::CrossEntropy(a, cibles) => {
-            // d perte / d logits = (softmax − un-chaud) / N, fois le gradient reçu
+            // d perte / d logits = (softmax − one-hot) / N, fois le gradient reçu
             let x = val(a);
             let (n, c) = (x.shape()[0], x.shape()[1]);
             let mut p = log_softmax_valeur(&x)?.map(f32::exp).to_vec();

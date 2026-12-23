@@ -1,0 +1,42 @@
+$ PORTE_MASQUER=1 uv run python scripts/demo_porte_reference.py S4a-3
+# date 2026-12-23 07:46 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+### 1. Porte S4a-3 fermée : élève sans réponse
+SKIP  E1 Une expression, deux points (pas de réponse ou exception)
+SKIP  E2 unbroadcast à la main (pas de réponse ou exception)
+SKIP  E3 grad_tape (pas de réponse ou exception)
+SKIP  E4 matmul_backward (pas de réponse ou exception)
+SKIP  E5 cross_entropy (pas de réponse ou exception)
+SKIP  E6 train_linear à corriger (pas de réponse ou exception)
+SKIP  E7 Explication notée (pas de réponse ou exception)
+SKIP  E8 Cartes Anki J+1 (pas de réponse ou exception)
+
+Fragments gagnés : 0/8 (présentés dans le désordre)
+
+### 2. Porte S4a-3 avec les solutions de référence (fragments masqués)
+PASS  E1 Une expression, deux points
+PASS  E2 unbroadcast à la main
+PASS  E3 grad_tape
+PASS  E4 matmul_backward
+PASS  E5 cross_entropy
+PASS  E6 train_linear à corriger
+PASS  E7 Explication notée
+PASS  E8 Cartes Anki J+1
+
+Fragments gagnés : 8/8 (présentés dans le désordre)
+  [Graphe, ordre, accumulation, diffusion : pourquoi] ■■■
+  [Le compilateur comme relecteur, et ce qu'il ne voit pas] ■■■
+  [Gradient d'un produit par lots] ■■■
+  [Diffusion : ramener un gradient à sa forme] ■■■
+  [log_softmax et entropie croisée] ■■■
+  [Révision J+1] ■■■
+  [Ordre topologique et accumulation] ■■■
+  [Backward à la main : chaîne, accumulation, relu] ■■■
+
+Tous les exercices sont réussis. Remets les fragments dans l'ordre logique du module,
+joins-les par des tirets, puis : python porte.py open S4a-4 <clé>
+
+### 3. Mauvaise clé pour le bloc suivant
+Le bloc S4a-4 n'est pas encore scellé dans le dépôt (pas encore produit).
+Clé : INCORRECTE
+
+# code de retour : 0

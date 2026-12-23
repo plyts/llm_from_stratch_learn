@@ -233,15 +233,15 @@ window.PARCOURS = [
     "id": "S4a-2",
     "titre": "Tenseur fait main",
     "ouvert_par": "S4a-1",
-    "produit": false,
-    "fichier": null
+    "produit": true,
+    "fichier": "S4a-2.html"
    },
    {
     "id": "S4a-3",
     "titre": "Autograd fait main",
     "ouvert_par": "S4a-2",
-    "produit": false,
-    "fichier": null
+    "produit": true,
+    "fichier": "S4a-3.html"
    },
    {
     "id": "S4a-4",

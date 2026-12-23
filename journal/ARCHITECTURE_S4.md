@@ -2,8 +2,9 @@
 
 Statut : PROPOSÉ (2026-12-23), avant le premier module S4a-1. Chaque point sera marqué EXÉCUTÉ ET
 VÉRIFIÉ quand une capture le prouvera. État au 2026-12-23 : crates S4a-1, S4a-2, S4a-3 et porte-rs
-EXÉCUTÉES ET VÉRIFIÉES (CAP-S4A-001 à 013, CAP-LOCK-S4a-1, CI) ; bloc S4a-1 scellé avec la clé de
-S3-EXAM ; blocs S4a-2 et S4a-3 pas encore scellés (bancs mesurés : CAP-S4A-009 et 013).
+EXÉCUTÉES ET VÉRIFIÉES (CAP-S4A-001 à 013, CAP-LOCK-S4a-1 à S4a-3, CI) ; blocs scellés en chaîne :
+S4a-1 avec la clé de S3-EXAM, S4a-2 avec celle de S4a-1, S4a-3 avec celle de S4a-2. Restent S4a-4 (GPT-2
+CPU en Rust) et l'examen S4a, dont la clé ouvrira S4b.
 
 ## 1. Crates
 

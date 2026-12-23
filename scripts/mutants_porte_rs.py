@@ -125,7 +125,11 @@ MUTANTS = {
         "        } else if c == '\"' {\n            dans_chaine = true;",
         "        } else if c == '\\u{0}' {\n            dans_chaine = true;",
     ),
-    "JSON : échappement ignoré": (L, "                echappe = true;", "                echappe = false;"),
+    "JSON : échappement ignoré": (
+        L,
+        "                echappe = true;",
+        "                echappe = false;",
+    ),
     "JSON : -Infinity oublié": (
         L,
         '["-Infinity", "Infinity", "NaN"]',

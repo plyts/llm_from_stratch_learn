@@ -444,6 +444,18 @@
   "origine": "IA"
  },
  {
+  "id": "CAP-LOCK-S4a-3",
+  "fichiers": [
+   "raw/CAP-LOCK-S4a-3.txt",
+   "CAP-LOCK-S4a-3.png"
+  ],
+  "date": "2026-12-23 07:46",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "PORTE_MASQUER=1 uv run python scripts/demo_porte_reference.py S4a-3",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
   "id": "CAP-S1-001",
   "fichiers": [
    "raw/CAP-S1-001.txt",
@@ -1565,7 +1577,7 @@
    "raw/CAP-S4A-012.txt",
    "CAP-S4A-012.png"
   ],
-  "date": "2026-12-23 06:52",
+  "date": "2026-12-23 07:51",
   "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
   "commande": "uv run python scripts/mutants_s4a_3.py",
   "statut": "EXÉCUTÉ ET VÉRIFIÉ",
