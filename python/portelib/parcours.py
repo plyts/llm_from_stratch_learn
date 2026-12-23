@@ -129,6 +129,7 @@ PRODUITS = {
     "S4a-EXAM": "S4a-EXAM.html",
     "S4b-1": "S4b-1.html",
     "S4b-2": "S4b-2.html",
+    "S4-EXAM": "S4-EXAM.html",
 }
 
 

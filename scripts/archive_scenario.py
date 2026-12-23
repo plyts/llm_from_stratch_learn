@@ -4,9 +4,10 @@
 
 Contenu : guides publics, blocs scellés et portes du scénario (dans `locked/` et
 `guides/assets/locked/`, les blocs du scénario seulement), captures (toutes : instantané du dépôt
-à la fin du scénario), compagnons publics et glossaire, publications rédigées (FR/EN), code,
-tests, journal, rapport, et un MANIFEST.txt (SHA-256 de chaque fichier). Aucune clé en clair : les
-blocs restent chiffrés, l'archive n'apporte rien de plus que le dépôt.
+à la fin du scénario), compagnons publics et glossaire, publications rédigées (FR/EN), code Python
+et Rust, mesures (`benchmarks/`), tests, journal, rapport, et un MANIFEST.txt (SHA-256 de chaque
+fichier). Aucune clé en clair : les blocs restent chiffrés, l'archive n'apporte rien de plus que le
+dépôt.
 """
 
 from __future__ import annotations
@@ -35,6 +36,8 @@ COMMUN = [
     "scripts/",
     "python/",
     "golden/",
+    "rust/",
+    "benchmarks/",
     "tests/",
     "guides/",
     "secours/README.md",

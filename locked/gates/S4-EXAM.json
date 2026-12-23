@@ -1,0 +1,509 @@
+{
+ "format": 1,
+ "porte": "S4-EXAM",
+ "titre": "Examen S4 : Rust, du tenseur fait main aux modèles en candle",
+ "bloc_suivant": "S5-1",
+ "genere_le": "2026-12-23",
+ "exercices": [
+  {
+   "id": "E1",
+   "type": "calcul",
+   "etape": "Partie 1 : des vues candle à la main (S4b-1)",
+   "titre": "Trois vues candle",
+   "enonce": "`t` est contigu, de forme [3, 5, 2] (`Tensor::arange(0f32, 30.0, &dev)?.reshape((3, 5, 2))?`). Sans exécuter de code, donne pour\n\n```rust\nlet v = t.transpose(1, 0)?.permute((0, 2, 1))?.narrow(2, 1, 2)?;\n```\n\nses strides, son décalage (`v.layout().start_offset()`), 1 si `v.is_contiguous()` vaut vrai et 0 sinon, puis la position dans le stockage de l'élément v[2, 0, 1]. Vérifie ensuite avec candle (`v.stride()`, `v.layout()`, `v.is_contiguous()`). `E1 = [stride0, stride1, stride2, décalage, contigu, position]` dans `exercises/S4-EXAM/reponses.toml`.",
+   "donnees": {
+    "forme": [
+     3,
+     5,
+     2
+    ],
+    "vues": [
+     [
+      "transpose",
+      1,
+      0
+     ],
+     [
+      "permute",
+      [
+       0,
+       2,
+       1
+      ]
+     ],
+     [
+      "narrow",
+      2,
+      1,
+      2
+     ]
+    ],
+    "indice": [
+     2,
+     0,
+     1
+    ]
+   },
+   "indices": [
+    "Comme en S4a-2 : transpose et permute réordonnent les strides avec les tailles ; narrow avance le décalage de début × stride.",
+    "candle ignore les dimensions de taille 1 et le décalage pour dire « contigu » : seuls comptent les strides des autres dimensions.",
+    "La position vaut le décalage plus la somme des indices multipliés par les strides de la vue finale ; arange la rend lisible : v.i(...) vaut la position."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "SoCOXITbKtdy20CthlZsgA==",
+    "nonce": "uIWX7lqPfifdM7qy",
+    "aad": "S4-EXAM/E1",
+    "ct": "yrSmqBpTpXGTunTjqP5tdhUGa11Yz0QwZMc1UF3ZUHayd4ZcVwbTO56ezE/QAvBllJvfKuCsNoaHgUooVKR/QKCRU7kEK9AI1A3Lbwpyk0TJbsns+FxMa0ITASygbxSg"
+   }
+  },
+  {
+   "id": "E2",
+   "type": "calcul",
+   "etape": "Partie 2 : ce que coûtent un Llama ou un Qwen3 (S4b-2)",
+   "titre": "Compter un Llama ou un Qwen3",
+   "enonce": "Un modèle d'architecture Llama 3 (pas de QK-norm) a vocab = 95168, d = 384, 12 blocs, 6 têtes de requête de head_dim = 64, 3 têtes kv, hidden = 1024 (SwiGLU), tête de sortie liée aux plongements. Aucune projection n'a de biais ; chaque bloc a deux RMSNorm (gain seul), plus une norme finale. Donne son nombre de paramètres, puis les octets du cache KV en bf16 pour une séquence de 1024 tokens (K et V, tous les blocs). `E2 = [paramètres, octets_cache_kv]` dans `exercises/S4-EXAM/reponses.toml`.",
+   "donnees": {
+    "config": {
+     "vocab": 95168,
+     "d": 384,
+     "n_layer": 12,
+     "n_head": 6,
+     "n_kv": 3,
+     "head_dim": 64,
+     "hidden": 1024,
+     "liee": true,
+     "qk_norm": false
+    },
+    "tokens": 1024
+   },
+   "indices": [
+    "Un bloc : q_proj d × têtes·head_dim, k_proj et v_proj d × kv·head_dim, o_proj têtes·head_dim × d ; puis gate, up, down : 3·d·hidden.",
+    "Ajoute les deux RMSNorm du bloc (2d), la norme finale (d), les plongements (vocab·d) et la tête seulement si elle n'est pas liée. Vérifie sur SmolLM2-135M : 134 515 008 ; Qwen3-0.6B : 596 049 920.",
+    "Cache : 2 (K et V) × blocs × têtes kv × head_dim × tokens × 2 octets ; les têtes de requête n'y sont pas."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "EtvaSly0ro8RzXIOq6Fq6Q==",
+    "nonce": "aMm7SkK38GggLnQp",
+    "aad": "S4-EXAM/E2",
+    "ct": "tuTF+gGy2THbOp/G/1UUN79z3tZgaqQYHy6mLTDH2ecOs2w8UL8P+HRUwVoOSEhJw6IFKdadjQfHdkdHEqO4R7hIVGYtz3cTrdwxPLZduFPf/H+3jzobjCT0mLCFSB+3/9EmkZ8XsumQr+s="
+   }
+  },
+  {
+   "id": "E3",
+   "type": "code",
+   "etape": "Partie 3 : tirer un token sans bibliothèque (S4a-4)",
+   "titre": "sample",
+   "enonce": "Dans `exercises/S4-EXAM/porte/src/lib.rs`, écris `pub fn sample(logits: &[f32], temperature: f64, top_k: usize, u: f64) -> usize`, la règle du `Sampler` de S4a-4 avec u donné : ids triés par logit décroissant (à égalité, le plus petit id d'abord), les top_k premiers gardés ; poids exp((logit − max) / température) en f64 ; on rend le premier id, dans cet ordre, dont la somme cumulée des poids dépasse u × la somme. La porte l'appelle sur six cas cachés, du genre de ceux-ci :\n\n1. logits [-0.625, -0.625, -1.5, 0.625, -1.5, -0.625, 0.75, 1.375], température 0.5, top-k 5, u = 0.603\n2. logits [-1.25, 1.375, -1.375, 0.75, 1.375, 0.375, -1.125, 1.375], température 1.25, top-k 4, u = 0.108\n3. logits [0.5, 0.5, -0.125, 0.5, 0.125, 1.25], température 0.75, top-k 2, u = 0.061\n4. logits [0.875, 0.0, 0.0, -0.5, 0.0, 1.0, 0.625], température 0.5, top-k 2, u = 0.215\n5. logits [1.125, 1.125, 1.25, -0.5, -0.125, -0.625], température 1.25, top-k 3, u = 0.542\n6. logits [1.25, 1.25, 1.125, 1.5, -1.0, 1.125, -1.375, 1.125, 1.0], température 0.5, top-k 6, u = 0.716",
+   "donnees": {
+    "cas": [
+     {
+      "logits": [
+       -0.625,
+       -0.625,
+       -1.5,
+       0.625,
+       -1.5,
+       -0.625,
+       0.75,
+       1.375
+      ],
+      "t": 0.5,
+      "k": 5,
+      "u": 0.603
+     },
+     {
+      "logits": [
+       -1.25,
+       1.375,
+       -1.375,
+       0.75,
+       1.375,
+       0.375,
+       -1.125,
+       1.375
+      ],
+      "t": 1.25,
+      "k": 4,
+      "u": 0.108
+     },
+     {
+      "logits": [
+       0.5,
+       0.5,
+       -0.125,
+       0.5,
+       0.125,
+       1.25
+      ],
+      "t": 0.75,
+      "k": 2,
+      "u": 0.061
+     },
+     {
+      "logits": [
+       0.875,
+       0.0,
+       0.0,
+       -0.5,
+       0.0,
+       1.0,
+       0.625
+      ],
+      "t": 0.5,
+      "k": 2,
+      "u": 0.215
+     },
+     {
+      "logits": [
+       1.125,
+       1.125,
+       1.25,
+       -0.5,
+       -0.125,
+       -0.625
+      ],
+      "t": 1.25,
+      "k": 3,
+      "u": 0.542
+     },
+     {
+      "logits": [
+       1.25,
+       1.25,
+       1.125,
+       1.5,
+       -1.0,
+       1.125,
+       -1.375,
+       1.125,
+       1.0
+      ],
+      "t": 0.5,
+      "k": 6,
+      "u": 0.716
+     }
+    ]
+   },
+   "indices": [
+    "Trie des indices, pas des logits : sort_by avec total_cmp, puis then(a.cmp(&b)) pour les ex aequo.",
+    "Diviser par la température : T < 1 creuse les écarts, T > 1 les aplatit.",
+    "Les poids n'ont pas besoin d'être normalisés : compare u × somme à la somme cumulée."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "ZlYzzA0bv0RYTqkcP5e0Yg==",
+    "nonce": "Nau/vFGVJxUX/2wV",
+    "aad": "S4-EXAM/E3",
+    "ct": "6XgrkSTeBDTJw2NbzEerExD+nxtaHOubBT+82f7SwS/mglvDLoWVdpZJ7UUnW5UZe9G2jhlxVgomYt60AMC01dqh17B1hlUPWdF7ByWgyZgi0O3cPBX6JcG8hTVqLQX+NWkZBNdowA=="
+   }
+  },
+  {
+   "id": "E4",
+   "type": "code",
+   "etape": "Partie 4 : l'autograd de candle (S4b-1)",
+   "titre": "gradient",
+   "enonce": "Dans `exercises/S4-EXAM/porte/src/lib.rs`, écris `pub fn gradient(x: &[f32], n: usize, d: usize, w: &[f32], k: usize) -> Result<Vec<f32>>` avec l'autograd de candle : le gradient de L = moyenne(tanh(x @ W)²) par rapport à W, x de forme [n, d], W de forme [d, k], rendu ligne par ligne. La porte compare floor(1000·g).",
+   "donnees": {
+    "n": 3,
+    "d": 4,
+    "k": 2,
+    "x": [
+     1.0,
+     -0.125,
+     0.625,
+     0.625,
+     1.0,
+     0.0,
+     -0.375,
+     0.875,
+     -0.125,
+     0.0,
+     0.375,
+     -0.125
+    ],
+    "w": [
+     2.0,
+     0.625,
+     -1.125,
+     1.75,
+     0.0,
+     -0.25,
+     -2.0,
+     -0.375
+    ]
+   },
+   "indices": [
+    "W devient une Var (Var::from_slice) ; x reste un Tensor.",
+    "perte.backward()? rend un GradStore ; grads.get(&w) donne le gradient (Option).",
+    "Vérifie une valeur avec S4a-3 : dL/dz = 2 tanh(z)(1 − tanh²(z)) / (n·k), puis dW = xᵀ · dL/dz."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "qjRdrLY9CrAl+6RFGUabrQ==",
+    "nonce": "BHFUQR7BfaaVVfDX",
+    "aad": "S4-EXAM/E4",
+    "ct": "82Ld4+i+OxI3TlHLvY2oj8n+zAJLWL70/13z2YHy9qJIqLMwYtIWhl4OQ8BT0SIrBFsQnh9YQJfUl0KTWAULyFNJo73ieYNkIbqV5bYUI9O0LGWI9oVvp/HC7Q=="
+   }
+  },
+  {
+   "id": "E5",
+   "type": "code",
+   "etape": "Partie 5 : le routeur de DeepSeek-V3 (S4b-2)",
+   "titre": "router",
+   "enonce": "Dans `exercises/S4-EXAM/porte/src/lib.rs`, écris `pub fn router(s: &[f32], biais: &[f32], groupes: usize, gardes: usize, k: usize, echelle: f64) -> Vec<(usize, f32)>` : s sont les scores (déjà passés par la sigmoïde), biais le biais de correction, qui sert seulement à choisir. Un groupe vaut la somme de ses deux meilleurs s + biais ; on garde les `gardes` meilleurs groupes, puis les k meilleurs experts permis selon s + biais. Poids : s / Σ s des choisis × echelle. Rends (expert, poids) du plus haut s + biais au plus bas. La porte l'appelle sur trois cas cachés (8, 12 et 16 experts) et compare les experts, puis floor(1000·poids).",
+   "donnees": {
+    "cas": [
+     {
+      "s": [
+       0.2987842857837677,
+       0.35595980286598206,
+       0.6648021936416626,
+       0.9789863228797913,
+       0.6562393307685852,
+       0.7849361896514893,
+       0.10697466880083084,
+       0.5643327832221985
+      ],
+      "biais": [
+       -0.06157594174146652,
+       0.09473742544651031,
+       0.05160536617040634,
+       0.08736713975667953,
+       -0.06427131593227386,
+       0.048256926238536835,
+       -0.026042254641652107,
+       -0.047404564917087555
+      ],
+      "groupes": 4,
+      "gardes": 2,
+      "k": 3,
+      "echelle": 2.5
+     },
+     {
+      "s": [
+       0.3175199329853058,
+       0.5180768370628357,
+       0.6731115579605103,
+       0.7157971262931824,
+       0.5724459886550903,
+       0.9234614968299866,
+       0.2752287685871124,
+       0.37790006399154663,
+       0.5491170883178711,
+       0.9285067915916443,
+       0.033905550837516785,
+       0.6789078116416931
+      ],
+      "biais": [
+       -0.08562413603067398,
+       -0.09330607950687408,
+       0.07225283980369568,
+       0.07540622353553772,
+       -0.047182291746139526,
+       0.0810837671160698,
+       -0.17253875732421875,
+       0.04711976274847984,
+       -0.06500241905450821,
+       0.0458793006837368,
+       0.0348617248237133,
+       0.04107159376144409
+      ],
+      "groupes": 3,
+      "gardes": 1,
+      "k": 2,
+      "echelle": 1.5
+     },
+     {
+      "s": [
+       0.62925124168396,
+       0.8121150135993958,
+       0.6415920853614807,
+       0.6479467749595642,
+       0.32145512104034424,
+       0.18834926187992096,
+       0.38600605726242065,
+       0.4434238076210022,
+       0.2672909200191498,
+       0.8369418382644653,
+       0.6424733400344849,
+       0.7365244626998901,
+       0.18705527484416962,
+       0.761554479598999,
+       0.1499701738357544,
+       0.7562739253044128
+      ],
+      "biais": [
+       0.12174171954393387,
+       -0.08626794815063477,
+       -0.05862222611904144,
+       0.17165689170360565,
+       -0.05603655427694321,
+       0.0280130747705698,
+       -0.059249863028526306,
+       -0.021417854353785515,
+       0.09791486710309982,
+       0.029442407190799713,
+       0.06654738634824753,
+       -0.13046862185001373,
+       -0.02638894133269787,
+       0.026137711480259895,
+       0.006234949454665184,
+       0.0792815238237381
+      ],
+      "groupes": 4,
+      "gardes": 2,
+      "k": 4,
+      "echelle": 1.0
+     }
+    ]
+   },
+   "indices": [
+    "Calcule ch = s + biais en f64 ; trie les groupes par la somme de leurs deux meilleurs ch.",
+    "Les poids prennent s, pas ch : le biais équilibre la charge sans changer la contribution d'un expert.",
+    "Le cas à 12 experts a des groupes de 4 : « meilleur seul », « deux meilleurs » et « somme de tous » n'y gardent pas le même groupe (ERR-0054)."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "LlX2WuKqbBIwahcUs8L38A==",
+    "nonce": "gGLG6JCfsvGrsSNn",
+    "aad": "S4-EXAM/E5",
+    "ct": "VFpQEBHHv6+sRv9irWS6V6hLDjpE/Lay/gRkJf9wnUAXQJTBlsTT7atHXHZC3mYQNtIIi/EiB1YdoIKS1wmoHf9eh/Zsyh0HN+iVzcxMNiGwnO5nCl2DAiljPRhgg5A="
+   }
+  },
+  {
+   "id": "E6",
+   "type": "bug",
+   "etape": "Partie 6 : le compilateur comme relecteur, avec candle (S4b-1)",
+   "titre": "attention à corriger",
+   "enonce": "Copie cette fonction dans `exercises/S4-EXAM/porte/src/lib.rs` (à la place du `todo!()`). Elle contient deux erreurs : une que le compilateur voit, une qu'il ne voit pas. Corrige les deux : `attention` doit rendre l'attention causale multi-têtes de GPT-2 (avant c_proj) pour qkv [t, 3d] rangé ligne par ligne (q, puis k, puis v), sortie [t, d] ligne par ligne. La porte l'appelle sur un qkv caché et compare floor(1000·y).\n\n```rust\npub fn attention(qkv: &[f32], t: usize, d: usize, n_head: usize) -> Result<Vec<f32>> {\n    let dev = Device::Cpu;\n    let qkv = Tensor::from_slice(qkv, (t, 3 * d), &dev)?;\n    let hd = d / n_head;\n    let tetes = |k: usize| -> Result<Tensor> {\n        qkv.narrow(1, k * d, d)?\n            .reshape((t, n_head, hd))?\n            .transpose(0, 1)?\n            .contiguous()\n    };\n    let (q, k, v) = (tetes(0), tetes(1), tetes(2));\n    let scores = (q.matmul(&k.t()?)? / (d as f64).sqrt())?;\n    let masque: Vec<u8> = (0..t)\n        .flat_map(|i| (0..t).map(move |j| u8::from(j <= i)))\n        .collect();\n    let masque = Tensor::from_vec(masque, (t, t), &dev)?.broadcast_as(scores.shape())?;\n    let moins_inf = Tensor::new(f32::NEG_INFINITY, &dev)?.broadcast_as(scores.shape())?;\n    let poids = candle_nn::ops::softmax(&masque.where_cond(&scores, &moins_inf)?, D::Minus1)?;\n    poids\n        .matmul(&v)?\n        .transpose(0, 1)?\n        .reshape((t, d))?\n        .flatten_all()?\n        .to_vec1::<f32>()\n}\n```",
+   "donnees": {
+    "code_bogue": "pub fn attention(qkv: &[f32], t: usize, d: usize, n_head: usize) -> Result<Vec<f32>> {\n    let dev = Device::Cpu;\n    let qkv = Tensor::from_slice(qkv, (t, 3 * d), &dev)?;\n    let hd = d / n_head;\n    let tetes = |k: usize| -> Result<Tensor> {\n        qkv.narrow(1, k * d, d)?\n            .reshape((t, n_head, hd))?\n            .transpose(0, 1)?\n            .contiguous()\n    };\n    let (q, k, v) = (tetes(0), tetes(1), tetes(2));\n    let scores = (q.matmul(&k.t()?)? / (d as f64).sqrt())?;\n    let masque: Vec<u8> = (0..t)\n        .flat_map(|i| (0..t).map(move |j| u8::from(j <= i)))\n        .collect();\n    let masque = Tensor::from_vec(masque, (t, t), &dev)?.broadcast_as(scores.shape())?;\n    let moins_inf = Tensor::new(f32::NEG_INFINITY, &dev)?.broadcast_as(scores.shape())?;\n    let poids = candle_nn::ops::softmax(&masque.where_cond(&scores, &moins_inf)?, D::Minus1)?;\n    poids\n        .matmul(&v)?\n        .transpose(0, 1)?\n        .reshape((t, d))?\n        .flatten_all()?\n        .to_vec1::<f32>()\n}\n",
+    "t": 3,
+    "d": 4,
+    "n_head": 2,
+    "qkv": [
+     -0.375,
+     -1.125,
+     -0.375,
+     0.25,
+     -1.75,
+     0.375,
+     1.5,
+     -1.375,
+     0.25,
+     0.5,
+     -0.875,
+     -0.875,
+     1.125,
+     0.875,
+     1.375,
+     1.0,
+     0.25,
+     -1.25,
+     1.5,
+     0.5,
+     -1.625,
+     -0.875,
+     -0.75,
+     1.125,
+     1.375,
+     -0.375,
+     0.5,
+     0.375,
+     1.625,
+     -0.5,
+     1.375,
+     -1.5,
+     -0.375,
+     0.125,
+     0.5,
+     1.875
+    ]
+   },
+   "indices": [
+    "Lis l'erreur de cargo : sur quel type la méthode est-elle appelée ? Que fait `?` à un Result ?",
+    "Une fois compilé, compare avec attention_causale de rust/s4b-1-candle (ou le MultiHeadAttention de S1-4) sur un petit qkv.",
+    "Chaque tête : q·kᵀ / √(taille d'une tête), masque j ≤ i, softmax sur la dernière dimension (les clés)."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "NkTAQxdCEABpRj1X+C5VpQ==",
+    "nonce": "NV3ZZlqNLI4HXQwr",
+    "aad": "S4-EXAM/E6",
+    "ct": "KiS/WYDFtuMPwJz3mzTUWoea9RV0CkIa0UvzRCac59qxBEGB0upCpm6hi5xpOKlJ5SfI0qko7tIYH7VE5aPnDEzDBhrF88YG2d7DlTipuKSAZD5dfPpfmsajlmGu1tKK6Mo1eW6Y79Fw8idbTpo="
+   }
+  },
+  {
+   "id": "E7",
+   "type": "expliquer",
+   "etape": "Partie 7 : oral de synthèse",
+   "titre": "Oral de synthèse",
+   "enonce": "Explique au tuteur (15 à 25 lignes), sans notes, le chemin de S4 : ce que tu as écrit à la main en S4a (tenseur, autograd, GPT-2), ce que candle a remplacé en S4b, et ce qui n'a pas changé : les mêmes valeurs dorées en float64 et les mêmes tests d'équivalence d'une implémentation à l'autre. Puis quatre architectures dans un même code (GPT-2, Llama 3, Qwen3, MoE de type DeepSeek-V3) : ce qui est commun, ce qui change. Avec des chiffres de tes captures (écarts, marges, vitesses, mutants), et les limites : float32 sur CPU, tolérance des vrais poids et sa raison, ce qui reste à faire sur ton GPU. Grille /20 : exactitude 8, liens entre modules 6, limites 4, clarté 2. Note ≥ 16 -> jeton `E7 = \"...\"`.",
+   "donnees": {
+    "sel_tuteur": "c19ffac735ded10b",
+    "note_min": 16
+   },
+   "indices": [
+    "Suis un seul calcul de bout en bout : l'attention, écrite en boucles en S4a-4, en vues et where_cond en S4b-1, puis avec des têtes groupées et un cache en S4b-2.",
+    "Chiffres mesurés : GPT-2 124M de S4a-4 à 2,5e-6 relatif de PyTorch (CAP-S4A-018) ; invite de 32 tokens, 1965,7 ms à la main contre 161,1 ms avec candle (CAP-S4B-011) ; écart de SmolLM2 expliqué contre float64 (ERR-0053).",
+    "Limites : les mesures sont celles d'un CPU partagé à 4 vCPU ; rien n'a tourné sur un GPU par l'IA ; les vrais poids sont comparés à 1e-4, les dorés à 1e-5."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "/MoT2sWUjuoDmBehorJQIQ==",
+    "nonce": "EXSObc7ryoiyQ/OU",
+    "aad": "S4-EXAM/E7",
+    "ct": "5uqP21qbiUmRhiGOHXEueLNCWJ96II6jY7BvBItQjuzc2VKZiJUmSdW5cHAJL6v18OI1KdB7jIuXKXWjz9STVVXTSx1Z2FNKZDizP0BZfz4="
+   }
+  },
+  {
+   "id": "E8",
+   "type": "anki",
+   "etape": "Révision J+7",
+   "titre": "Cartes Anki J+7",
+   "enonce": "Au moins 7 jours après le début de S4b-1, sans notes : `E8 = [r1, r2, r3, r4]`.",
+   "donnees": {
+    "cartes": [
+     "Décalage de narrow(1, 2, 3) sur un tenseur contigu de forme [4, 5] ?",
+     "Méthode qui change la forme sans copie et refuse un tenseur non contigu ?",
+     "Bits de mantisse explicites du f16 ?",
+     "Fonction candle qui colle des tenseurs le long d'une dimension (cache KV) ?"
+    ],
+    "idx": [
+     68,
+     23,
+     58,
+     85
+    ]
+   },
+   "indices": [
+    "Révise les paquets companions/anki/S4a-1.csv à S4a-4.csv, S4b-1.csv et S4b-2.csv.",
+    "La réponse attendue est le début du dos de la carte, avant le tiret long.",
+    "Les nombres sans guillemets ni espaces, les mots entre guillemets."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "Q+Pu2vn36z6eyCzS1Z8qnA==",
+    "nonce": "fR+b3fS1IE2yBzEb",
+    "aad": "S4-EXAM/E8",
+    "ct": "ZJi2PzM+VoHmoGz8h3abt+7zGf5n7P3S0XFN8UGxVjIy8HQWKUFvtlvo50jmI/ZfHiiCniPlyE2xVi7Ka2fN/K8="
+   }
+  }
+ ],
+ "cle": {
+  "kdf": "pbkdf2-sha256",
+  "iter": 200000,
+  "salt": "vheseFuRZn1Rw77vKnGmIw==",
+  "hash": "54INo5XIhhv3TJ0xjsABVqQ8P2iPAcT1DxRIDmsoKaQ="
+ }
+}

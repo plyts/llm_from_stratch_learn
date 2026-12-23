@@ -198,6 +198,18 @@ Ce qui a été fait, et les décisions prises en route :
   RMSNorm en float64 écrite dans le test (`LlamaRMSNorm` passe en float32 même sur une entrée
   float64 : écart de 1e-7 mesuré). L'erreur visible de E6 (un `?` manquant) donne E0599 seul.
 
+## 5f. Examen S4 (S4-EXAM) — bloc scellé le 2026-12-23
+
+- Même mécanisme que l'examen S4a : chaque exercice est tiré par le générateur de son module (sous-graine
+  de l'examen), sa réponse de référence est celle du module, et le Rust de référence reprend mot pour
+  mot les fonctions des solutions des modules.
+- Choix des exercices : l'examen S4a a déjà repris S4a-1 à S4a-4 ; celui-ci prend surtout S4b (vues
+  candle, comptes d'un Llama ou d'un Qwen3, `gradient`, `router`, `attention` à corriger) et garde
+  `sample` (S4a-4), écrit sans bibliothèque, pour relier les deux moitiés. Une seule crate, qui déclare
+  candle 0.11.1 comme les portes de S4b ; les quatre noms de fonctions ne se recouvrent pas.
+- E2 vient de l'E1 de S4b-2 : l'énoncé est renuméroté (« `E2 = [...]` »), un test le vérifie.
+- La clé ouvrira S5-1 (`NEXT_BLOCK`), pas encore produit.
+
 ## 6. Ce qui reste à confirmer avec l'élève
 
 - S3-Jev (option) : fermé tant que l'élève ne l'a pas confirmé.

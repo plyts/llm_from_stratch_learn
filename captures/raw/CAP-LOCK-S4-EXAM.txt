@@ -1,0 +1,42 @@
+$ PORTE_MASQUER=1 uv run python scripts/demo_porte_reference.py S4-EXAM
+# date 2026-12-23 11:57 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+### 1. Porte S4-EXAM fermée : élève sans réponse
+SKIP  E1 Trois vues candle (pas de réponse ou exception)
+SKIP  E2 Compter un Llama ou un Qwen3 (pas de réponse ou exception)
+SKIP  E3 sample (pas de réponse ou exception)
+SKIP  E4 gradient (pas de réponse ou exception)
+SKIP  E5 router (pas de réponse ou exception)
+SKIP  E6 attention à corriger (pas de réponse ou exception)
+SKIP  E7 Oral de synthèse (pas de réponse ou exception)
+SKIP  E8 Cartes Anki J+7 (pas de réponse ou exception)
+
+Fragments gagnés : 0/8 (présentés dans le désordre)
+
+### 2. Porte S4-EXAM avec les solutions de référence (fragments masqués)
+PASS  E1 Trois vues candle
+PASS  E2 Compter un Llama ou un Qwen3
+PASS  E3 sample
+PASS  E4 gradient
+PASS  E5 router
+PASS  E6 attention à corriger
+PASS  E7 Oral de synthèse
+PASS  E8 Cartes Anki J+7
+
+Fragments gagnés : 8/8 (présentés dans le désordre)
+  [Partie 3 : tirer un token sans bibliothèque (S4a-4)] ■■■
+  [Partie 2 : ce que coûtent un Llama ou un Qwen3 (S4b-2)] ■■■
+  [Révision J+7] ■■■
+  [Partie 4 : l'autograd de candle (S4b-1)] ■■■
+  [Partie 7 : oral de synthèse] ■■■
+  [Partie 6 : le compilateur comme relecteur, avec candle (S4b-1)] ■■■
+  [Partie 1 : des vues candle à la main (S4b-1)] ■■■
+  [Partie 5 : le routeur de DeepSeek-V3 (S4b-2)] ■■■
+
+Tous les exercices sont réussis. Remets les fragments dans l'ordre logique du module,
+joins-les par des tirets, puis : python porte.py open S5-1 <clé>
+
+### 3. Mauvaise clé pour le bloc suivant
+Le bloc S5-1 n'est pas encore scellé dans le dépôt (pas encore produit).
+Clé : INCORRECTE
+
+# code de retour : 0

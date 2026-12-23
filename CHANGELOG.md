@@ -1,5 +1,16 @@
 # Journal des modifications
 
+## [0.34.0] — 2026-12-23
+### Ajouté
+- Examen S4 (S4-EXAM) : porte de 8 exercices sans notion nouvelle, qui relie les deux moitiés du scénario. Vues candle à la main (S4b-1) et comptes d'un Llama ou d'un Qwen3 avec son cache KV (S4b-2) ; `sample` sans bibliothèque (S4a-4), `gradient` avec l'autograd de candle (S4b-1) et `router` de DeepSeek-V3 (S4b-2) à écrire dans une seule crate qui déclare candle 0.11.1 ; `attention` en candle à corriger (S4b-1) ; oral de synthèse ; Anki J+7 sur les six paquets S4 (86 cartes). 62 tests (`tests/test_s4exam_porte.py`) : réponses égales à celles des modules, chaque bug connu refusé, énoncés renumérotés pour l'examen, référence Rust compilée avec candle égale à Python, chaque bug Rust ferme la porte. Bloc S4-EXAM scellé avec la clé de S4b-2 ; CAP-LOCK-S4-EXAM. Sa clé ouvrira S5-1.
+- Compagnons de l'examen : fiche de synthèse NotebookLM (chiffres des captures de S4a et S4b), examen blanc, carte mentale, dialogue audio, fiche de récitation de 15 questions.
+- Copie de secours du scénario S4 (`porte.py secours-ecrire s4`), démontrée dans CAP-SECOURS-S4.
+- Publications 05 FR/EN (article et fil X) sur le scénario S4, rédigées par l'IA à partir des captures, à publier par l'élève.
+- CAP-S4B-013 : pic mémoire de `cargo test` de S4b-2 dans un dossier de compilation neuf (921,6 Mio), cité par le guide de l'examen.
+### Modifié
+- `scripts/reproduce.sh` : pages blanches de S4a-4, S4b-1 et S4b-2 sur la référence et leurs mutants (oubliés aux livraisons de ces modules ; la CI les avait déjà).
+- `scripts/archive_scenario.py` : l'archive d'un scénario contient aussi `rust/` et `benchmarks/` (le code du scénario S4 est en Rust).
+
 ## [0.33.0] — 2026-12-23
 ### Ajouté
 - S4b-2 GPT-2, Llama 3, Qwen3 et un MoE en candle : crate `rust/s4b-2-modeles` (bibliothèque `s4b2`, candle `=0.11.1`). Un module `commun` écrit une fois (chargement avec conversion bf16 vers f32, erreurs qui nomment le poids, RMSNorm, LayerNorm, SwiGLU, fréquences simples et llama3, RoPE par moitiés et par paires, attention à têtes groupées avec requêtes en fin de suite, cache KV, trait `Modele`, génération gloutonne), puis `gpt2`, `llama` (Llama 3 et Qwen3 : QK-norm, `head_dim` découplé) et `deepseek` (MLA, routeur par groupes avec biais, MoE envoyé par expert avec `index_select` et `index_add`, expert partagé). 27 tests d'abord sur les fichiers dorés de S4a-4, S3-1, S3-2, S3-3 et `golden/S4b-2/` (CAP-S4B-008 rouge, CAP-S4B-009 vert) ; 57 mutants tués (CAP-S4B-012).

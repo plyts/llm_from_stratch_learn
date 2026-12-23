@@ -420,6 +420,18 @@
   "origine": "IA"
  },
  {
+  "id": "CAP-LOCK-S4-EXAM",
+  "fichiers": [
+   "raw/CAP-LOCK-S4-EXAM.txt",
+   "CAP-LOCK-S4-EXAM.png"
+  ],
+  "date": "2026-12-23 11:57",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "PORTE_MASQUER=1 uv run python scripts/demo_porte_reference.py S4-EXAM",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
   "id": "CAP-LOCK-S4a-1",
   "fichiers": [
    "raw/CAP-LOCK-S4a-1.txt",
@@ -1860,6 +1872,18 @@
   "origine": "IA"
  },
  {
+  "id": "CAP-S4B-013",
+  "fichiers": [
+   "raw/CAP-S4B-013.txt",
+   "CAP-S4B-013.png"
+  ],
+  "date": "2026-12-23 12:03",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "debut=$(date +%s); CARGO_TARGET_DIR=build/cible_neuve_s4b2 uv run python scripts/pic_memoire.py -- cargo test -q --manifest-path rust/Cargo.toml -p s4b2 --offline --locked > build/cap_s4b_013.log 2>&1; rc=$?; grep -E \"test result|pic mémoire\" build/cap_s4b_013.log; echo \"durée totale (compilation à froid de candle + 27 tests) : $(( $(date +%s) - debut )) s\"; echo \"taille du dossier target : $(du -sh build/cible_neuve_s4b2 | cut -f1)\"; exit $rc",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
   "id": "CAP-SECOURS-I",
   "fichiers": [
    "raw/CAP-SECOURS-I.txt",
@@ -1904,6 +1928,18 @@
   "date": "2026-12-23 01:11",
   "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.10GHz, 4 vCPU, 15.7 Gio RAM)",
   "commande": "uv run python scripts/demo_secours.py s3",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
+  "id": "CAP-SECOURS-S4",
+  "fichiers": [
+   "raw/CAP-SECOURS-S4.txt",
+   "CAP-SECOURS-S4.png"
+  ],
+  "date": "2026-12-23 11:57",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "uv run python scripts/demo_secours.py s4",
   "statut": "EXÉCUTÉ ET VÉRIFIÉ",
   "origine": "IA"
  },
