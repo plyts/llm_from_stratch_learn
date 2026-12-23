@@ -1452,6 +1452,18 @@
   "origine": "IA"
  },
  {
+  "id": "CAP-TEST-DORES",
+  "fichiers": [
+   "raw/CAP-TEST-DORES.txt",
+   "CAP-TEST-DORES.png"
+  ],
+  "date": "2026-12-23 01:55",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.10GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "for e in \"\" \"ATEN_CPU_CAPABILITY=default MKL_ENABLE_INSTRUCTIONS=SSE4_2\" \"ATEN_CPU_CAPABILITY=default MKL_ENABLE_INSTRUCTIONS=AVX2\" \"ATEN_CPU_CAPABILITY=avx2 MKL_ENABLE_INSTRUCTIONS=SSE4_2\" \"ATEN_CPU_CAPABILITY=avx2 MKL_ENABLE_INSTRUCTIONS=AVX2\"; do env $e uv run python scripts/marges_dores.py s3_ 2>&1 | grep -E \"jeu d|tests/|passed|failed\"; done",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
   "id": "CAP-TEST-I1",
   "fichiers": [
    "raw/CAP-TEST-I1.txt",

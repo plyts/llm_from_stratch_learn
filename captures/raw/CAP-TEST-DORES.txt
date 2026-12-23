@@ -1,0 +1,54 @@
+$ for e in "" "ATEN_CPU_CAPABILITY=default MKL_ENABLE_INSTRUCTIONS=SSE4_2" "ATEN_CPU_CAPABILITY=default MKL_ENABLE_INSTRUCTIONS=AVX2" "ATEN_CPU_CAPABILITY=avx2 MKL_ENABLE_INSTRUCTIONS=SSE4_2" "ATEN_CPU_CAPABILITY=avx2 MKL_ENABLE_INSTRUCTIONS=AVX2"; do env $e uv run python scripts/marges_dores.py s3_ 2>&1 | grep -E "jeu d|tests/|passed|failed"; done
+# date 2026-12-23 01:55 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.10GHz, 4 vCPU, 15.7 Gio RAM)
+8 passed, 398 deselected in 0.23s
+jeu d'instructions : ATEN_CPU_CAPABILITY=(auto) MKL_ENABLE_INSTRUCTIONS=(auto)
+  tests/test_s3_1_llama.py::test_tenseur_dore                            PASS   écart max 4.29e-06  part de tolérance 0.43
+  tests/test_s3_2_qwen3.py::test_tenseur_dore                            PASS   écart max 3.34e-06  part de tolérance 0.33
+  tests/test_s3_3_deepseek.py::test_tenseur_dore                         PASS   écart max 3.64e-06  part de tolérance 0.19
+  tests/test_s3_4_olmo.py::test_tenseur_dore                             PASS   écart max 4.41e-06  part de tolérance 0.44
+  tests/test_s3_5_mistral_gemma3.py::test_tenseur_dore                   PASS   écart max 2.86e-06  part de tolérance 0.29
+  tests/test_s3_6_gpt_oss.py::test_tenseur_dore                          PASS   écart max 3.46e-06  part de tolérance 0.35
+  tests/test_s3_7_glm_kimi.py::test_tenseur_dore                         PASS   écart max 2.73e-06  part de tolérance 0.27
+  tests/test_s3_8_hybride.py::test_tenseur_dore_mini                     PASS   non mesuré (aucun torch.allclose qui passe)
+8 passed, 398 deselected in 0.23s
+jeu d'instructions : ATEN_CPU_CAPABILITY=default MKL_ENABLE_INSTRUCTIONS=SSE4_2
+  tests/test_s3_1_llama.py::test_tenseur_dore                            PASS   écart max 3.58e-06  part de tolérance 0.36
+  tests/test_s3_2_qwen3.py::test_tenseur_dore                            PASS   écart max 3.58e-06  part de tolérance 0.36
+  tests/test_s3_3_deepseek.py::test_tenseur_dore                         PASS   écart max 3.10e-06  part de tolérance 0.24
+  tests/test_s3_4_olmo.py::test_tenseur_dore                             PASS   écart max 4.19e-06  part de tolérance 0.42
+  tests/test_s3_5_mistral_gemma3.py::test_tenseur_dore                   PASS   écart max 3.10e-06  part de tolérance 0.31
+  tests/test_s3_6_gpt_oss.py::test_tenseur_dore                          PASS   écart max 3.07e-06  part de tolérance 0.31
+  tests/test_s3_7_glm_kimi.py::test_tenseur_dore                         PASS   écart max 2.38e-06  part de tolérance 0.24
+  tests/test_s3_8_hybride.py::test_tenseur_dore_mini                     PASS   non mesuré (aucun torch.allclose qui passe)
+8 passed, 398 deselected in 0.21s
+jeu d'instructions : ATEN_CPU_CAPABILITY=default MKL_ENABLE_INSTRUCTIONS=AVX2
+  tests/test_s3_1_llama.py::test_tenseur_dore                            PASS   écart max 6.68e-06  part de tolérance 0.67
+  tests/test_s3_2_qwen3.py::test_tenseur_dore                            PASS   écart max 3.46e-06  part de tolérance 0.35
+  tests/test_s3_3_deepseek.py::test_tenseur_dore                         PASS   écart max 2.38e-06  part de tolérance 0.17
+  tests/test_s3_4_olmo.py::test_tenseur_dore                             PASS   écart max 2.82e-06  part de tolérance 0.28
+  tests/test_s3_5_mistral_gemma3.py::test_tenseur_dore                   PASS   écart max 2.38e-06  part de tolérance 0.24
+  tests/test_s3_6_gpt_oss.py::test_tenseur_dore                          PASS   écart max 4.53e-06  part de tolérance 0.45
+  tests/test_s3_7_glm_kimi.py::test_tenseur_dore                         PASS   écart max 2.38e-06  part de tolérance 0.24
+  tests/test_s3_8_hybride.py::test_tenseur_dore_mini                     PASS   non mesuré (aucun torch.allclose qui passe)
+8 passed, 398 deselected in 0.22s
+jeu d'instructions : ATEN_CPU_CAPABILITY=avx2 MKL_ENABLE_INSTRUCTIONS=SSE4_2
+  tests/test_s3_1_llama.py::test_tenseur_dore                            PASS   écart max 3.58e-06  part de tolérance 0.36
+  tests/test_s3_2_qwen3.py::test_tenseur_dore                            PASS   écart max 4.05e-06  part de tolérance 0.41
+  tests/test_s3_3_deepseek.py::test_tenseur_dore                         PASS   écart max 3.16e-06  part de tolérance 0.22
+  tests/test_s3_4_olmo.py::test_tenseur_dore                             PASS   écart max 4.12e-06  part de tolérance 0.41
+  tests/test_s3_5_mistral_gemma3.py::test_tenseur_dore                   PASS   écart max 2.38e-06  part de tolérance 0.24
+  tests/test_s3_6_gpt_oss.py::test_tenseur_dore                          PASS   écart max 3.22e-06  part de tolérance 0.32
+  tests/test_s3_7_glm_kimi.py::test_tenseur_dore                         PASS   écart max 2.86e-06  part de tolérance 0.29
+  tests/test_s3_8_hybride.py::test_tenseur_dore_mini                     PASS   non mesuré (aucun torch.allclose qui passe)
+8 passed, 398 deselected in 0.21s
+jeu d'instructions : ATEN_CPU_CAPABILITY=avx2 MKL_ENABLE_INSTRUCTIONS=AVX2
+  tests/test_s3_1_llama.py::test_tenseur_dore                            PASS   écart max 3.10e-06  part de tolérance 0.31
+  tests/test_s3_2_qwen3.py::test_tenseur_dore                            PASS   écart max 4.29e-06  part de tolérance 0.43
+  tests/test_s3_3_deepseek.py::test_tenseur_dore                         PASS   écart max 5.25e-06  part de tolérance 0.32
+  tests/test_s3_4_olmo.py::test_tenseur_dore                             PASS   écart max 4.11e-06  part de tolérance 0.41
+  tests/test_s3_5_mistral_gemma3.py::test_tenseur_dore                   PASS   écart max 2.86e-06  part de tolérance 0.29
+  tests/test_s3_6_gpt_oss.py::test_tenseur_dore                          PASS   écart max 4.29e-06  part de tolérance 0.43
+  tests/test_s3_7_glm_kimi.py::test_tenseur_dore                         PASS   écart max 2.38e-06  part de tolérance 0.24
+  tests/test_s3_8_hybride.py::test_tenseur_dore_mini                     PASS   non mesuré (aucun torch.allclose qui passe)
+
+# code de retour : 0
