@@ -51,6 +51,7 @@ uv run python porte.py test S3-7 --fichier python/s3/s3_7_glm_kimi.py
 uv run python porte.py test S3-8 --fichier python/s3/s3_8_hybride.py
 uv run python porte.py test S4a-1 --fichier rust/s4a-1-debutant/src
 uv run python porte.py test S4a-2 --fichier rust/s4a-2-tenseur/src
+uv run python porte.py test S4a-3 --fichier rust/s4a-3-autograd/src
 uv run python python/s2/s2_2_vocab_corpus.py
 uv run python python/s2/s2_3_memoire.py
 uv run python scripts/mutants_s2_3.py
@@ -67,6 +68,7 @@ uv run python scripts/mutants_s3_7.py
 uv run python scripts/mutants_s3_8.py
 uv run python scripts/mutants_s4a_1.py
 uv run python scripts/mutants_s4a_2.py
+uv run python scripts/mutants_s4a_3.py
 uv run python scripts/mutants_porte_rs.py
 uv run python python/s2/s2_6_distant.py carnet --check
 uv run python scripts/build_guides_data.py --check

@@ -110,6 +110,10 @@ jobs:
         run: |
           uv run python porte.py test S4a-2 --fichier rust/s4a-2-tenseur/src
           uv run python scripts/mutants_s4a_2.py
+      - name: Page blanche Rust S4a-3 exécutée sur la référence, et mutants S4a-3
+        run: |
+          uv run python porte.py test S4a-3 --fichier rust/s4a-3-autograd/src
+          uv run python scripts/mutants_s4a_3.py
       - name: porte-rs (Rust) — mutants
         run: uv run python scripts/mutants_porte_rs.py
       - name: Page blanche I-1 exécutée sur la référence (même suite que l'élève)
