@@ -1,9 +1,9 @@
 # Architecture du scénario S4 (Rust) — décisions de l'architecte
 
 Statut : PROPOSÉ (2026-12-23), avant le premier module S4a-1. Chaque point sera marqué EXÉCUTÉ ET
-VÉRIFIÉ quand une capture le prouvera. État au 2026-12-23 : crates S4a-1 et S4a-2 et porte-rs
-EXÉCUTÉES ET VÉRIFIÉES (CAP-S4A-001 à 004, 006 à 008, CAP-LOCK-S4a-1, CI) ; blocs S4a-1 et S4a-2 pas
-encore scellés (expériences CAP-S4A-005 et 009 en attente d'un processeur libre).
+VÉRIFIÉ quand une capture le prouvera. État au 2026-12-23 : crates S4a-1, S4a-2, S4a-3 et porte-rs
+EXÉCUTÉES ET VÉRIFIÉES (CAP-S4A-001 à 004, 006 à 008, 010 à 012, CAP-LOCK-S4a-1, CI) ; blocs S4a-1,
+S4a-2 et S4a-3 pas encore scellés (bancs CAP-S4A-005, 009 et 013 en attente d'un processeur libre).
 
 ## 1. Crates
 
@@ -80,6 +80,26 @@ Dépendances (crates.io, inscrites dans CREDITS.md) : `aes-gcm`, `pbkdf2`, `sha2
 `tar`, `serde_json` ; 44 crates indirectes. Chaque CI vérifie que toutes ont une licence permise
 (`tests/test_licences_rust.py`). Le seul cas d'une crate sans dépendance reste la crate de l'élève
 (S4a-1) : elle compile hors ligne dès l'installation.
+
+## 5b. Décisions prises en S4a-3 (autograd)
+
+- Deux moteurs dans la même crate : `Value` (un nombre par nœud, dérivées locales calculées au calcul
+  avant) puis `Var` (un tenseur `s4a2::Tensor` par nœud, une `enum Op` et un produit
+  vecteur-jacobienne par opération, calculé au backward). Le premier rend la règle de la chaîne
+  visible ; le second est celui qu'un GPT-2 entraînable demanderait.
+- Pas de récursion, ni pour l'ordre topologique (pile explicite) ni pour la libération : `Drop` est
+  écrit pour les deux types de nœuds (pile et `Rc::try_unwrap`), parce que le `Drop` automatique a
+  fait déborder la pile sur une chaîne d'un million d'opérations (ERR-0041). `tests/profondeur.rs`
+  le garde, dans un fil de test de 2 Mio de pile.
+- Oracle : gradients de PyTorch en float64 (`golden/S4a-3/valeurs.txt`, texte lisible), entrées en
+  multiples de 1/8, pré-activations de ReLU à plus de 1e-3 de zéro ; tolérance 1e-5 relative au-delà
+  de 1.
+- Exercice de la page blanche : `exercises/S4a-3/Cargo.toml` dépend de `../../rust/s4a-2-tenseur`
+  (la référence) ; l'élève peut viser son propre `exercises/S4a-2`. `porte.py test S4a-3` assemble
+  la crate avec la même dépendance réécrite en chemin absolu (`portelib.rust`, sections
+  `*dependencies` seulement, ERR-0040).
+- `portelib.rust.cargo_test` compte un binaire de test arrêté (débordement de pile, abandon) comme un
+  échec nommé : sans cela, la page blanche affichait « 0 échoué » sur un code qui déborde.
 
 ## 6. Ce qui reste à confirmer avec l'élève
 

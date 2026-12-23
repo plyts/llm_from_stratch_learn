@@ -1,0 +1,31 @@
+$ uv run python porte.py test S4a-3 --fichier build/blocks/S4a-3/exercises/S4a-3/src > build/cap_s4a_010.log 2>&1; rc=$?; grep -E "^Suite|ÉCHEC|réussi" build/cap_s4a_010.log; echo "code de retour de porte.py : $rc (attendu : non nul)"; test $rc -ne 0 && grep -q "0 réussi(s), 24 échoué(s)" build/cap_s4a_010.log
+# date 2026-12-23 06:50 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+Suite de référence rust/s4a-3-autograd/tests sur build/blocks/S4a-3/exercises/S4a-3/src (cargo test)
+  ÉCHEC mlp::entropie_croisee_de_logits_uniformes
+  ÉCHEC mlp::entropie_croisee_erreurs
+  ÉCHEC mlp::perte_et_gradients_contre_pytorch
+  ÉCHEC mlp::sgd_sans_gradient_ne_change_rien
+  ÉCHEC mlp::trois_pas_de_sgd
+  ÉCHEC profondeur::chaine_de_tenseurs_tres_profonde
+  ÉCHEC profondeur::chaine_scalaire_tres_profonde
+  ÉCHEC scalaire::backward_accumule_et_zero_grad
+  ÉCHEC scalaire::derivees_locales
+  ÉCHEC scalaire::expression_contre_pytorch
+  ÉCHEC scalaire::graphe_en_losange
+  ÉCHEC scalaire::operateurs
+  ÉCHEC scalaire::seules_les_feuilles_gardent_leur_gradient
+  ÉCHEC scalaire::une_variable_utilisee_plusieurs_fois
+  ÉCHEC tenseur::accumulation_et_zero_grad
+  ÉCHEC tenseur::backward_exige_un_scalaire
+  ÉCHEC tenseur::diffusion_contre_pytorch
+  ÉCHEC tenseur::erreur_de_tenseur_convertie
+  ÉCHEC tenseur::log_softmax_contre_pytorch
+  ÉCHEC tenseur::produit_par_lots_contre_pytorch
+  ÉCHEC tenseur::relu_et_derivee_nulle_en_zero
+  ÉCHEC tenseur::seules_les_feuilles_gardent_leur_gradient
+  ÉCHEC tenseur::transpose_reshape_contre_pytorch
+  ÉCHEC tenseur::unbroadcast_somme_les_dimensions_diffusees
+S4a-3 : 0 réussi(s), 24 échoué(s)
+code de retour de porte.py : 101 (attendu : non nul)
+
+# code de retour : 0

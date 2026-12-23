@@ -1,0 +1,93 @@
+$ uv run python scripts/mutants_s4a_3.py
+# date 2026-12-23 06:52 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+tué     topo : nœud partagé parcouru plusieurs fois                    22 réussi(s), 2 échoué(s)
+        tué par : scalaire::graphe_en_losange, scalaire::une_variable_utilisee_plusieurs_fois
+tué     topo : nœud rangé avant ses parents (préfixe)                  6 réussi(s), 18 échoué(s)
+        tué par : mlp::entropie_croisee_de_logits_uniformes, mlp::perte_et_gradients_contre_pytorch, mlp::trois_pas_de_sgd, profondeur::chaine_de_tenseurs_tres_profonde, profondeur::chaine_scalaire_tres_profonde, scalaire::backward_accumule_et_zero_grad
+tué     Drop scalaire récursif                                         22 réussi(s), 1 échoué(s)
+        tué par : profondeur (binaire de test arrêté : débordement de pile)
+tué     Drop tenseur récursif                                          22 réussi(s), 1 échoué(s)
+        tué par : profondeur (binaire de test arrêté : débordement de pile)
+tué     Value add : dérivée du second nulle                            20 réussi(s), 4 échoué(s)
+        tué par : scalaire::expression_contre_pytorch, scalaire::graphe_en_losange, scalaire::seules_les_feuilles_gardent_leur_gradient, scalaire::une_variable_utilisee_plusieurs_fois
+tué     Value sub : signe du second oublié                             23 réussi(s), 1 échoué(s)
+        tué par : scalaire::expression_contre_pytorch
+tué     Value mul : dérivées non croisées                              19 réussi(s), 5 échoué(s)
+        tué par : profondeur::chaine_scalaire_tres_profonde, scalaire::backward_accumule_et_zero_grad, scalaire::expression_contre_pytorch, scalaire::seules_les_feuilles_gardent_leur_gradient, scalaire::une_variable_utilisee_plusieurs_fois
+tué     Value div : dérivée du numérateur b au lieu de 1/b             22 réussi(s), 2 échoué(s)
+        tué par : scalaire::derivees_locales, scalaire::expression_contre_pytorch
+tué     Value div : dérivée du dénominateur sans signe                 22 réussi(s), 2 échoué(s)
+        tué par : scalaire::derivees_locales, scalaire::expression_contre_pytorch
+tué     Value powf : exposant non diminué                              22 réussi(s), 2 échoué(s)
+        tué par : scalaire::derivees_locales, scalaire::expression_contre_pytorch
+tué     Value exp : dérivée 1                                          21 réussi(s), 3 échoué(s)
+        tué par : scalaire::derivees_locales, scalaire::expression_contre_pytorch, scalaire::graphe_en_losange
+tué     Value ln : dérivée a au lieu de 1/a                            22 réussi(s), 2 échoué(s)
+        tué par : scalaire::derivees_locales, scalaire::expression_contre_pytorch
+tué     Value tanh : 1 − t au lieu de 1 − t²                           22 réussi(s), 2 échoué(s)
+        tué par : scalaire::derivees_locales, scalaire::expression_contre_pytorch
+tué     Value relu : dérivée 1 en zéro                                 23 réussi(s), 1 échoué(s)
+        tué par : scalaire::derivees_locales
+tué     Value backward : gradient de feuille remplacé                  23 réussi(s), 1 échoué(s)
+        tué par : scalaire::backward_accumule_et_zero_grad
+tué     Value backward : contributions écrasées                        20 réussi(s), 4 échoué(s)
+        tué par : scalaire::expression_contre_pytorch, scalaire::graphe_en_losange, scalaire::seules_les_feuilles_gardent_leur_gradient, scalaire::une_variable_utilisee_plusieurs_fois
+tué     Value backward : nœuds intérieurs gardent leur gradient        23 réussi(s), 1 échoué(s)
+        tué par : scalaire::seules_les_feuilles_gardent_leur_gradient
+tué     Value zero_grad sans effet                                     23 réussi(s), 1 échoué(s)
+        tué par : scalaire::backward_accumule_et_zero_grad
+tué     unbroadcast : max au lieu de somme (dimensions ajoutées)       19 réussi(s), 5 échoué(s)
+        tué par : mlp::perte_et_gradients_contre_pytorch, mlp::trois_pas_de_sgd, tenseur::diffusion_contre_pytorch, tenseur::produit_par_lots_contre_pytorch, tenseur::unbroadcast_somme_les_dimensions_diffusees
+tué     unbroadcast : dimensions ajoutées retirées à droite            19 réussi(s), 5 échoué(s)
+        tué par : mlp::perte_et_gradients_contre_pytorch, mlp::trois_pas_de_sgd, tenseur::diffusion_contre_pytorch, tenseur::produit_par_lots_contre_pytorch, tenseur::unbroadcast_somme_les_dimensions_diffusees
+tué     unbroadcast : première tranche au lieu de la somme (taille 1)  21 réussi(s), 3 échoué(s)
+        tué par : tenseur::diffusion_contre_pytorch, tenseur::produit_par_lots_contre_pytorch, tenseur::unbroadcast_somme_les_dimensions_diffusees
+tué     unbroadcast : taille différente de 1 acceptée                  23 réussi(s), 1 échoué(s)
+        tué par : tenseur::unbroadcast_somme_les_dimensions_diffusees
+tué     Var add : gradient du second non réduit                        21 réussi(s), 3 échoué(s)
+        tué par : mlp::perte_et_gradients_contre_pytorch, mlp::trois_pas_de_sgd, tenseur::diffusion_contre_pytorch
+tué     Var sub : signe du second oublié                               23 réussi(s), 1 échoué(s)
+        tué par : tenseur::diffusion_contre_pytorch
+tué     Var mul : gradient non croisé                                  22 réussi(s), 2 échoué(s)
+        tué par : tenseur::diffusion_contre_pytorch, tenseur::log_softmax_contre_pytorch
+tué     Var scale : gradient non mis à l'échelle                       23 réussi(s), 1 échoué(s)
+        tué par : tenseur::transpose_reshape_contre_pytorch
+tué     matmul : dA sans somme des lots diffusés                       23 réussi(s), 1 échoué(s)
+        tué par : tenseur::produit_par_lots_contre_pytorch
+tué     matmul : dB ne compte que le premier lot                       20 réussi(s), 4 échoué(s)
+        tué par : mlp::perte_et_gradients_contre_pytorch, mlp::trois_pas_de_sgd, tenseur::produit_par_lots_contre_pytorch, tenseur::transpose_reshape_contre_pytorch
+tué     Var relu : gradient passe en zéro                              23 réussi(s), 1 échoué(s)
+        tué par : tenseur::relu_et_derivee_nulle_en_zero
+tué     Var tanh : 1 − t au lieu de 1 − t²                             23 réussi(s), 1 échoué(s)
+        tué par : tenseur::produit_par_lots_contre_pytorch
+tué     Var exp : multiplié par l'entrée au lieu de la sortie          22 réussi(s), 2 échoué(s)
+        tué par : tenseur::seules_les_feuilles_gardent_leur_gradient, tenseur::transpose_reshape_contre_pytorch
+tué     mean_all : valeur = somme                                      23 réussi(s), 1 échoué(s)
+        tué par : tenseur::transpose_reshape_contre_pytorch
+tué     mean_all : gradient non divisé par n                           23 réussi(s), 1 échoué(s)
+        tué par : tenseur::transpose_reshape_contre_pytorch
+tué     transpose : gradient remis en forme sans retransposer          23 réussi(s), 1 échoué(s)
+        tué par : tenseur::transpose_reshape_contre_pytorch
+tué     log_softmax : Σ g oublié                                       23 réussi(s), 1 échoué(s)
+        tué par : tenseur::log_softmax_contre_pytorch
+tué     log_softmax : ln Σ exp non retranché                           20 réussi(s), 4 échoué(s)
+        tué par : mlp::entropie_croisee_de_logits_uniformes, mlp::perte_et_gradients_contre_pytorch, mlp::trois_pas_de_sgd, tenseur::log_softmax_contre_pytorch
+tué     cross_entropy : un-chaud non retranché                         21 réussi(s), 3 échoué(s)
+        tué par : mlp::entropie_croisee_de_logits_uniformes, mlp::perte_et_gradients_contre_pytorch, mlp::trois_pas_de_sgd
+tué     cross_entropy : gradient non divisé par N                      21 réussi(s), 3 échoué(s)
+        tué par : mlp::entropie_croisee_de_logits_uniformes, mlp::perte_et_gradients_contre_pytorch, mlp::trois_pas_de_sgd
+tué     cross_entropy : cible égale au nombre de classes acceptée      23 réussi(s), 1 échoué(s)
+        tué par : mlp::entropie_croisee_erreurs
+tué     Var backward : gradient de feuille remplacé                    23 réussi(s), 1 échoué(s)
+        tué par : tenseur::accumulation_et_zero_grad
+tué     Var backward : contributions d'un nœud partagé écrasées        22 réussi(s), 2 échoué(s)
+        tué par : tenseur::accumulation_et_zero_grad, tenseur::diffusion_contre_pytorch
+tué     Var backward : scalaire non exigé                              23 réussi(s), 1 échoué(s)
+        tué par : tenseur::backward_exige_un_scalaire
+tué     Var zero_grad sans effet                                       22 réussi(s), 2 échoué(s)
+        tué par : mlp::trois_pas_de_sgd, tenseur::accumulation_et_zero_grad
+tué     sgd : pas dans le sens du gradient                             23 réussi(s), 1 échoué(s)
+        tué par : mlp::trois_pas_de_sgd
+44/44 mutants tués
+
+# code de retour : 0

@@ -1500,6 +1500,42 @@
   "origine": "IA"
  },
  {
+  "id": "CAP-S4A-010",
+  "fichiers": [
+   "raw/CAP-S4A-010.txt",
+   "CAP-S4A-010.png"
+  ],
+  "date": "2026-12-23 06:50",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "uv run python porte.py test S4a-3 --fichier build/blocks/S4a-3/exercises/S4a-3/src > build/cap_s4a_010.log 2>&1; rc=$?; grep -E \"^Suite|ÉCHEC|réussi\" build/cap_s4a_010.log; echo \"code de retour de porte.py : $rc (attendu : non nul)\"; test $rc -ne 0 && grep -q \"0 réussi(s), 24 échoué(s)\" build/cap_s4a_010.log",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
+  "id": "CAP-S4A-011",
+  "fichiers": [
+   "raw/CAP-S4A-011.txt",
+   "CAP-S4A-011.png"
+  ],
+  "date": "2026-12-23 06:50",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "uv run python porte.py test S4a-3 --fichier rust/s4a-3-autograd/src > build/cap_s4a_011.log 2>&1; rc=$?; grep -E \"^Suite|test result|réussi\" build/cap_s4a_011.log; cd rust && cargo clippy -p s4a3 --all-targets --offline --locked -- -D warnings 2>&1 | tail -1 && cargo fmt -p s4a3 -- --check && echo \"rustfmt : aucun écart\"; exit $rc",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
+  "id": "CAP-S4A-012",
+  "fichiers": [
+   "raw/CAP-S4A-012.txt",
+   "CAP-S4A-012.png"
+  ],
+  "date": "2026-12-23 06:52",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "uv run python scripts/mutants_s4a_3.py",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
   "id": "CAP-SECOURS-I",
   "fichiers": [
    "raw/CAP-SECOURS-I.txt",
@@ -1661,10 +1697,10 @@
    "raw/CAP-TEST-S3.txt",
    "CAP-TEST-S3.png"
   ],
-  "date": "2026-12-23 02:12",
+  "date": "2026-12-23 06:54",
   "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)",
-  "commande": "rm -rf build/rejeu && git clone -q --branch claude/clever-einstein-yrhe35 https://github.com/plyts/llm_from_stratch_learn build/rejeu && cd build/rejeu && git log -1 --format='commit %h' && { bash scripts/reproduce.sh > ../rejeu_s3.log 2>&1; rc=$?; grep -E '^==|passed|failed|PASS,|ERROR|VERDICT|régénération|vérifié|All checks|already formatted|test result|Error|error:|mutants' ../rejeu_s3.log; exit $rc; }",
-  "statut": "EXÉCUTÉ AVEC ANOMALIE",
+  "commande": "rm -rf build/rejeu && git clone -q --branch claude/clever-einstein-yrhe35 https://github.com/plyts/llm_from_stratch_learn build/rejeu && cd build/rejeu && git log -1 --format='commit %h' && { bash scripts/reproduce.sh > ../rejeu_s3.log 2>&1; rc=$?; grep -E '^==|passed|failed|PASS,|ERROR|VERDICT|régénération|vérifié|All checks|already formatted|test result|Error|error:|mutants|nouvel essai' ../rejeu_s3.log; exit $rc; }",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
   "origine": "IA"
  },
  {

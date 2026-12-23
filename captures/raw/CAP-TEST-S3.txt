@@ -1,14 +1,405 @@
-$ rm -rf build/rejeu && git clone -q --branch claude/clever-einstein-yrhe35 https://github.com/plyts/llm_from_stratch_learn build/rejeu && cd build/rejeu && git log -1 --format='commit %h' && { bash scripts/reproduce.sh > ../rejeu_s3.log 2>&1; rc=$?; grep -E '^==|passed|failed|PASS,|ERROR|VERDICT|régénération|vérifié|All checks|already formatted|test result|Error|error:|mutants' ../rejeu_s3.log; exit $rc; }
-# date 2026-12-23 02:12 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
-commit 0db1a88
+$ rm -rf build/rejeu && git clone -q --branch claude/clever-einstein-yrhe35 https://github.com/plyts/llm_from_stratch_learn build/rejeu && cd build/rejeu && git log -1 --format='commit %h' && { bash scripts/reproduce.sh > ../rejeu_s3.log 2>&1; rc=$?; grep -E '^==|passed|failed|PASS,|ERROR|VERDICT|régénération|vérifié|All checks|already formatted|test result|Error|error:|mutants|nouvel essai' ../rejeu_s3.log; exit $rc; }
+# date 2026-12-23 06:54 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+commit f290f03
 == 1. Environnement Python figé (uv.lock)
 == 2. Vérification de l'environnement
 === check_env.py — rapport d'environnement ===
 == 3. Lint
 All checks passed!
-224 files already formatted
+226 files already formatted
 == 3b. Poids publiés de GPT-2 124M (548 Mo), SmolLM2-135M (271 Mo), Qwen3-0.6B (1,5 Go), biais de routage de DeepSeek-V3 (61 Ko), OLMo-2-0425-1B (5,9 Go), extraits de gpt-oss-20b (0,99 Go), de GLM-4.5-Air et de Kimi K2 (1,35 Go), Qwen3.5-0.8B et en-têtes de Qwen3-Next-80B (1,77 Go) et jeu SMS (478 Ko), SHA-256 vérifiés ; rien si déjà présents
-    raise HTTPError(req.full_url, code, msg, hdrs, fp)
-urllib.error.HTTPError: HTTP Error 429: Too Many Requests
+  HTTP 429 : nouvel essai dans 115 s (2/7)
+  HTTP 429 : nouvel essai dans 18 s (2/7)
+== 4. Tests Python (CPU)
+789 passed, 15 deselected in 207.81s (0:03:27)
+== 4b. Page blanche sur la référence
+18 passed in 1.22s
+21 passed in 2.19s
+17 passed in 10.68s
+18 passed in 1.56s
+61 passed in 1.45s
+12 passed in 1.03s
+13 passed in 1.05s
+13 passed in 1.10s
+17 passed, 1 deselected in 2.68s
+15 passed, 1 deselected in 2.98s
+21 passed in 1.39s
+15 passed, 1 deselected in 10.28s
+17 passed, 1 deselected in 4.90s
+14 passed, 1 deselected in 5.23s
+31 passed, 2 deselected in 7.51s
+32 passed, 1 deselected in 8.61s
+30 passed, 1 deselected in 17.99s
+41 passed, 1 deselected in 3.51s
+41 passed, 1 deselected in 20.34s
+48 passed, 1 deselected in 3.32s
+55 passed, 1 deselected in 39.37s
+71 passed, 1 deselected in 25.71s
+80 passed, 1 deselected in 32.37s
+tué     transposition de attn.c_proj oubliée             5 failed, 10 passed, 1 deselected in 10.78s
+tué     masques filtrés trop large (c_attn.bias perdu)   6 failed, 7 passed, 1 deselected, 2 errors in 6.90s
+tué     alias au lieu de copie                           1 failed, 14 passed, 1 deselected in 14.34s
+tué     tête non liée (zéros)                            5 failed, 10 passed, 1 deselected in 13.54s
+tué     formes non vérifiées                             1 failed, 14 passed, 1 deselected in 12.86s
+5/5 mutants tués
+tué     lecture en position -1 (remplissage)             4 failed, 13 passed, 1 deselected in 9.16s
+tué     remplissage à gauche                             4 failed, 13 passed, 1 deselected in 19.02s
+tué     troncature qui garde la fin                      1 failed, 16 passed, 1 deselected in 20.37s
+tué     doublons à étiquettes contradictoires gardés     1 failed, 16 passed, 1 deselected in 18.10s
+tué     découpe non stratifiée (mélange global)          1 failed, 16 passed, 1 deselected in 17.99s
+tué     ln_f laissé gelé                                 2 failed, 15 passed, 1 deselected in 15.07s
+tué     perte moyennée par lot (moyenne des moyennes)    1 failed, 16 passed, 1 deselected in 5.42s
+tué     gradients jamais remis à zéro                    1 failed, 16 passed, 1 deselected in 5.88s
+tué     précision et rappel inversés                     1 failed, 16 passed, 1 deselected in 5.25s
+9/9 mutants tués
+tué     réponse encodée sans l'espace                    2 failed, 12 passed, 1 deselected in 5.77s
+tué     ligne Input gardée quand l'entrée est vide       1 failed, 13 passed, 1 deselected in 5.57s
+tué     une cible de prompt de trop masquée              3 failed, 11 passed, 1 deselected in 5.33s
+tué     fin de texte de la réponse masquée               3 failed, 11 passed, 1 deselected in 5.44s
+tué     remplissage de y par pad_id                      2 failed, 12 passed, 1 deselected in 4.62s
+tué     troncature qui garde la fin                      1 failed, 13 passed, 1 deselected in 4.95s
+tué     moyenne sur les B·T positions                    3 failed, 11 passed, 1 deselected in 6.06s
+tué     ignore_index codé en dur à -100                  1 failed, 13 passed, 1 deselected in 6.48s
+tué     cibles ignorées remplacées par le token 0        3 failed, 11 passed, 1 deselected in 6.74s
+tué     évaluation : moyenne des moyennes de lots        1 failed, 13 passed, 1 deselected in 5.46s
+tué     évaluation : mode d'origine perdu                1 failed, 13 passed, 1 deselected in 4.60s
+tué     gradients jamais remis à zéro                    1 failed, 13 passed, 1 deselected in 4.87s
+tué     fin de texte renvoyée avec la réponse            2 failed, 12 passed, 1 deselected in 4.65s
+tué     pas de recadrage au contexte                     1 failed, 13 passed, 1 deselected in 5.27s
+tué     correspondance insensible à la casse             1 failed, 13 passed, 1 deselected in 5.59s
+15/15 mutants tués
+tué     GPU absent : repli muet sur le CPU               1 failed, 30 passed, 2 deselected in 17.31s
+tué     moments d'AdamW comptés sur tous les paramètres  1 failed, 30 passed, 2 deselected in 8.93s
+tué     Go au lieu de Gio                                1 failed, 30 passed, 2 deselected in 7.18s
+tué     écriture directe, non atomique                   1 failed, 30 passed, 2 deselected in 7.08s
+tué     générateurs aléatoires non restaurés             2 failed, 29 passed, 2 deselected in 8.59s
+tué     optimiseur non restauré                          6 failed, 25 passed, 2 deselected in 6.73s
+tué     format du fichier non vérifié                    1 failed, 30 passed, 2 deselected in 7.02s
+tué     historique des pertes perdu à la reprise         4 failed, 27 passed, 2 deselected in 10.38s
+tué     aucun point de contrôle régulier                 3 failed, 28 passed, 2 deselected in 16.05s
+tué     budget de temps ignoré                           1 failed, 30 passed, 2 deselected in 7.60s
+tué     rien de sauvé à l'arrêt                          2 failed, 29 passed, 2 deselected in 7.19s
+tué     carnet qui lance uv sync                         2 failed, 29 passed, 2 deselected in 7.55s
+tué     scan : chemins Windows oubliés                   1 failed, 30 passed, 2 deselected in 7.03s
+tué     accumulation qui ne tombe pas juste acceptée     1 failed, 30 passed, 2 deselected in 6.91s
+tué     intégrité : SHA-256 ignoré                       1 failed, 30 passed, 2 deselected in 7.20s
+tué     documents sans <|endoftext|> en tête             1 failed, 30 passed, 2 deselected in 7.77s
+tué     encodage qui interprète « <|endoftext|> » écrit  1 failed, 30 passed, 2 deselected in 7.28s
+tué     train écrit avant val                            1 failed, 30 passed, 2 deselected in 7.89s
+tué     tokens relus en int16                            2 failed, 29 passed, 2 deselected in 7.88s
+tué     lot : micro-lot ignoré                           2 failed, 29 passed, 2 deselected in 9.35s
+tué     lot : accumulation oubliée                       1 failed, 30 passed, 2 deselected in 7.15s
+tué     lot : cibles non décalées                        1 failed, 30 passed, 2 deselected in 7.32s
+tué     lot : dernière fenêtre sans cible                1 failed, 30 passed, 2 deselected in 7.41s
+tué     attention fusionnée non causale                  1 failed, 30 passed, 2 deselected in 7.19s
+tué     attention jamais fusionnée                       1 failed, 30 passed, 2 deselected in 6.50s
+tué     weight decay sur les biais et LayerNorm          8 failed, 23 passed, 2 deselected in 4.43s
+tué     betas d'Adam par défaut                          1 failed, 30 passed, 2 deselected in 7.30s
+tué     graine oubliée                                   4 failed, 27 passed, 2 deselected in 7.47s
+tué     historique perdu à la reprise (reproduction)     2 failed, 29 passed, 2 deselected in 6.46s
+tué     budget de temps ignoré (reproduction)            1 failed, 30 passed, 2 deselected in 6.26s
+tué     lr calculée mais jamais appliquée                1 failed, 30 passed, 2 deselected in 7.67s
+tué     gradients remis à zéro à chaque micro-lot        1 failed, 30 passed, 2 deselected in 6.91s
+tué     perte non divisée par l'accumulation             1 failed, 30 passed, 2 deselected in 6.57s
+tué     rognage à 5 au lieu de 1                         1 failed, 30 passed, 2 deselected in 6.24s
+tué     pas d'évaluation au dernier pas                  1 failed, 30 passed, 2 deselected in 6.22s
+tué     aucun point de contrôle régulier (reproduction)  1 failed, 30 passed, 2 deselected in 6.21s
+tué     rien de sauvé à l'arrêt (reproduction)           1 failed, 30 passed, 2 deselected in 5.85s
+tué     journal : pas refaits comptés deux fois          1 failed, 30 passed, 2 deselected in 7.37s
+38/38 mutants tués
+tué     RMSNorm qui retire la moyenne (LayerNorm)        11 failed, 21 passed, 1 deselected in 7.84s
+tué     RMSNorm : somme au lieu de moyenne               10 failed, 22 passed, 1 deselected in 7.45s
+tué     RMSNorm calculée en bfloat16                     1 failed, 31 passed, 1 deselected in 7.02s
+tué     RoPE : exposant i/d au lieu de 2i/d              10 failed, 22 passed, 1 deselected in 7.89s
+tué     RoPE : paires entrelacées (0,1), (2,3)…          11 failed, 21 passed, 1 deselected in 7.76s
+tué     RoPE : rotation dans le mauvais sens             10 failed, 22 passed, 1 deselected in 7.76s
+tué     RoPE appliquée aussi à v                         8 failed, 24 passed, 1 deselected in 9.66s
+tué     positions qui repartent de 0 avec le cache       3 failed, 29 passed, 1 deselected in 8.18s
+tué     llama3 : basses fréquences non divisées          4 failed, 28 passed, 1 deselected in 57.77s
+tué     llama3 : mélange inversé                         3 failed, 29 passed, 1 deselected in 17.03s
+tué     SwiGLU : silu sur up au lieu de gate             10 failed, 22 passed, 1 deselected in 13.04s
+tué     SwiGLU avec GELU                                 10 failed, 22 passed, 1 deselected in 36.23s
+tué     repeat_kv qui répète en bloc (tile)              8 failed, 24 passed, 1 deselected in 38.15s
+tué     échelle 1/sqrt(d_model) au lieu de 1/sqrt(head_dim) 8 failed, 24 passed, 1 deselected in 25.46s
+tué     masque causal sans décalage du cache             3 failed, 29 passed, 1 deselected in 6.62s
+tué     softmax sur le mauvais axe                       11 failed, 21 passed, 1 deselected in 7.67s
+tué     cache qui écrase au lieu d'ajouter               3 failed, 29 passed, 1 deselected in 8.21s
+tué     génération avec cache qui renvoie toute la suite 2 failed, 30 passed, 1 deselected in 11.52s
+tué     RMSNorm finale oubliée                           8 failed, 24 passed, 1 deselected in 9.32s
+tué     count_params compte la tête liée deux fois       2 failed, 30 passed, 1 deselected in 7.44s
+tué     taille du cache avec n_heads                     1 failed, 31 passed, 1 deselected in 13.84s
+tué     num_key_value_heads absent -> 1 (MQA)            1 failed, 31 passed, 1 deselected in 8.34s
+tué     tête liée non reconstruite                       3 failed, 27 passed, 1 deselected, 2 errors in 5.07s
+tué     formes non vérifiées avant la copie              1 failed, 31 passed, 1 deselected in 8.25s
+24/24 mutants tués
+tué     QK-norm après RoPE                               10 failed, 20 passed, 1 deselected in 18.05s
+tué     pas de QK-norm (attention de Llama)              14 failed, 16 passed, 1 deselected in 20.35s
+tué     QK-norm sur q seulement                          13 failed, 17 passed, 1 deselected in 20.67s
+tué     QK-norm sur toute la largeur, pas tête par tête  12 failed, 18 passed, 1 deselected in 19.27s
+tué     k normé avec le gain de q                        10 failed, 20 passed, 1 deselected in 18.67s
+tué     eps de QK-norm à 1e-5 (défaut de RMSNorm)        8 failed, 22 passed, 1 deselected in 20.18s
+tué     head_dim déduit de d_model / n_heads             18 failed, 8 passed, 1 deselected, 4 errors in 12.51s
+tué     échelle 1/sqrt(n_heads·head_dim)                 9 failed, 21 passed, 1 deselected in 18.86s
+tué     masque causal qui ignore le cache                4 failed, 26 passed, 1 deselected in 18.09s
+tué     positions qui repartent de 0 avec le cache       3 failed, 27 passed, 1 deselected in 16.95s
+tué     tête non liée malgré la config                   3 failed, 27 passed, 1 deselected in 17.63s
+tué     theta par défaut 1e4                             2 failed, 28 passed, 1 deselected in 16.99s
+tué     count_params sans q_norm ni k_norm               2 failed, 28 passed, 1 deselected in 18.13s
+tué     count_params : un gain par tête                  2 failed, 28 passed, 1 deselected in 17.21s
+tué     config_from_hf : head_dim ignoré                 2 failed, 24 passed, 1 deselected, 4 errors in 7.84s
+tué     config_from_hf : biais d'attention acceptés      1 failed, 29 passed, 1 deselected in 20.61s
+tué     config_from_hf : theta de rope_parameters ignoré 1 failed, 29 passed, 1 deselected in 18.36s
+tué     convert_hf : lie sans vérifier lm_head           1 failed, 29 passed, 1 deselected in 16.79s
+tué     chargement : formes non vérifiées                1 failed, 29 passed, 1 deselected in 18.28s
+tué     gabarit : <think> vide même en réflexion permise 2 failed, 28 passed, 1 deselected in 18.06s
+tué     gabarit : <think> vide au mauvais réglage        4 failed, 26 passed, 1 deselected in 25.52s
+tué     gabarit : raisonnement des tours passés gardé    2 failed, 28 passed, 1 deselected in 21.27s
+tué     gabarit : lstrip oublié après </think>           2 failed, 28 passed, 1 deselected in 19.64s
+tué     gabarit : pas de saut de ligne après <|im_end|>  3 failed, 27 passed, 1 deselected in 40.28s
+tué     gabarit : fin par l'assistant acceptée           1 failed, 29 passed, 1 deselected in 33.89s
+tué     chat : sans arrêt à <|im_end|>                   1 failed, 29 passed, 1 deselected in 17.97s
+tué     chat : réflexion permise par défaut              1 failed, 29 passed, 1 deselected in 20.03s
+27/27 mutants tués
+tué     RoPE par moitiés au lieu de paires voisines          9 failed, 32 passed, 1 deselected in 3.96s
+tué     paires tournées dans l'autre sens                    9 failed, 32 passed, 1 deselected in 3.78s
+tué     RoPE oublié sur q                                    8 failed, 33 passed, 1 deselected in 3.74s
+tué     q compressé sans sa RMSNorm                          7 failed, 34 passed, 1 deselected in 3.93s
+tué     latent kv non normé                                  9 failed, 32 passed, 1 deselected in 4.87s
+tué     échelle 1/sqrt(nope) au lieu de 1/sqrt(nope + rope)  8 failed, 33 passed, 1 deselected in 3.86s
+tué     absorption : W_UK pris dans les lignes de v          11 failed, 30 passed, 1 deselected in 4.31s
+tué     absorption : partie RoPE des scores oubliée          11 failed, 30 passed, 1 deselected in 3.83s
+tué     absorption : W_UV pris dans les lignes de k          11 failed, 30 passed, 1 deselected in 4.00s
+tué     masque causal qui ignore le cache                    4 failed, 37 passed, 1 deselected in 12.92s
+tué     cache qui ne garde que le dernier jeton              4 failed, 37 passed, 1 deselected in 6.90s
+tué     positions qui repartent de 0 avec le cache           2 failed, 39 passed, 1 deselected in 7.15s
+tué     routeur softmax au lieu de sigmoïde                  14 failed, 27 passed, 1 deselected in 8.58s
+tué     biais compté dans les poids                          10 failed, 31 passed, 1 deselected in 5.11s
+tué     aucune limite de groupes                             9 failed, 32 passed, 1 deselected in 3.72s
+tué     groupes écartés masqués par 0                        1 failed, 40 passed, 1 deselected in 7.29s
+tué     score de groupe = maximum du groupe                  9 failed, 32 passed, 1 deselected in 9.19s
+tué     score de groupe = somme de tout le groupe            1 failed, 40 passed, 1 deselected in 7.49s
+tué     poids non renormalisés                               9 failed, 32 passed, 1 deselected in 4.94s
+tué     facteur 2,5 oublié                                   10 failed, 31 passed, 1 deselected in 3.93s
+tué     expert partagé oublié                                9 failed, 32 passed, 1 deselected in 3.79s
+tué     poids de routage ignorés (somme simple)              9 failed, 32 passed, 1 deselected in 3.81s
+tué     toujours le même expert                              9 failed, 32 passed, 1 deselected in 4.03s
+tué     premiers blocs en MoE aussi                          12 failed, 29 passed, 1 deselected in 3.46s
+tué     biais : signe inversé                                2 failed, 39 passed, 1 deselected in 3.60s
+tué     biais : pas proportionnel à l'écart au lieu du signe 2 failed, 39 passed, 1 deselected in 3.50s
+tué     perte : f sans le facteur E / (K·T)                  1 failed, 40 passed, 1 deselected in 3.81s
+tué     perte : s au lieu de s' normalisé                    1 failed, 40 passed, 1 deselected in 5.03s
+tué     perte : calculée sur tout le lot, pas par séquence   1 failed, 40 passed, 1 deselected in 3.38s
+tué     count_params : routeur oublié                        1 failed, 40 passed, 1 deselected in 4.46s
+tué     active_params : expert partagé compté comme inutilisé 1 failed, 40 passed, 1 deselected in 3.41s
+tué     config_from_hf : valeurs par défaut au lieu du fichier 1 failed, 40 passed, 1 deselected in 4.31s
+tué     config_from_hf : yarn accepté sans le dire           1 failed, 40 passed, 1 deselected in 3.48s
+tué     convert_hf : porte et « up » inversés                7 failed, 34 passed, 1 deselected in 3.65s
+tué     chargement : biais de routage non chargés            8 failed, 33 passed, 1 deselected in 3.34s
+35/35 mutants tués
+tué     norme à l'entrée de la branche (pré-norme Llama)     16 failed, 25 passed, 1 deselected in 19.35s
+tué     norme après l'addition (post-norme d'origine)        16 failed, 25 passed, 1 deselected in 22.88s
+tué     MLP sans sa norme de sortie                          16 failed, 25 passed, 1 deselected in 18.58s
+tué     QK-norm tête par tête (Qwen3)                        21 failed, 18 passed, 1 deselected, 2 errors in 28.91s
+tué     k non normé                                          17 failed, 24 passed, 1 deselected in 62.64s (0:01:02)
+tué     RMSNorm : arrondi avant le gain (ordre Llama)        1 failed, 40 passed, 1 deselected in 37.90s
+tué     RMSNorm sans eps                                     13 failed, 28 passed, 1 deselected in 64.17s (0:01:04)
+tué     échelle 1 / head_dim au lieu de 1 / sqrt(head_dim)   14 failed, 27 passed, 1 deselected in 35.27s
+tué     fenêtre d'une clé de trop (q - k <= W)               14 failed, 27 passed, 1 deselected in 17.14s
+tué     fenêtre d'une clé de moins (q - k < W - 1)           14 failed, 27 passed, 1 deselected in 18.01s
+tué     masque non causal                                    19 failed, 22 passed, 1 deselected in 16.46s
+tué     fenêtre sur toutes les couches (types ignorés)       12 failed, 29 passed, 1 deselected in 17.63s
+tué     motif décalé (la globale en premier)                 1 failed, 40 passed, 1 deselected in 17.66s
+tué     couches glissantes avec le theta global              4 failed, 37 passed, 1 deselected in 17.51s
+tué     un seul RoPE pour tous les types de couches          4 failed, 37 passed, 1 deselected in 21.23s
+tué     cache glissant de W jetons (un de trop, sans effet sur les logits) 2 failed, 39 passed, 1 deselected in 20.14s
+tué     cache glissant de W - 2 jetons (un de moins)         5 failed, 36 passed, 1 deselected in 21.34s
+tué     positions des clés en cache oubliées (repartent de 0) 4 failed, 37 passed, 1 deselected in 18.45s
+tué     longueur lue sur les clés gardées                    4 failed, 37 passed, 1 deselected in 20.41s
+tué     kv_cache_bytes sans la fenêtre                       1 failed, 40 passed, 1 deselected in 18.22s
+tué     champ réceptif L × W                                 2 failed, 39 passed, 1 deselected in 18.30s
+tué     paramètres sans q_norm ni k_norm                     4 failed, 37 passed, 1 deselected in 18.18s
+tué     config : theta global lu pour les couches glissantes 2 failed, 39 passed, 1 deselected in 17.31s
+tué     config : layer_types ignorés (OLMo 3 lu comme OLMo 2) 3 failed, 38 passed, 1 deselected in 20.02s
+tué     config : YaRN oublié                                 1 failed, 40 passed, 1 deselected in 18.37s
+tué     YaRN accepté sans être calculé                       1 failed, 40 passed, 1 deselected in 19.30s
+tué     from_pretrained : un seul fichier de poids           1 failed, 38 passed, 1 deselected, 2 errors in 16.18s
+tué     from_pretrained : tête liée non rétablie             1 failed, 40 passed, 1 deselected in 17.66s
+28/28 mutants tués
+tué     Mistral : fenêtre sur aucune couche                      10 failed, 38 passed, 1 deselected in 3.74s
+tué     champ réceptif L × W (sans le - 1)                       2 failed, 46 passed, 1 deselected in 3.98s
+tué     anneau de W cases au lieu de W - 1                       5 failed, 43 passed, 1 deselected in 4.28s
+tué     cases permutées : position p hors de sa case p mod (W - 1) 4 failed, 44 passed, 1 deselected in 3.71s
+tué     cases vides rendues (positions -1)                       6 failed, 42 passed, 1 deselected in 3.76s
+tué     écrire avant de lire                                     7 failed, 41 passed, 1 deselected in 4.07s
+tué     anneau réalloué à chaque pas (cat)                       1 failed, 47 passed, 1 deselected in 3.34s
+tué     kv_cache_bytes : min(T, W - 1) (anneau non alloué entier) 1 failed, 47 passed, 1 deselected in 3.46s
+tué     RMSNorm Gemma : gain w au lieu de 1 + w                  13 failed, 35 passed, 1 deselected in 3.34s
+tué     RMSNorm Gemma : arrondi avant le gain (ordre Llama)      1 failed, 47 passed, 1 deselected in 4.66s
+tué     sans norme après l'attention                             12 failed, 36 passed, 1 deselected in 3.52s
+tué     sans norme avant le MLP                                  12 failed, 36 passed, 1 deselected in 3.46s
+tué     norme après l'addition (post-norme d'origine)            12 failed, 36 passed, 1 deselected in 4.12s
+tué     embedding sans × √d                                      12 failed, 36 passed, 1 deselected in 5.20s
+tué     facteur √d exact, non arrondi au type des poids          1 failed, 47 passed, 1 deselected in 3.50s
+tué     tête liée × √d                                           10 failed, 38 passed, 1 deselected in 3.57s
+tué     GeGLU avec gelu exacte (erf)                             11 failed, 37 passed, 1 deselected in 3.84s
+tué     SwiGLU (silu) dans Gemma                                 12 failed, 36 passed, 1 deselected in 5.99s
+tué     QK-norm sur toute la largeur (OLMo)                      21 failed, 27 passed, 1 deselected in 8.20s
+tué     QK-norm après RoPE                                       11 failed, 37 passed, 1 deselected in 3.30s
+tué     échelle 1/√head_dim au lieu de query_pre_attn_scalar     10 failed, 38 passed, 1 deselected in 3.47s
+tué     fenêtre de W + 1 clés (k ≥ q - W)                        18 failed, 30 passed, 1 deselected in 3.32s
+tué     motif : la globale en premier (i % 6)                    3 failed, 45 passed, 1 deselected in 3.37s
+tué     RoPE : theta global sur les couches locales              9 failed, 39 passed, 1 deselected in 3.64s
+tué     RoPE linéaire aussi sur les couches locales              1 failed, 47 passed, 1 deselected in 3.61s
+tué     RoPE linéaire : × factor au lieu de / factor             1 failed, 47 passed, 1 deselected in 3.33s
+tué     plafond final ignoré                                     1 failed, 47 passed, 1 deselected in 4.72s
+tué     ancien format : rope_scaling ignoré                      1 failed, 47 passed, 1 deselected in 4.78s
+tué     ancien format : motif de 4 couches                       1 failed, 47 passed, 1 deselected in 3.64s
+tué     attn_logit_softcapping accepté en silence                1 failed, 47 passed, 1 deselected in 3.98s
+tué     count_params Gemma sans q_norm / k_norm                  1 failed, 47 passed, 1 deselected in 3.74s
+tué     chargement sans vérification des formes                  1 failed, 47 passed, 1 deselected in 4.42s
+32/32 mutants tués
+tué     puits ignoré : softmax ordinaire                         18 failed, 37 passed, 1 deselected in 36.66s
+tué     un seul puits pour toutes les têtes                      18 failed, 37 passed, 1 deselected in 39.77s
+tué     q_proj sans biais                                        20 failed, 35 passed, 1 deselected in 27.50s
+tué     échelle 1/head_dim au lieu de 1/√head_dim                17 failed, 38 passed, 1 deselected in 33.87s
+tué     globale en premier                                       3 failed, 52 passed, 1 deselected in 41.76s
+tué     fenêtre sur toutes les couches                           18 failed, 37 passed, 1 deselected in 37.15s
+tué     fenêtre de W + 1 jetons                                  17 failed, 38 passed, 1 deselected in 43.53s
+tué     positions qui repartent de 0 à chaque morceau            3 failed, 52 passed, 1 deselected in 39.12s
+tué     facteur d'attention oublié                               16 failed, 39 passed, 1 deselected in 32.45s
+tué     facteur d'attention sur cos seulement                    16 failed, 39 passed, 1 deselected in 36.48s
+tué     rampe inversée                                           19 failed, 36 passed, 1 deselected in 35.73s
+tué     troncature ignorée                                       1 failed, 54 passed, 1 deselected in 36.95s
+tué     basses fréquences non divisées                           19 failed, 36 passed, 1 deselected in 47.64s
+tué     facteur d'attention ln(facteur) + 1 (sans 0,1)           20 failed, 35 passed, 1 deselected in 51.26s
+tué     beta_fast et beta_slow échangés                          19 failed, 36 passed, 1 deselected in 46.02s
+tué     softmax sur tous les experts, k gardés sans renormaliser 18 failed, 37 passed, 1 deselected in 101.47s (0:01:41)
+tué     biais du routeur ignoré                                  20 failed, 35 passed, 1 deselected in 39.30s
+tué     perte : dernière couche seulement                        2 failed, 53 passed, 1 deselected in 44.09s
+tué     perte sans le facteur E                                  2 failed, 53 passed, 1 deselected in 37.48s
+tué     perte : f divisé par k (somme 1)                         2 failed, 53 passed, 1 deselected in 36.73s
+tué     porte et up en deux moitiés (pas entrelacées)            19 failed, 36 passed, 1 deselected in 35.87s
+tué     sans le + 1                                              19 failed, 36 passed, 1 deselected in 38.89s
+tué     porte bornée des deux côtés                              4 failed, 51 passed, 1 deselected in 36.72s
+tué     alpha oublié (SiLU)                                      19 failed, 36 passed, 1 deselected in 38.45s
+tué     poids du routeur oubliés                                 16 failed, 39 passed, 1 deselected in 35.04s
+tué     biais de down_proj oublié                                18 failed, 37 passed, 1 deselected in 35.04s
+tué     quartet haut d'abord                                     7 failed, 48 passed, 1 deselected in 35.76s
+tué     exposant décalé de 128 au lieu de 127                    7 failed, 48 passed, 1 deselected in 33.96s
+tué     encodage : arrondi vers zéro                             1 failed, 54 passed, 1 deselected in 61.33s (0:01:01)
+tué     encodage : exposant trop grand d'un cran                 2 failed, 53 passed, 1 deselected in 116.53s (0:01:56)
+tué     octets du fichier sans les exposants                     1 failed, 54 passed, 1 deselected in 67.81s (0:01:07)
+tué     convert_hf : experts non transposés                      2 failed, 53 passed, 1 deselected in 35.21s
+tué     chargement : experts remis en forme sans transposer      2 failed, 53 passed, 1 deselected in 34.33s
+tué     norme finale oubliée                                     15 failed, 40 passed, 1 deselected in 37.75s
+tué     pas de résiduelle autour du MoE                          16 failed, 39 passed, 1 deselected in 37.33s
+tué     config_from_hf : YaRN ignoré                             2 failed, 53 passed, 1 deselected in 40.87s
+tué     count_params : biais de o_proj oublié                    2 failed, 53 passed, 1 deselected in 36.38s
+tué     chargement : formes non vérifiées avant la copie         1 failed, 54 passed, 1 deselected in 39.46s
+38/38 mutants tués
+tué     config_diff : clés absentes d'un côté oubliées           1 failed, 70 passed, 1 deselected in 25.43s
+tué     glm_config_from_hf : tête liée acceptée                  1 failed, 70 passed, 1 deselected in 22.02s
+tué     glm_config_from_hf : YaRN accepté                        1 failed, 70 passed, 1 deselected in 23.73s
+tué     glm_config_from_hf : MTP ignorée                         2 failed, 69 passed, 1 deselected in 22.13s
+tué     comptes : biais q k v oubliés                            3 failed, 68 passed, 1 deselected in 20.46s
+tué     comptes : une norme QK au lieu de deux                   3 failed, 68 passed, 1 deselected in 22.29s
+tué     comptes : routeur oublié                                 3 failed, 68 passed, 1 deselected in 23.25s
+tué     fichier GLM : biais de correction oubliés                2 failed, 69 passed, 1 deselected in 24.24s
+tué     fichier GLM : MTP sans eh_proj                           2 failed, 69 passed, 1 deselected in 21.71s
+tué     actifs : experts partagés retirés aussi                  1 failed, 70 passed, 1 deselected in 22.74s
+tué     octets FP8 : échelles non comptées                       2 failed, 69 passed, 1 deselected in 23.95s
+tué     octets FP8 : biais de correction en bfloat16             2 failed, 69 passed, 1 deselected in 22.11s
+tué     kimi_config_from_hf : YaRN perdu                         2 failed, 69 passed, 1 deselected in 23.04s
+tué     fréquences sur head_dim au lieu de rotary_dim            12 failed, 59 passed, 1 deselected in 23.35s
+tué     RoPE partiel : la fin tourne aussi                       15 failed, 56 passed, 1 deselected in 23.28s
+tué     RoPE partiel : tourne la FIN de la tête                  13 failed, 58 passed, 1 deselected in 22.75s
+tué     k_proj sans biais                                        20 failed, 51 passed, 1 deselected in 18.88s
+tué     o_proj avec biais                                        20 failed, 51 passed, 1 deselected in 19.27s
+tué     QK-norm APRÈS RoPE                                       9 failed, 62 passed, 1 deselected in 20.26s
+tué     norme q appliquée à k                                    8 failed, 63 passed, 1 deselected in 24.47s
+tué     échelle 1/head_dim                                       12 failed, 59 passed, 1 deselected in 24.86s
+tué     masque décalé d'un cran (voit le jeton suivant)          14 failed, 57 passed, 1 deselected in 21.29s
+tué     têtes kv lues dans le mauvais ordre                      12 failed, 59 passed, 1 deselected in 22.01s
+tué     routeur : poids pris AVEC le biais                       10 failed, 61 passed, 1 deselected in 24.88s
+tué     routeur : choix SANS le biais                            10 failed, 61 passed, 1 deselected in 24.34s
+tué     routeur : softmax au lieu de sigmoïde                    11 failed, 60 passed, 1 deselected in 21.17s
+tué     routeur : échelle oubliée                                8 failed, 63 passed, 1 deselected in 25.04s
+tué     routeur : normalisation toujours faite                   2 failed, 69 passed, 1 deselected in 24.62s
+tué     Router : groupes ignorés quand n_group > 1               2 failed, 69 passed, 1 deselected in 21.34s
+tué     usage : moyenne sur les experts utilisés seulement       1 failed, 70 passed, 1 deselected in 22.25s
+tué     mscale : log10 au lieu de ln                             13 failed, 58 passed, 1 deselected in 21.33s
+tué     YaRN : floor et ceil inversés                            9 failed, 62 passed, 1 deselected in 23.31s
+tué     YaRN : gardées et divisées échangées                     11 failed, 60 passed, 1 deselected in 27.31s
+tué     YaRN : échelle × mscale (pas au carré)                   12 failed, 59 passed, 1 deselected in 22.41s
+tué     YaRN : échelle sur head v au lieu de qk                  14 failed, 57 passed, 1 deselected in 41.18s
+tué     Kimi : facteur de cos et sin oublié                      1 failed, 70 passed, 1 deselected in 40.04s
+tué     Kimi : échelle non posée sur les blocs                   5 failed, 66 passed, 1 deselected in 41.19s
+tué     e4m3 : biais d'exposant 8                                2 failed, 69 passed, 1 deselected in 25.55s
+tué     e4m3 : sous-normaux comme normaux                        2 failed, 69 passed, 1 deselected in 22.73s
+tué     e4m3 : 0x7E pris pour NaN (pas de format fn)             2 failed, 69 passed, 1 deselected in 32.57s
+tué     déquantification : échelle divisée                       8 failed, 63 passed, 1 deselected in 18.80s
+tué     déquantification : blocs transposés                      8 failed, 63 passed, 1 deselected in 16.59s
+tué     quantification : échelle sur 240 (format e4m3fnuz)       3 failed, 68 passed, 1 deselected in 17.98s
+tué     quantification : max d'un bloc sans valeur absolue       2 failed, 69 passed, 1 deselected in 19.53s
+tué     conversion : échelle manquante tolérée                   1 failed, 70 passed, 1 deselected in 22.09s
+tué     GLM : tous les blocs denses                              12 failed, 59 passed, 1 deselected in 23.96s
+tué     GLM : norme finale oubliée                               7 failed, 64 passed, 1 deselected in 26.08s
+tué     GLM : positions qui ne suivent pas le cache              2 failed, 69 passed, 1 deselected in 25.24s
+tué     chargement : couches MTP gardées                         1 failed, 70 passed, 1 deselected in 26.84s
+49/49 mutants tués
+tué     types de couches : l'attention en premier de chaque groupe     7 failed, 73 passed, 1 deselected in 30.49s
+tué     config_from_hf : attention sans porte acceptée                 1 failed, 79 passed, 1 deselected in 28.04s
+tué     config_from_hf : RoPE mise à l'échelle acceptée                1 failed, 79 passed, 1 deselected in 31.83s
+tué     config_from_hf : RoPE partiel lu à 100 %                       3 failed, 77 passed, 1 deselected in 29.82s
+tué     comptes : la porte de q oubliée                                5 failed, 75 passed, 1 deselected in 27.32s
+tué     comptes : conv sur v seulement                                 5 failed, 75 passed, 1 deselected in 29.18s
+tué     comptes : porte de l'expert partagé oubliée                    2 failed, 78 passed, 1 deselected in 29.68s
+tué     actifs : expert partagé retiré aussi                           2 failed, 78 passed, 1 deselected in 45.55s
+tué     octets du cache : état de la conv sur K entrées                3 failed, 77 passed, 1 deselected in 92.86s (0:01:32)
+tué     octets du cache : état compté par tête de clés                 1 failed, 79 passed, 1 deselected in 65.14s (0:01:05)
+tué     norme à porte : silu remplacée par sigmoïde                    15 failed, 65 passed, 1 deselected in 82.91s (0:01:22)
+tué     q et porte : toutes les q puis toutes les portes               13 failed, 67 passed, 1 deselected in 27.82s
+tué     attention : porte oubliée                                      12 failed, 68 passed, 1 deselected in 31.14s
+tué     attention : QK-norm après RoPE                                 10 failed, 70 passed, 1 deselected in 59.35s
+tué     RoPE : fréquences calculées sur head_dim                       10 failed, 70 passed, 1 deselected in 51.86s
+tué     conv : SiLU oubliée                                            15 failed, 65 passed, 1 deselected in 31.87s
+tué     conv : état d'entrée ignoré                                    8 failed, 72 passed, 1 deselected in 31.93s
+tué     conv : noyau retourné                                          15 failed, 65 passed, 1 deselected in 28.90s
+tué     l2norm : eps hors de la racine                                 2 failed, 78 passed, 1 deselected in 49.80s
+tué     règle delta : pas d'oubli                                      23 failed, 57 passed, 1 deselected in 65.83s (0:01:05)
+tué     règle delta : attention linéaire (écrit v, pas l'écart)        21 failed, 59 passed, 1 deselected in 30.90s
+tué     règle delta : sortie lue avant l'écriture                      22 failed, 58 passed, 1 deselected in 29.35s
+tué     par blocs : diagonale de L lue (1 + β ‖k‖² au lieu de 1)       29 failed, 51 passed, 1 deselected in 62.44s (0:01:02)
+tué     par blocs : état d'entrée non décru dans la sortie             17 failed, 63 passed, 1 deselected in 67.48s (0:01:07)
+tué     par blocs : clés non décrues jusqu'à la fin du bloc            15 failed, 65 passed, 1 deselected in 75.59s (0:01:15)
+tué     décroissance : signe perdu (g > 0)                             17 failed, 63 passed, 1 deselected in 27.10s
+tué     décroissance : dt_bias oublié                                  13 failed, 67 passed, 1 deselected in 30.61s
+tué     DeltaNet : q non mis à l'échelle                               11 failed, 69 passed, 1 deselected in 28.87s
+tué     DeltaNet : têtes de clés répétées en bloc (repeat) au lieu d'entrelacées 10 failed, 70 passed, 1 deselected in 29.56s
+tué     DeltaNet : état non rangé dans le cache                        8 failed, 72 passed, 1 deselected in 29.72s
+tué     disposition groupée : v et z échangés                          4 failed, 76 passed, 1 deselected in 30.91s
+tué     disposition groupée : b et a échangés                          4 failed, 76 passed, 1 deselected in 29.18s
+tué     routeur : top-k non renormalisés                               5 failed, 75 passed, 1 deselected in 30.41s
+tué     routeur : softmax sur les k choisis seulement                  2 failed, 78 passed, 1 deselected in 30.31s
+tué     expert partagé sans porte                                      4 failed, 76 passed, 1 deselected in 29.43s
+tué     modèle : positions qui ne suivent pas le cache                 2 failed, 78 passed, 1 deselected in 30.96s
+tué     modèle : norme finale oubliée                                  10 failed, 70 passed, 1 deselected in 30.69s
+tué     conversion : couche MTP gardée                                 1 failed, 79 passed, 1 deselected in 29.69s
+tué     conversion : experts empilés, gate et up échangés              3 failed, 77 passed, 1 deselected in 29.95s
+tué     chargement : clés manquantes tolérées                          1 failed, 79 passed, 1 deselected in 34.40s
+40/40 mutants tués
+== 4c. Tenseurs dorés : régénération identique
+régénération : OK (écart max 0.000e+00 ; entrées identiques bit à bit)
+== 5. Tenseurs dorés : sommes de contrôle
+22 fichier(s) vérifié(s), 0 problème(s)
+== 6. Portes : ouverture avec les solutions de référence
+VERDICT OK
+== 7. Rust
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+== 8. Interface (guides publics + scellés déchiffrés en mémoire)
+14 PASS, 0 ERROR
+== REPRODUCTION OK
 
-# code de retour : 1
+# code de retour : 0

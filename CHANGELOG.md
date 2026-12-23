@@ -5,6 +5,7 @@
 - Examen S3 (S3-EXAM) : porte de 8 exercices sans notion nouvelle. Le cache de cinq dispositions (MHA, GQA, MLA, motif 5:1, hybride 3:1) à la main ; `qk_attention` (S3-2), `route` (S3-3), `sink_attention` (S3-6) et `gated_delta` (S3-8) à écrire, avec les données des générateurs de ces modules ; `ring_update` (S3-5) à corriger, les quatre bugs possibles égaux à ceux de S3-5 ; oral de synthèse ; Anki J+7 sur les huit paquets. Bloc S3-EXAM scellé avec la clé de S3-8 ; sa clé ouvrira S4a-1.
 - Compagnons de l'examen : fiche de synthèse NotebookLM (chiffres des captures CAP-S3-003 à CAP-S3-031), examen blanc, carte mentale, dialogue audio, fiche de récitation de 15 questions.
 - Copie de secours du scénario S3 (`porte.py secours-ecrire s3`), démontrée dans CAP-SECOURS-S3.
+- Fin du scénario S3 : rejeu complet sur un clone neuf (CAP-TEST-S3, REPRODUCTION OK) ; archive du scénario ; publications FR/EN (article et fil X), rédigées par l'IA, à publier par l'élève.
 ### Modifié
 - `scripts/reproduce.sh` : page blanche de S3-8 sur la référence, mutants de S3-8 et téléchargement de Qwen3.5-0.8B mentionné (oubliés à la livraison de S3-8).
 ### Corrigé
