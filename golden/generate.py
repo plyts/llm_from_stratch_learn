@@ -1785,7 +1785,75 @@ def gen_s4a_1() -> dict[str, bytes]:
     return {"S4a-1/valeurs.txt": ("\n".join(lignes) + "\n").encode()}
 
 
+def gen_s4a_2() -> dict[str, bytes]:
+    """Valeurs de référence de S4a-2 (tenseur fait main), en texte : « nom: nombres ».
+
+    Chaque tenseur s'écrit en deux lignes : « nom.forme: d0 d1 … » puis « nom: valeurs » dans l'ordre
+    ligne par ligne (la dernière dimension varie le plus vite), comme `Tensor::to_vec`. Les entrées
+    sont des multiples de 1/8 dans [-2, 2] : produits et sommes sont alors exacts en float32, quel
+    que soit l'ordre des additions ; seules les divisions et les moyennes arrondissent (ERR-0035 :
+    un tenseur doré ne doit pas frôler sa tolérance). Sorties calculées par PyTorch en float64.
+    """
+    g = torch.Generator().manual_seed(4201)
+    lignes = [
+        "# S4a-2 : valeurs de référence (PyTorch, float64). Régénérer avec golden/generate.py."
+    ]
+
+    def ecrire(nom, t):
+        t = t.double()
+        lignes.append(f"{nom}.forme: " + " ".join(str(d) for d in t.shape))
+        lignes.append(f"{nom}: " + " ".join(repr(float(v)) for v in t.flatten()))
+
+    def huitiemes(*forme):
+        return (torch.randn(*forme, generator=g) * 4).round().clamp(-16, 16).double() / 8
+
+    a = huitiemes(2, 3, 4)
+    ecrire("vue.a", a)
+    ecrire("vue.transpose01", a.transpose(0, 1))
+    ecrire("vue.permute201", a.permute(2, 0, 1))
+    ecrire("vue.narrow2_1_2", a.narrow(2, 1, 2))
+    ecrire("vue.transpose12_reshape8_3", a.transpose(1, 2).reshape(8, 3))
+
+    x, y = huitiemes(3, 1, 4), huitiemes(2, 1)
+    ecrire("diff.x", x)
+    ecrire("diff.y", y)
+    ecrire("diff.x_plus_y", x + y)
+    ecrire("diff.x_fois_y", x * y)
+    u = huitiemes(4)
+    v = huitiemes(3, 1).abs() + 0.5  # diviseurs d'au moins 0,5 : quotients bornés
+    ecrire("diff.u", u)
+    ecrire("diff.v", v)
+    ecrire("diff.u_moins_v", u - v)
+    ecrire("diff.u_div_v", u / v)
+    ecrire("diff.xt_plus_u", x.transpose(0, 2) + u.reshape(4, 1, 1))
+
+    m_a, m_b = huitiemes(3, 5), huitiemes(5, 2)
+    ecrire("mm.a", m_a)
+    ecrire("mm.b", m_b)
+    ecrire("mm.a_b", m_a @ m_b)
+    m_f = huitiemes(3, 2)
+    ecrire("mm.f", m_f)
+    ecrire("mm.at_f", m_a.T @ m_f)
+    m_c, m_d = huitiemes(2, 1, 3, 4), huitiemes(5, 4, 2)
+    ecrire("mm.c", m_c)
+    ecrire("mm.d", m_d)
+    ecrire("mm.c_d", m_c @ m_d)
+    m_g, m_h = huitiemes(16, 64), huitiemes(64, 16)
+    ecrire("mm.g", m_g)
+    ecrire("mm.h", m_h)
+    ecrire("mm.g_h", m_g @ m_h)
+
+    r = huitiemes(2, 3, 4)
+    ecrire("red.x", r)
+    ecrire("red.somme0_garde", r.sum(0, keepdim=True))
+    ecrire("red.somme2", r.sum(2))
+    ecrire("red.max1_garde", r.amax(1, keepdim=True))
+    ecrire("red.moyenne2", r.mean(2))
+    return {"S4a-2/valeurs.txt": ("\n".join(lignes) + "\n").encode()}
+
+
 GENERATORS = {
+    "S4a-2": gen_s4a_2,
     "S4a-1": gen_s4a_1,
     "S3-8": gen_s3_8,
     "S3-7": gen_s3_7,

@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["check-env", "porte-rs", "s4a-1-debutant"]
+members = ["check-env", "porte-rs", "s4a-1-debutant", "s4a-2-tenseur"]
 
 [workspace.package]
 edition = "2024"
