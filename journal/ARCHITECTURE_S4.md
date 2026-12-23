@@ -49,14 +49,28 @@ chaque bug connu change la réponse.
 ## 5. Outils de porte en Rust
 
 Le cahier des charges demande les mêmes fonctions en Rust à partir de S4. Crate `rust/porte-rs`
-(binaire `porte`) :
-- `porte open <bloc> <clé>` et `porte verifier <bloc> <clé>` en Rust natif : PBKDF2-HMAC-SHA256 puis
-  AES-256-GCM, même format de fichier que `python/portelib/crypto.py`, vérifié dans les deux sens par
-  des tests (chiffré en Python, ouvert en Rust, et l'inverse) ;
-- `porte test <bloc>` : la page blanche de la section 2 ;
-- `porte check <bloc>` : délègue à `porte.py check` (la génération des exercices reste en Python).
-Dépendances prévues (crates.io, MIT ou Apache-2.0, à inscrire dans CREDITS au premier usage) :
-`aes-gcm`, `pbkdf2`, `sha2`, `base64`, `serde_json`.
+(bibliothèque `porte`, binaire `porte`), livrée avec S4a-1 :
+- `porte open <bloc> <clé>` (clé « - » : lue sur l'entrée standard) fait ce que fait
+  `python porte.py open` : vérifie la clé (PBKDF2-HMAC-SHA256), déchiffre (AES-256-GCM, données
+  associées `bloc/<id>`), refuse toute entrée qui n'est pas un fichier ou qui sortirait du dossier
+  **avant** d'écrire quoi que ce soit, intègre les captures aux guides extraits, note la date dans
+  `progress/porte_state.json`. Pour un bloc pas encore scellé, dit seulement si la clé est la bonne.
+  Mêmes messages, mêmes codes de retour ;
+- vérifié dans un sens, le seul qui sert : scellé par Python, ouvert par Rust. Les 26 blocs scellés
+  du dépôt s'ouvrent à l'identique, octet pour octet (`tests/test_porte_rs.py`) ; des blocs d'essai
+  scellés par Python (`scripts/porte_rs_fixtures.py`, clés d'essai) servent d'oracle à `cargo test`
+  (20 tests) ; 21 mutants sur 21 tués (`scripts/mutants_porte_rs.py`) ;
+- écart connu : porte.py note la date locale, porte-rs la date en temps universel (au plus un jour
+  d'écart ; la date n'est lue par aucun outil) ;
+- restent en Python : `check` et `enonce` (les exercices sont tirés par le générateur Python, et
+  les portes Rust compilent le code de l'élève via `portelib.rust`), `test` (la page blanche Rust
+  passe par `porte.py test`). Un `porte test` natif est à décider en S4a-2, quand la page blanche
+  aura deux crates.
+
+Dépendances (crates.io, inscrites dans CREDITS.md) : `aes-gcm`, `pbkdf2`, `sha2`, `base64`, `flate2`,
+`tar`, `serde_json` ; 44 crates indirectes. Chaque CI vérifie que toutes ont une licence permise
+(`tests/test_licences_rust.py`). Le seul cas d'une crate sans dépendance reste la crate de l'élève
+(S4a-1) : elle compile hors ligne dès l'installation.
 
 ## 6. Ce qui reste à confirmer avec l'élève
 

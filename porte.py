@@ -146,7 +146,7 @@ def cmd_open(args) -> int:
         return 1
     try:
         names = core.open_block(args.bloc, args.cle)
-    except PermissionError as e:
+    except (PermissionError, ValueError) as e:  # clé fausse, ou entrée d'archive refusée
         print(f"ÉCHEC : {e}")
         return 1
     state = _load_state()

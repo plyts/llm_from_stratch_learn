@@ -1,0 +1,39 @@
+$ PORTE_MASQUER=1 uv run python scripts/demo_porte_reference.py S4a-1
+# date 2026-12-23 05:05 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+### 1. Porte S4a-1 fermée : élève sans réponse
+SKIP  E1 Six extraits, six verdicts (pas de réponse ou exception)
+SKIP  E2 log_softmax (pas de réponse ou exception)
+SKIP  E3 Schedule pour WarmupCosine (pas de réponse ou exception)
+SKIP  E4 top_k (pas de réponse ou exception)
+SKIP  E5 layer_norm_rows à corriger (pas de réponse ou exception)
+SKIP  E6 Explication notée (pas de réponse ou exception)
+SKIP  E7 Cartes Anki J+1 (pas de réponse ou exception)
+
+Fragments gagnés : 0/7 (présentés dans le désordre)
+
+### 2. Porte S4a-1 avec les solutions de référence (fragments masqués)
+PASS  E1 Six extraits, six verdicts
+PASS  E2 log_softmax
+PASS  E3 Schedule pour WarmupCosine
+PASS  E4 top_k
+PASS  E5 layer_norm_rows à corriger
+PASS  E6 Explication notée
+PASS  E7 Cartes Anki J+1
+
+Fragments gagnés : 7/7 (présentés dans le désordre)
+  [Emprunts : une tranche lue, un Vec rendu] ■■■
+  [Traits : une interface, un calendrier] ■■■
+  [Propriété, emprunts, traits, erreurs : pourquoi] ■■■
+  [Révision J+1] ■■■
+  [Erreurs : Result et un type d'erreur] ■■■
+  [Le vérificateur d'emprunts comme relecteur] ■■■
+  [Lire comme le compilateur] ■■■
+
+Tous les exercices sont réussis. Remets les fragments dans l'ordre logique du module,
+joins-les par des tirets, puis : python porte.py open S4a-2 <clé>
+
+### 3. Mauvaise clé pour le bloc suivant
+Le bloc S4a-2 n'est pas encore scellé dans le dépôt (pas encore produit).
+Clé : INCORRECTE
+
+# code de retour : 0

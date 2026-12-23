@@ -1,0 +1,24 @@
+[package]
+name = "porte-rs"
+version = "0.1.0"
+description = "Portes du parcours en Rust : vérifier une clé, ouvrir un bloc scellé (même format que portelib)"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+name = "porte"
+
+[[bin]]
+name = "porte"
+path = "src/main.rs"
+
+[dependencies]
+aes-gcm = "0.11.1"
+base64 = "0.23.1"
+flate2 = "1.1.11"
+pbkdf2 = "0.13.0"
+serde_json = { version = "1.0.157", features = ["preserve_order"] }
+sha2 = "0.11.3"
+tar = { version = "0.4.47", default-features = false }

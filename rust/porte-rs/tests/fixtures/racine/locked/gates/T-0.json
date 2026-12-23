@@ -1,0 +1,1 @@
+{"format": 1, "porte": "T-0", "titre": "Porte d'essai T-0", "bloc_suivant": "T-1", "cle": {"kdf": "pbkdf2-sha256", "iter": 2000, "salt": "AQIDBAUGBwgJCgsMDQ4PEA==", "hash": "2nIIQy+RrhuZUpWwv9VVih6603tTQTdrljDRk/8Km7Q="}}

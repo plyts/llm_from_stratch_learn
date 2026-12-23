@@ -21,6 +21,8 @@ uv run python scripts/telecharger_gptoss.py
 uv run python scripts/telecharger_glm_kimi.py
 uv run python scripts/telecharger_qwen35.py
 uv run python scripts/telecharger_sms.py
+echo "== 3c. Crates Rust de Cargo.lock (les tests Python compilent porte-rs hors ligne)"
+(cd rust && cargo fetch --locked)
 echo "== 4. Tests Python (CPU)"
 uv run pytest -q
 echo "== 4b. Page blanche sur la référence"
@@ -63,6 +65,7 @@ uv run python scripts/mutants_s3_6.py
 uv run python scripts/mutants_s3_7.py
 uv run python scripts/mutants_s3_8.py
 uv run python scripts/mutants_s4a_1.py
+uv run python scripts/mutants_porte_rs.py
 uv run python python/s2/s2_6_distant.py carnet --check
 uv run python scripts/build_guides_data.py --check
 echo "== 4c. Tenseurs dorés : régénération identique"

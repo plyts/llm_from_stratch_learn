@@ -54,6 +54,13 @@ uv run python porte.py check I-1      # fragments gagnés
 uv run python porte.py open I-2 <clé> # ouvre le bloc suivant
 ```
 
+À partir de S4, l'ouverture existe aussi en Rust (crate `rust/porte-rs`, même format, mêmes
+messages ; clé « - » : lue sur l'entrée standard) :
+
+```bash
+cd rust && cargo run -p porte-rs --release -- open S4a-2 -
+```
+
 C'est un verrou pédagogique, pas une sécurité forte : les solutions de référence sont dans le dépôt
 (la CI prouve avec elles que chaque porte s'ouvre). Aucune clé ni syllabe n'est stockée en clair.
 
