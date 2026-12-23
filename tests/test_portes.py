@@ -62,3 +62,16 @@ def test_i2_bug_is_real():
         )
     )
     assert bad is None or list(bad) != list(good)
+
+
+def test_chaque_bloc_scelle_est_un_module_produit():
+    """Un bloc scellé absent de PRODUITS reste affiché « pas encore produit » par le portail
+    (oubli trouvé à la livraison de S3-8, ERR-0034) ; et chaque module produit, sauf I-1 (public),
+    a son bloc scellé."""
+    from portelib import parcours
+
+    scelles = {p.name.removesuffix(".enc.json") for p in core.ROOT.glob("locked/*.enc.json")}
+    assert scelles - set(parcours.PRODUITS) == set()
+    assert set(parcours.PRODUITS) - scelles == {"I-1"}
+    ids = {m for _, _, _, mods in parcours.SCENARIOS for m, _ in mods}
+    assert set(parcours.PRODUITS) <= ids

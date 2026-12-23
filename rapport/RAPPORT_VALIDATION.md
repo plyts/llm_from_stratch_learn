@@ -739,10 +739,11 @@ recompiler. (4) Le portail ajoute 238 Ko à `guides/index.html`
 | Exécution GPU de S3-8 | EXÉCUTÉ PAR L'UTILISATEUR (à venir) / NON TESTÉ par l'IA | test marqué `gpu` (mini-Qwen3.5, GPU contre CPU, 1e-4), jamais supprimé ; l'IA n'a pas de GPU NVIDIA |
 | Épreuves de l'élève (page blanche, Anki J+1/J+7/J+30, oral, récitation) | PROPOSÉ | à réaliser par l'élève (Phase B) |
 
-Compte rendu QA : 778 tests pytest PASS (15 désélectionnés : tests GPU), 14 tests UI PASS, ruff propre, ci-verify OK, tenseurs dorés vérifiés (22 fichiers) et régénération identique, site et données des guides vérifiés, publications OK.
+Compte rendu QA : 779 tests pytest PASS (15 désélectionnés : tests GPU), 14 tests UI PASS, ruff propre, ci-verify OK, tenseurs dorés vérifiés (22 fichiers) et régénération identique, site et données des guides vérifiés, publications OK.
 Erreurs de la livraison (ERR-0034) : suite arrêtée à la collecte sur une page blanche (corrigée sans
 changer d'assertion) ; une carte Anki fausse avant scellement (1 609 au lieu de 1 608) ; un mutant
-équivalent remplacé par un vrai ; une capture lancée sous charge, arrêtée et reprise.
+équivalent remplacé par un vrai ; une capture lancée sous charge, arrêtée et reprise ; S3-8 oublié
+dans la liste des modules produits du portail, trouvé après le premier push et couvert par un test.
 
 Compte rendu de l'auditeur : (1) Seul Qwen3.5-0.8B est exécuté avec ses vrais poids ; Qwen3-Next-80B
 n'est vérifié que par ses comptes, ses noms et ses formes, et le guide le dit en tête. (2) La porte de

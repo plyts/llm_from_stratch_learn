@@ -12,7 +12,7 @@
 ### Modifié
 - CI : cache de Qwen3.5-0.8B et de la description de Qwen3-Next-80B, téléchargement avant les tests ; `scripts/reproduce.sh` et le marqueur `poids` mis à jour.
 ### Corrigé
-- ERR-0034 : suite de tests arrêtée à la collecte sur une page blanche (configurations construites au chargement), aucune assertion changée ; carte Anki fausse (1 609 au lieu de 1 608) ; un mutant équivalent remplacé par un vrai ; capture des expériences reprise sur une machine sans autre charge.
+- ERR-0034 : suite de tests arrêtée à la collecte sur une page blanche (configurations construites au chargement), aucune assertion changée ; carte Anki fausse (1 609 au lieu de 1 608) ; un mutant équivalent remplacé par un vrai ; capture des expériences reprise sur une machine sans autre charge ; S3-8 ajouté à la liste des modules produits du portail, et un test vérifie désormais que chaque bloc scellé y figure.
 
 ## [0.26.0] — 2026-12-22
 ### Ajouté

@@ -205,8 +205,8 @@ window.PARCOURS = [
     "id": "S3-8",
     "titre": "Qwen3-Next et hybrides",
     "ouvert_par": "S3-7",
-    "produit": false,
-    "fichier": null
+    "produit": true,
+    "fichier": "S3-8.html"
    },
    {
     "id": "S3-EXAM",
