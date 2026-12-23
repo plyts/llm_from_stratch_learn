@@ -354,6 +354,13 @@ name = "s4a2"
 version = "0.1.0"
 
 [[package]]
+name = "s4a3"
+version = "0.1.0"
+dependencies = [
+ "s4a2",
+]
+
+[[package]]
 name = "serde"
 version = "1.0.230"
 source = "registry+https://github.com/rust-lang/crates.io-index"

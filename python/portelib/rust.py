@@ -36,7 +36,9 @@ def _paquet(crate: Path) -> str:
 
 
 def _manifeste(crate: Path) -> str:
-    """Cargo.toml de la crate, les champs `workspace = true` remplacés par leur valeur."""
+    """Cargo.toml de la crate, les champs `workspace = true` remplacés par leur valeur, et les
+    dépendances par chemin relatif (`path = "../s4a-2-tenseur"`) rendues absolues : la crate
+    assemblée ailleurs dépend toujours de la crate de référence du dépôt."""
     ws = tomllib.loads((WORKSPACE / "Cargo.toml").read_text(encoding="utf-8"))["workspace"]
     valeurs = ws.get("package", {})
     lignes = []
@@ -46,7 +48,13 @@ def _manifeste(crate: Path) -> str:
             v = valeurs[m.group(1)]
             lignes.append(f"{m.group(1)} = {v!r}".replace("'", '"'))
         else:
-            lignes.append(ligne)
+            lignes.append(
+                re.sub(
+                    r'path\s*=\s*"([^"]+)"',
+                    lambda p: f'path = "{(crate / p.group(1)).resolve().as_posix()}"',
+                    ligne,
+                )
+            )
     return "\n".join(lignes) + "\n"
 
 

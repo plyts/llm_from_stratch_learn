@@ -51,6 +51,22 @@ def test_assemblage_isole_du_depot(tmp_path):
     assert not (dest / "s4a1" / "src" / "reste.rs").exists()
 
 
+def test_dependance_par_chemin_rendue_absolue(tmp_path):
+    """Une crate qui dépend d'une autre par chemin relatif (S4a-3 -> s4a2) reste compilable une fois
+    assemblée ailleurs : le chemin est réécrit en absolu, vers la crate de référence."""
+    crate = tmp_path / "rust" / "fille"
+    crate.mkdir(parents=True)
+    (crate / "Cargo.toml").write_text(
+        '[package]\nname = "fille"\nedition.workspace = true\n\n[dependencies]\n'
+        'mere = { path = "../mere" }\nautre = "1"\n',
+        encoding="utf-8",
+    )
+    texte = rust._manifeste(crate)
+    attendu = (tmp_path / "rust" / "mere").resolve().as_posix()
+    assert f'mere = {{ path = "{attendu}" }}' in texte
+    assert 'autre = "1"' in texte and 'edition = "2024"' in texte
+
+
 def _porte_test(*args):
     import subprocess
     import sys

@@ -1852,7 +1852,112 @@ def gen_s4a_2() -> dict[str, bytes]:
     return {"S4a-2/valeurs.txt": ("\n".join(lignes) + "\n").encode()}
 
 
+def gen_s4a_3() -> dict[str, bytes]:
+    """Gradients de référence de S4a-3 (autograd fait main), en texte, même format que S4a-2.
+
+    PyTorch en float64 calcule valeurs et gradients à partir d'entrées multiples de 1/8 (exactes en
+    float32). Le tirage du MLP est refait tant qu'une pré-activation de ReLU passe à moins de 1e-3
+    de zéro, à l'un des trois pas de SGD : la dérivée de ReLU y saute, et un arrondi float32 de
+    l'autre côté de zéro changerait le gradient (leçon d'ERR-0035). Les cibles sont écrites comme
+    des nombres (« 2.0 ») et relues comme des entiers.
+    """
+    g = torch.Generator().manual_seed(4301)
+    lignes = [
+        "# S4a-3 : valeurs et gradients de référence (PyTorch, float64). Régénérer avec "
+        "golden/generate.py."
+    ]
+
+    def ecrire(nom, t):
+        t = torch.as_tensor(t).detach().double()
+        lignes.append(f"{nom}.forme: " + " ".join(str(d) for d in t.shape))
+        lignes.append(f"{nom}: " + " ".join(repr(float(v)) for v in t.flatten()))
+
+    def huitiemes(*forme):
+        t = (torch.randn(*forme, generator=g) * 4).round().clamp(-16, 16).double() / 8
+        return t.requires_grad_()
+
+    # scalaire : une expression où passent les dix opérations, ReLU active et inactive
+    a, b, c = (torch.tensor(x, dtype=torch.float64, requires_grad=True) for x in (1.25, -0.5, 0.75))
+    u = a * b + c
+    v = torch.tanh(u) * a - b / c
+    w = torch.log(1 + torch.exp(a * c))
+    arg1, arg2 = v - w, w - v * a
+    assert arg1 < -0.05 and arg2 > 0.05, (arg1, arg2)  # la première inactive, la seconde active
+    f = torch.relu(arg1) + torch.relu(arg2) ** 2 + v**3 - w / b
+    f.backward()
+    ecrire("sc.f", f)
+    for nom, x in (("a", a), ("b", b), ("c", c)):
+        ecrire(f"sc.entree_{nom}", x)
+        ecrire(f"sc.grad_{nom}", x.grad)
+
+    # diffusion
+    x, y = huitiemes(3, 1, 4), huitiemes(2, 1)
+    (x * y + x - y).sum().backward()
+    ecrire("br.x", x)
+    ecrire("br.y", y)
+    ecrire("br.grad_x", x.grad)
+    ecrire("br.grad_y", y.grad)
+
+    # produit matriciel par lots diffusés
+    ma, mb = huitiemes(2, 1, 3, 4), huitiemes(5, 4, 2)
+    torch.tanh(ma @ mb).sum().backward()
+    ecrire("mm.a", ma)
+    ecrire("mm.b", mb)
+    ecrire("mm.grad_a", ma.grad)
+    ecrire("mm.grad_b", mb.grad)
+
+    # log_softmax sur la dernière dimension
+    xl, wl = huitiemes(2, 5), huitiemes(2, 5).detach()
+    (torch.log_softmax(xl, -1) * wl).sum().backward()
+    ecrire("ls.x", xl)
+    ecrire("ls.w", wl)
+    ecrire("ls.grad_x", xl.grad)
+
+    # transpose puis reshape (copie), produit, exp, moyenne
+    xt, mt = huitiemes(2, 3, 4), huitiemes(6, 2)
+    l_tr = torch.exp(xt.transpose(0, 2).reshape(4, 6) @ mt / 4).mean()
+    l_tr.backward()
+    ecrire("tr.x", xt)
+    ecrire("tr.m", mt)
+    ecrire("tr.perte", l_tr)
+    ecrire("tr.grad_x", xt.grad)
+    ecrire("tr.grad_m", mt.grad)
+
+    # MLP : relu(X W1 + b1) W2 + b2, entropie croisée, trois pas de SGD
+    lr, pas = 0.5, 3
+    while True:
+        xs = huitiemes(6, 4).detach()
+        cibles = torch.randint(0, 3, (6,), generator=g)
+        p0 = [huitiemes(4, 8), huitiemes(8), huitiemes(8, 3), huitiemes(3)]
+        params = [p.detach().clone().requires_grad_() for p in p0]
+        pertes, marge, grads0 = [], float("inf"), None
+        for etape in range(pas + 1):
+            w1, b1, w2, b2 = params
+            z = xs @ w1 + b1
+            marge = min(marge, float(z.detach().abs().min()))
+            perte = torch.nn.functional.cross_entropy(torch.relu(z) @ w2 + b2, cibles)
+            pertes.append(float(perte.detach()))
+            if etape == pas:
+                break
+            perte.backward()
+            if etape == 0:
+                grads0 = [p.grad.clone() for p in params]
+            with torch.no_grad():
+                params = [(p - lr * p.grad).requires_grad_() for p in params]
+        if marge > 1e-3:
+            break
+    ecrire("mlp.x", xs)
+    ecrire("mlp.cibles", cibles.double())
+    for nom, p, gr in zip(("w1", "b1", "w2", "b2"), p0, grads0, strict=True):
+        ecrire(f"mlp.{nom}", p)
+        ecrire(f"mlp.grad_{nom}", gr)
+    ecrire("mlp.pertes_sgd", torch.tensor(pertes, dtype=torch.float64))
+    ecrire("mlp.b2_apres", params[3])
+    return {"S4a-3/valeurs.txt": ("\n".join(lignes) + "\n").encode()}
+
+
 GENERATORS = {
+    "S4a-3": gen_s4a_3,
     "S4a-2": gen_s4a_2,
     "S4a-1": gen_s4a_1,
     "S3-8": gen_s3_8,

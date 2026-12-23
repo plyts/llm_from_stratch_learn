@@ -1,0 +1,11 @@
+[package]
+name = "s4a3"
+version = "0.1.0"
+description = "S4a-3 : autograd fait main (scalaire, puis tenseurs), gradients contre PyTorch"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+s4a2 = { path = "../s4a-2-tenseur" }

@@ -196,6 +196,7 @@ PAGE_BLANCHE_RUST = {
     # bloc : (crate de référence, dont on prend tests/ et Cargo.toml ; dossier src/ de l'élève)
     "S4a-1": ("rust/s4a-1-debutant", "exercises/S4a-1/src"),
     "S4a-2": ("rust/s4a-2-tenseur", "exercises/S4a-2/src"),
+    "S4a-3": ("rust/s4a-3-autograd", "exercises/S4a-3/src"),
 }
 
 
