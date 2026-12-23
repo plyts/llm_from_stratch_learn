@@ -1,7 +1,9 @@
 # Architecture du scénario S4 (Rust) — décisions de l'architecte
 
 Statut : PROPOSÉ (2026-12-23), avant le premier module S4a-1. Chaque point sera marqué EXÉCUTÉ ET
-VÉRIFIÉ quand une capture le prouvera.
+VÉRIFIÉ quand une capture le prouvera. État au 2026-12-23 : crates S4a-1 et S4a-2 et porte-rs
+EXÉCUTÉES ET VÉRIFIÉES (CAP-S4A-001 à 004, 006 à 008, CAP-LOCK-S4a-1, CI) ; blocs S4a-1 et S4a-2 pas
+encore scellés (expériences CAP-S4A-005 et 009 en attente d'un processeur libre).
 
 ## 1. Crates
 
@@ -12,9 +14,14 @@ assemblées hors du dépôt.
 | Module | Crate | Contenu |
 |---|---|---|
 | S4a-1 | `rust/s4a-1-debutant` (bibliothèque `s4a1`) | petits exercices numériques : propriété, emprunts, traits, erreurs, tests |
-| S4a-2, S4a-3 | `rust/tensor-autograd` | tenseur fait main (stockage, formes, strides, diffusion, matmul), puis autograd |
+| S4a-2 | `rust/s4a-2-tenseur` (bibliothèque `s4a2`) | tenseur fait main : stockage `Rc<Vec<f32>>`, forme, strides, décalage, vues, diffusion, réductions, matmul par lots |
+| S4a-3 | `rust/s4a-3-autograd` (dépend de `s4a2`) | autograd sur ce tenseur, testé contre les gradients PyTorch exportés |
 | S4a-4 | `rust/gpt2-cpu` | GPT-2 CPU : safetensors, forward, génération |
 | S4b-1, S4b-2 | `rust/candle-models` | candle, CPU puis CUDA (étapes CUDA : EXÉCUTÉ PAR L'UTILISATEUR) |
+
+Décision prise en S4a-2 : deux crates au lieu d'une `rust/tensor-autograd`. Chaque module a sa page
+blanche et sa propre suite ; une crate commune aurait mêlé les tests de S4a-3 à ceux de S4a-2, et
+l'élève n'aurait pas pu faire passer l'une sans l'autre.
 
 Code de référence dans `src/`, suite de référence dans `tests/` (tests d'intégration : ils ne voient
 que l'API publique, donc ils peuvent tourner sur le code de l'élève). S4a-1 n'a aucune dépendance :
@@ -64,8 +71,10 @@ Le cahier des charges demande les mêmes fonctions en Rust à partir de S4. Crat
   d'écart ; la date n'est lue par aucun outil) ;
 - restent en Python : `check` et `enonce` (les exercices sont tirés par le générateur Python, et
   les portes Rust compilent le code de l'élève via `portelib.rust`), `test` (la page blanche Rust
-  passe par `porte.py test`). Un `porte test` natif est à décider en S4a-2, quand la page blanche
-  aura deux crates.
+  passe par `porte.py test`). Décidé en S4a-2 : pas de `porte test` natif pour l'instant ;
+  `porte.py test S4a-1` et `porte.py test S4a-2` assemblent chacun leur crate (table
+  `PAGE_BLANCHE_RUST`), et un second outil ferait deux fois le même travail. À revoir si l'élève
+  travaille sans Python.
 
 Dépendances (crates.io, inscrites dans CREDITS.md) : `aes-gcm`, `pbkdf2`, `sha2`, `base64`, `flate2`,
 `tar`, `serde_json` ; 44 crates indirectes. Chaque CI vérifie que toutes ont une licence permise
