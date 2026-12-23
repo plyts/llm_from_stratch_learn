@@ -1,0 +1,36 @@
+$ uv run python porte.py test S4a-2 --fichier build/blocks/S4a-2/exercises/S4a-2/src > build/cap_s4a_006.log 2>&1; rc=$?; grep -E "^Suite|ÉCHEC|réussi" build/cap_s4a_006.log; echo "code de retour de porte.py : $rc (attendu : non nul)"; test $rc -ne 0 && grep -q "0 réussi(s), 29 échoué(s)" build/cap_s4a_006.log
+# date 2026-12-23 05:58 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+Suite de référence rust/s4a-2-tenseur/tests sur build/blocks/S4a-2/exercises/S4a-2/src (cargo test)
+  ÉCHEC diffusion::addition_et_produit_diffuses
+  ÉCHEC diffusion::diffusion_sur_une_vue
+  ÉCHEC diffusion::formes_diffusees
+  ÉCHEC diffusion::le_resultat_est_neuf_et_contigu
+  ÉCHEC diffusion::scalaire_et_map
+  ÉCHEC diffusion::soustraction_et_division_diffusees
+  ÉCHEC matmul::produit_avec_une_vue_transposee
+  ÉCHEC matmul::produit_d_une_tranche
+  ÉCHEC matmul::produit_de_deux_matrices
+  ÉCHEC matmul::produit_par_lots_diffuses
+  ÉCHEC matmul::produit_plus_grand
+  ÉCHEC matmul::produits_refuses
+  ÉCHEC matmul::reduction_d_une_vue
+  ÉCHEC matmul::sommes_maximum_moyenne
+  ÉCHEC stockage::creation_et_taille
+  ÉCHEC stockage::indices_refuses
+  ÉCHEC stockage::lire_un_element
+  ÉCHEC stockage::mauvaise_longueur
+  ÉCHEC stockage::scalaire_rang_zero
+  ÉCHEC stockage::strides_contigus
+  ÉCHEC vues::contiguous_copie_seulement_si_il_faut
+  ÉCHEC vues::dimensions_et_permutations_refusees
+  ÉCHEC vues::expand_stride_nul
+  ÉCHEC vues::permute_et_narrow
+  ÉCHEC vues::reshape_copie_un_tenseur_non_contigu
+  ÉCHEC vues::transpose_est_une_vue
+  ÉCHEC vues::une_dimension_de_taille_1_ne_compte_pas
+  ÉCHEC vues::view_refuse_un_tenseur_non_contigu
+  ÉCHEC vues::vues_en_chaine
+S4a-2 : 0 réussi(s), 29 échoué(s)
+code de retour de porte.py : 101 (attendu : non nul)
+
+# code de retour : 0

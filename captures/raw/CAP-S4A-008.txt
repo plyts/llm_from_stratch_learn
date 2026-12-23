@@ -1,0 +1,77 @@
+$ uv run python scripts/mutants_s4a_2.py
+# date 2026-12-23 05:58 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 vCPU, 15.7 Gio RAM)
+tué     strides : pas calculés de gauche à droite                      10 réussi(s), 19 échoué(s)
+        tué par : diffusion::addition_et_produit_diffuses, diffusion::diffusion_sur_une_vue, diffusion::soustraction_et_division_diffusees, matmul::produit_avec_une_vue_transposee, matmul::produit_d_une_tranche, matmul::produit_de_deux_matrices
+tué     strides : une taille 0 annule le pas                           28 réussi(s), 1 échoué(s)
+        tué par : stockage::strides_contigus
+tué     contigu : tenseur vide jugé sur ses strides                    28 réussi(s), 1 échoué(s)
+        tué par : stockage::strides_contigus
+tué     position : décalage oublié                                     26 réussi(s), 3 échoué(s)
+        tué par : matmul::produit_d_une_tranche, vues::permute_et_narrow, vues::vues_en_chaine
+tué     get : indice égal à la taille accepté                          28 réussi(s), 1 échoué(s)
+        tué par : stockage::indices_refuses
+tué     get : rang non vérifié                                         28 réussi(s), 1 échoué(s)
+        tué par : stockage::indices_refuses
+tué     to_vec : première dimension la plus rapide                     17 réussi(s), 12 échoué(s)
+        tué par : diffusion::addition_et_produit_diffuses, diffusion::diffusion_sur_une_vue, diffusion::soustraction_et_division_diffusees, matmul::produit_avec_une_vue_transposee, matmul::produit_de_deux_matrices, matmul::produit_par_lots_diffuses
+tué     is_contiguous : taille 1 comptée                               28 réussi(s), 1 échoué(s)
+        tué par : vues::une_dimension_de_taille_1_ne_compte_pas
+tué     contiguous : copie toujours                                    27 réussi(s), 2 échoué(s)
+        tué par : vues::contiguous_copie_seulement_si_il_faut, vues::une_dimension_de_taille_1_ne_compte_pas
+tué     transpose : strides non échangés                               22 réussi(s), 7 échoué(s)
+        tué par : diffusion::diffusion_sur_une_vue, matmul::produit_avec_une_vue_transposee, matmul::reduction_d_une_vue, vues::contiguous_copie_seulement_si_il_faut, vues::reshape_copie_un_tenseur_non_contigu, vues::transpose_est_une_vue
+tué     transpose : dimension non vérifiée                             28 réussi(s), 1 échoué(s)
+        tué par : vues::dimensions_et_permutations_refusees
+tué     permute : doublons acceptés                                    28 réussi(s), 1 échoué(s)
+        tué par : vues::dimensions_et_permutations_refusees
+tué     permute : strides non permutés                                 28 réussi(s), 1 échoué(s)
+        tué par : vues::permute_et_narrow
+tué     narrow : décalage non avancé                                   27 réussi(s), 2 échoué(s)
+        tué par : vues::permute_et_narrow, vues::vues_en_chaine
+tué     narrow : fin non vérifiée                                      28 réussi(s), 1 échoué(s)
+        tué par : vues::dimensions_et_permutations_refusees
+tué     view : contiguïté non vérifiée                                 28 réussi(s), 1 échoué(s)
+        tué par : vues::view_refuse_un_tenseur_non_contigu
+tué     view : taille non vérifiée                                     28 réussi(s), 1 échoué(s)
+        tué par : vues::view_refuse_un_tenseur_non_contigu
+tué     reshape : toujours une vue                                     28 réussi(s), 1 échoué(s)
+        tué par : vues::reshape_copie_un_tenseur_non_contigu
+tué     reshape : toujours une copie                                   28 réussi(s), 1 échoué(s)
+        tué par : vues::reshape_copie_un_tenseur_non_contigu
+tué     expand : pas gardé pour une taille 1                           23 réussi(s), 6 échoué(s)
+        tué par : diffusion::addition_et_produit_diffuses, diffusion::diffusion_sur_une_vue, diffusion::le_resultat_est_neuf_et_contigu, diffusion::soustraction_et_division_diffusees, matmul::produit_par_lots_diffuses, vues::expand_stride_nul
+tué     expand : tailles différentes acceptées                         28 réussi(s), 1 échoué(s)
+        tué par : vues::expand_stride_nul
+tué     diffusion : alignée à gauche                                   24 réussi(s), 5 échoué(s)
+        tué par : diffusion::addition_et_produit_diffuses, diffusion::formes_diffusees, diffusion::le_resultat_est_neuf_et_contigu, diffusion::soustraction_et_division_diffusees, matmul::produit_par_lots_diffuses
+tué     diffusion : tailles différentes, la plus grande gagne          27 réussi(s), 2 échoué(s)
+        tué par : diffusion::formes_diffusees, diffusion::scalaire_et_map
+tué     diffusion : 1 contre n donne 1                                 24 réussi(s), 5 échoué(s)
+        tué par : diffusion::addition_et_produit_diffuses, diffusion::formes_diffusees, diffusion::le_resultat_est_neuf_et_contigu, diffusion::soustraction_et_division_diffusees, matmul::produit_par_lots_diffuses
+tué     sub : opérandes inversés                                       28 réussi(s), 1 échoué(s)
+        tué par : diffusion::soustraction_et_division_diffusees
+tué     div : opérandes inversés                                       28 réussi(s), 1 échoué(s)
+        tué par : diffusion::soustraction_et_division_diffusees
+tué     réduction : keepdim inversé                                    28 réussi(s), 1 échoué(s)
+        tué par : matmul::sommes_maximum_moyenne
+tué     max : départ à 0                                               28 réussi(s), 1 échoué(s)
+        tué par : matmul::sommes_maximum_moyenne
+tué     moyenne : divise par le nombre total d'éléments                28 réussi(s), 1 échoué(s)
+        tué par : matmul::sommes_maximum_moyenne
+tué     réduction : dimension non vérifiée (mauvais rang accepté)      28 réussi(s), 1 échoué(s)
+        tué par : matmul::reduction_d_une_vue
+tué     matmul : dimension intérieure non vérifiée                     28 réussi(s), 1 échoué(s)
+        tué par : matmul::produits_refuses
+tué     matmul : lots non diffusés                                     28 réussi(s), 1 échoué(s)
+        tué par : matmul::produit_par_lots_diffuses
+tué     matmul : pas des lignes pris pour celui des colonnes           28 réussi(s), 1 échoué(s)
+        tué par : matmul::produit_avec_une_vue_transposee
+tué     matmul : décalage du premier facteur oublié                    28 réussi(s), 1 échoué(s)
+        tué par : matmul::produit_d_une_tranche
+tué     matmul : décalage du second facteur oublié                     28 réussi(s), 1 échoué(s)
+        tué par : matmul::produit_d_une_tranche
+tué     matmul : 1D accepté comme ligne                                28 réussi(s), 1 échoué(s)
+        tué par : matmul::produits_refuses
+36/36 mutants tués
+
+# code de retour : 0
