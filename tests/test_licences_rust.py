@@ -55,14 +55,18 @@ def test_toutes_les_crates_ont_une_licence_permise(metadata):
 
 
 def test_dependances_directes_dans_credits(metadata):
+    """Une crate du dépôt qui dépend d'une autre crate du dépôt (s4a3 -> s4a2) n'a rien à citer :
+    seules les crates venues d'ailleurs vont dans CREDITS.md."""
     ws = set(metadata["workspace_members"])
+    internes = {p["name"] for p in metadata["packages"] if p["id"] in ws}
     directes = {
         d["name"]
         for p in metadata["packages"]
         if p["id"] in ws
         for d in p["dependencies"]
-        if d["kind"] is None
+        if d["kind"] is None and d["name"] not in internes
     }
+    assert directes, "porte-rs dépend de crates de crates.io"
     credits = (core.ROOT / "CREDITS.md").read_text(encoding="utf-8")
     absentes = sorted(n for n in directes if not re.search(rf"\b{re.escape(n)} \d", credits))
     assert not absentes, f"à citer dans CREDITS.md (nom puis version) : {absentes}"
