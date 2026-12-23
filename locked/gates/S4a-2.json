@@ -1,0 +1,661 @@
+{
+ "format": 1,
+ "porte": "S4a-2",
+ "titre": "S4a-2 Tenseur fait main : stockage, strides, vues, diffusion, produit matriciel",
+ "bloc_suivant": "S4a-3",
+ "genere_le": "2026-12-23",
+ "exercices": [
+  {
+   "id": "E1",
+   "type": "calcul",
+   "etape": "Strides : une vue à la main",
+   "titre": "Trois vues, une position",
+   "enonce": "`a` est contigu, de forme [4, 3, 5], décalage 0 (`Tensor::from_vec(data, &[4, 3, 5])`). Sans exécuter de code, donne les strides et le décalage de\n\n```rust\nlet v = a.transpose(0, 1)?.permute(&[1, 0, 2])?.narrow(0, 3, 1)?;\n```\n\npuis la position dans le stockage (l'indice dans `data`) de l'élément v[0, 1, 2]. Vérifie ensuite avec ton tenseur ou avec PyTorch (`stride()`, `storage_offset()`). `E1 = [stride0, stride1, stride2, décalage, position]` dans `exercises/S4a-2/reponses.toml`.",
+   "donnees": {
+    "forme": [
+     4,
+     3,
+     5
+    ],
+    "vues": [
+     [
+      "transpose",
+      0,
+      1
+     ],
+     [
+      "permute",
+      [
+       1,
+       0,
+       2
+      ]
+     ],
+     [
+      "narrow",
+      0,
+      3,
+      1
+     ]
+    ],
+    "indice": [
+     0,
+     1,
+     2
+    ]
+   },
+   "indices": [
+    "Strides contigus : le dernier vaut 1, chacun est le produit des tailles à sa droite.",
+    "transpose et permute réordonnent les strides avec les tailles ; narrow avance le décalage de start × stride.",
+    "Position = décalage + Σ indice × stride, avec les strides de la vue finale."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "MmMjAbcYriKXoQFFnbYbrQ==",
+    "nonce": "JgvpHjMvqX6C1XK6",
+    "aad": "S4a-2/E1",
+    "ct": "JfN2Dg+p/3B2r3fySoyOCVUEq+ErQQNcr4X9zNsCeG/PfE0l4awQBy0Pj4y71U4mW8fY1gZkVzke3PleZHqi9z1rDY4Z7QbY8+KclVLmv10="
+   }
+  },
+  {
+   "id": "E2",
+   "type": "calcul",
+   "etape": "Diffusion : formes à la main",
+   "titre": "Cinq paires de formes",
+   "enonce": "Pour chaque paire, donne la forme diffusée écrite avec des x (`\"3x2x4\"`), ou `\"erreur\"` si les formes ne se diffusent pas :\n\n1. [4, 5, 1, 4] et [4, 5, 1, 5]\n2. [1, 5, 1, 1] et [3]\n3. [1, 2, 3] et [1, 1, 1]\n4. [1, 2, 3] et [5, 2, 1]\n5. [3, 4, 1, 1] et [2, 5, 1]\n\n`E2 = [\"...\", \"...\", \"...\", \"...\", \"...\"]` dans `exercises/S4a-2/reponses.toml`. Vérifie avec `torch.broadcast_shapes`.",
+   "donnees": {
+    "paires": [
+     [
+      [
+       4,
+       5,
+       1,
+       4
+      ],
+      [
+       4,
+       5,
+       1,
+       5
+      ]
+     ],
+     [
+      [
+       1,
+       5,
+       1,
+       1
+      ],
+      [
+       3
+      ]
+     ],
+     [
+      [
+       1,
+       2,
+       3
+      ],
+      [
+       1,
+       1,
+       1
+      ]
+     ],
+     [
+      [
+       1,
+       2,
+       3
+      ],
+      [
+       5,
+       2,
+       1
+      ]
+     ],
+     [
+      [
+       3,
+       4,
+       1,
+       1
+      ],
+      [
+       2,
+       5,
+       1
+      ]
+     ]
+    ]
+   },
+   "indices": [
+    "Aligne les formes à droite ; il manque des tailles à gauche ? elles valent 1.",
+    "Deux tailles se diffusent si elles sont égales ou si l'une vaut 1.",
+    "Deux tailles différentes et toutes deux plus grandes que 1 : erreur, pas le maximum."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "UuN+/RRplgdLl/VoK0aLxw==",
+    "nonce": "VPY/340T1rOiozcV",
+    "aad": "S4a-2/E2",
+    "ct": "IJIzQQQkaxC9oqk1vzfwhAurcTIv4av+0jRBafn/QakVvOAQ3LKsI28fQX12e8F7h8sxVIIaqKmcKU5QVj8HTVTZnfxkG/Z5GO0ejxlPRkNjl9s="
+   }
+  },
+  {
+   "id": "E3",
+   "type": "code",
+   "etape": "Stockage : relire une vue",
+   "titre": "gather",
+   "enonce": "Dans `exercises/S4a-2/porte/src/lib.rs`, écris `pub fn gather(data: &[f32], shape: &[usize], strides: &[usize], offset: usize) -> Vec<f32>` : les éléments de la vue (shape, strides, offset) sur le stockage `data`, ligne par ligne (la dernière dimension varie le plus vite). La porte l'appelle sur trois vues cachées d'un même stockage : une transposée, une tranche avec décalage, une expansion avec un stride nul.",
+   "donnees": {
+    "data": [
+     -1.375,
+     -0.375,
+     0.625,
+     -0.375,
+     -0.875,
+     1.375,
+     -1.5,
+     -0.25,
+     1.5,
+     -1.75,
+     -0.75,
+     -0.375,
+     -0.25,
+     -0.75,
+     0.125,
+     -0.625,
+     -0.625,
+     0.625,
+     1.625,
+     -1.875,
+     1.875,
+     -0.125,
+     -2.0,
+     0.375,
+     -1.75,
+     0.125,
+     -1.875,
+     1.25,
+     0.875,
+     -1.625,
+     -1.0,
+     -1.375,
+     -2.0,
+     1.625,
+     0.125,
+     -1.75
+    ],
+    "cas": [
+     {
+      "forme": [
+       2,
+       1,
+       3
+      ],
+      "strides": [
+       9,
+       1,
+       3
+      ],
+      "decalage": 1
+     },
+     {
+      "forme": [
+       4,
+       4
+      ],
+      "strides": [
+       0,
+       1
+      ],
+      "decalage": 19
+     },
+     {
+      "forme": [
+       4,
+       2
+      ],
+      "strides": [
+       1,
+       4
+      ],
+      "decalage": 0
+     }
+    ]
+   },
+   "indices": [
+    "Parcours les indices comme un compteur kilométrique : la dernière dimension d'abord.",
+    "La position d'un élément commence au décalage, pas à 0.",
+    "Un stride nul relit la même valeur : rien de spécial à faire, la formule suffit."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "10EHLHaaMLm3UpZi9kLK/g==",
+    "nonce": "YdOXc169yd42uWNp",
+    "aad": "S4a-2/E3",
+    "ct": "OPjISMDFn9TuTLthYVugLXNi57FVenitXSRJTY9D7VDqCCaStBs83J1AQw60zFCvN8Zc8JQlKqT4WA3sVzN5bjEJFLghJQsb"
+   }
+  },
+  {
+   "id": "E4",
+   "type": "code",
+   "etape": "Réductions et diffusion : softmax sur une dimension",
+   "titre": "softmax_dim",
+   "enonce": "Dans `exercises/S4a-2/porte/src/lib.rs`, écris `pub fn softmax_dim(data: &[f32], shape: &[usize], dim: usize) -> Vec<f32>` pour un tenseur contigu : le softmax de chaque fibre le long de `dim` (comme `torch.softmax(t, dim)`), en float32, résultat de même forme. La porte l'appelle sur deux tenseurs cachés de rang 3 (dim 0, puis dim 1) dont certaines fibres valent plus de 200 et d'autres 125 de moins que le maximum global. Elle compare floor(1000·p).",
+   "donnees": {
+    "cas": [
+     {
+      "forme": [
+       3,
+       2,
+       2
+      ],
+      "dim": 0,
+      "valeurs": [
+       140.8125,
+       153.75,
+       281.6875,
+       126.1875,
+       140.5625,
+       152.125,
+       285.25,
+       128.9375,
+       139.3125,
+       154.625,
+       283.1875,
+       124.75
+      ]
+     },
+     {
+      "forme": [
+       2,
+       2,
+       2
+      ],
+      "dim": 1,
+      "valeurs": [
+       262.25,
+       249.125,
+       266.4375,
+       247.1875,
+       86.1875,
+       275.25,
+       83.1875,
+       275.6875
+      ]
+     }
+    ]
+   },
+   "indices": [
+    "Un tenseur contigu se lit comme [outer, n, inner] autour de dim.",
+    "exp(200) déborde en f32 : retire le maximum de chaque fibre.",
+    "Le maximum global ne suffit pas : exp(−120) vaut 0 en f32, et 0/0 donne NaN."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "JcpAy80SVIE1UqiB36jQrA==",
+    "nonce": "4onS6+IOVfHvKoW2",
+    "aad": "S4a-2/E4",
+    "ct": "I9WHhcgXxgLiQmFPPSqJ8AfrPa5nrVzWdO7qvQ3mk+xoYu0mM5C5vN4zCI+pm22Wua5ewLdBZhTfob4qaoqNtUH5JXTh9rkAV1GK0iaaEb4Qdc3AUuySGcqzLUq24dUjxtjDBH+yu6w="
+   }
+  },
+  {
+   "id": "E5",
+   "type": "code",
+   "etape": "Produit matriciel : lots diffusés",
+   "titre": "matmul_broadcast",
+   "enonce": "Dans `exercises/S4a-2/porte/src/lib.rs`, écris `pub fn matmul_broadcast(a: &[f32], a_shape: &[usize], b: &[f32], b_shape: &[usize]) -> Option<(Vec<usize>, Vec<f32>)>` pour deux tenseurs contigus d'au moins deux dimensions : produit sur les deux dernières, dimensions de lot diffusées comme `torch.matmul` ([2, 1, m, k] @ [3, k, n] -> [2, 3, m, n]). `None` si le produit est impossible (dimension intérieure ou lots incompatibles). La porte l'appelle sur quatre paires cachées.",
+   "donnees": {
+    "cas": [
+     {
+      "a": [
+       -0.875,
+       -0.875,
+       -1.75,
+       -1.75,
+       0.375,
+       0.75,
+       0.125,
+       -1.75,
+       -0.875,
+       -1.0,
+       -0.375,
+       1.625
+      ],
+      "a_forme": [
+       2,
+       1,
+       2,
+       3
+      ],
+      "b": [
+       1.25,
+       0.0,
+       -0.75,
+       -1.375,
+       0.5,
+       1.625,
+       -0.375,
+       0.125,
+       1.625,
+       -0.25,
+       0.25,
+       1.875,
+       0.75,
+       0.375,
+       2.0,
+       -2.0,
+       -1.25,
+       -1.5,
+       0.875,
+       0.0,
+       0.125,
+       -0.375,
+       0.25,
+       0.875
+      ],
+      "b_forme": [
+       2,
+       3,
+       4
+      ]
+     },
+     {
+      "a": [
+       -1.0,
+       0.625,
+       0.5,
+       -1.375,
+       0.125,
+       0.625
+      ],
+      "a_forme": [
+       2,
+       3
+      ],
+      "b": [
+       1.25,
+       -0.125,
+       -1.75,
+       -0.125,
+       -1.25,
+       -1.875,
+       1.5,
+       -0.75,
+       -1.125,
+       -0.25,
+       1.125,
+       0.875
+      ],
+      "b_forme": [
+       3,
+       4
+      ]
+     },
+     {
+      "a": [
+       1.75,
+       -0.75,
+       -0.25,
+       -1.125,
+       1.25,
+       2.0,
+       2.0,
+       -1.375,
+       -2.0,
+       0.875,
+       -1.875,
+       1.625
+      ],
+      "a_forme": [
+       2,
+       2,
+       3
+      ],
+      "b": [
+       1.625,
+       -1.875,
+       1.0,
+       -0.75,
+       -1.125,
+       0.5,
+       -0.625,
+       -1.375,
+       1.125,
+       -1.625,
+       1.625,
+       -1.25,
+       1.125,
+       -0.125,
+       1.5,
+       -1.375,
+       1.25,
+       -1.375,
+       1.375,
+       -2.0,
+       1.125,
+       -0.625,
+       -0.875,
+       0.5,
+       -1.25,
+       -0.25,
+       1.5,
+       1.375,
+       2.0,
+       0.5,
+       -0.75,
+       2.0,
+       -1.375,
+       -1.75,
+       -1.25,
+       -1.75
+      ],
+      "b_forme": [
+       3,
+       3,
+       4
+      ]
+     },
+     {
+      "a": [
+       1.0,
+       0.375,
+       -0.625,
+       0.625,
+       1.0,
+       -1.625
+      ],
+      "a_forme": [
+       2,
+       3
+      ],
+      "b": [
+       1.0,
+       1.375,
+       0.625,
+       -0.375,
+       0.25,
+       -0.625,
+       0.0,
+       -1.125,
+       -1.25,
+       -1.5,
+       1.875,
+       0.875,
+       -0.375,
+       1.875,
+       0.75,
+       0.75
+      ],
+      "b_forme": [
+       4,
+       4
+      ]
+     }
+    ]
+   },
+   "indices": [
+    "Les lots se diffusent comme des formes : alignés à droite, une taille 1 se répète.",
+    "Une dimension de lot diffusée a un pas nul dans le facteur qui a la taille 1.",
+    "C[i][j] = Σₚ A[i][p] · B[p][j] : B se lit par colonne, au pas n."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "+xlrB3uvuBqooGMmuMzRFA==",
+    "nonce": "qLqDBynTZ910uqZD",
+    "aad": "S4a-2/E5",
+    "ct": "jvraPMgq1zZ50ZhbKs0T5hme3rCd/s64j2SjbB4l51Mrg/KGe+xR8KnYVAwy/v5rCEqQ9rERfN8358nzWw+V0Kwzt6oytVTkEJ0Os4jFrqJbyAgcjWs="
+   }
+  },
+  {
+   "id": "E6",
+   "type": "bug",
+   "etape": "Le compilateur comme relecteur, et ce qu'il ne voit pas",
+   "titre": "sum_dim à corriger",
+   "enonce": "Copie cette fonction dans `exercises/S4a-2/porte/src/lib.rs` (à la place du `todo!()`). Elle contient deux erreurs : une que le compilateur voit, une qu'il ne voit pas. Corrige les deux : `sum_dim` doit sommer un tenseur contigu le long de `dim` et rendre le résultat rangé ligne par ligne, de forme `shape` sans `dim` (comme `t.sum(dim)`). La porte l'appelle sur un tenseur caché.\n\n```rust\npub fn sum_dim(data: &[f32], shape: &[usize], dim: usize) -> Vec<f32> {\n    let outer: usize = shape[..dim].iter().product();\n    let n = shape[dim];\n    let inner: usize = shape[dim + 1..].iter().product();\n    let out = vec![0.0f32; outer * inner];\n    for o in 0..outer {\n        for k in 1..n {\n            for i in 0..inner {\n                out[o * inner + i] += data[(o * n + k) * inner + i];\n            }\n        }\n    }\n    out\n}\n```",
+   "donnees": {
+    "code_bogue": "pub fn sum_dim(data: &[f32], shape: &[usize], dim: usize) -> Vec<f32> {\n    let outer: usize = shape[..dim].iter().product();\n    let n = shape[dim];\n    let inner: usize = shape[dim + 1..].iter().product();\n    let out = vec![0.0f32; outer * inner];\n    for o in 0..outer {\n        for k in 1..n {\n            for i in 0..inner {\n                out[o * inner + i] += data[(o * n + k) * inner + i];\n            }\n        }\n    }\n    out\n}\n",
+    "forme": [
+     3,
+     4,
+     4
+    ],
+    "dim": 1,
+    "valeurs": [
+     0.875,
+     2.5625,
+     1.9375,
+     2.4375,
+     -0.8125,
+     -1.25,
+     0.375,
+     2.75,
+     -2.75,
+     -1.25,
+     0.1875,
+     -1.25,
+     -1.125,
+     2.8125,
+     -1.5,
+     2.375,
+     -1.8125,
+     -0.5,
+     1.5,
+     2.1875,
+     -0.0625,
+     0.6875,
+     0.25,
+     2.4375,
+     -2.5625,
+     1.0,
+     -0.3125,
+     2.1875,
+     0.125,
+     2.25,
+     2.0,
+     -1.1875,
+     -0.1875,
+     -2.4375,
+     0.5625,
+     1.5625,
+     -1.1875,
+     1.625,
+     -1.0,
+     0.625,
+     0.25,
+     -2.4375,
+     0.5625,
+     2.8125,
+     -1.25,
+     1.25,
+     1.125,
+     1.625
+    ]
+   },
+   "indices": [
+    "Lis l'erreur de cargo : quelle variable est modifiée sans être mutable ?",
+    "Une fois compilé, compare avec `t.sum(dim)` dans PyTorch sur un petit tenseur.",
+    "Élément (o, k, i) d'un tenseur [outer, n, inner] : position (o·n + k)·inner + i ; sortie (o, i) : o·inner + i."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "zjuMbEgR7W1ghiAnKDZ+QA==",
+    "nonce": "NSttPEMyv+RbwXKX",
+    "aad": "S4a-2/E6",
+    "ct": "LEugCOLI0B7q0wI/ZIGc5jls4Act9ts7QBY29OxJBZ41FmNzzDuIeET+OzWwuSCtEfNEoPZi9to9Sfnpum0PqEfYXsY3fwJhUSm9mgGUUkiNzx60d1ncZytg8IXnvfr8yCf1RWge"
+   }
+  },
+  {
+   "id": "E7",
+   "type": "expliquer",
+   "etape": "Stockage, vues, diffusion, produit : pourquoi",
+   "titre": "Explication notée",
+   "enonce": "Explique au tuteur (10 à 20 lignes), sur des exemples de tenseurs : la position d'un élément (stockage, strides, décalage) ; pourquoi transpose, narrow et expand ne copient rien, et quand contiguous ou reshape copient ; la règle de diffusion (alignement à droite, taille 1, stride 0) ; et pourquoi l'ordre des boucles du produit matriciel change la vitesse sans changer le résultat. Grille /20 : exactitude 8, pourquoi 6, limites 4, clarté 2. Note ≥ 16 -> jeton `E7 = \"...\"`.",
+   "donnees": {
+    "sel_tuteur": "0b3167154b073551",
+    "note_min": 16
+   },
+   "indices": [
+    "CAP-S4A-009 : les strides de aᵀ, le temps d'une vue contre celui d'une copie.",
+    "Une vue ne change que (forme, strides, décalage) ; le stockage est partagé (Rc).",
+    "La mémoire se lit par lignes de cache : un pas de 1 réutilise chaque ligne chargée."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "RxKsdK1znQt8KZg4rlm/bg==",
+    "nonce": "USneqQ3MvHtW8vVL",
+    "aad": "S4a-2/E7",
+    "ct": "rOXGM8JT321ssA3yrPHTu0w/L2uhNdRUEQ6391XIdUDk3xgF8Zw088mV8yM3BSNhkp3Kuu6AapV6plLHSUUdtGAJfAZKSP98Z11+eP6qy7p95/+M+FSExlMZrS71"
+   }
+  },
+  {
+   "id": "E8",
+   "type": "anki",
+   "etape": "Révision J+1",
+   "titre": "Cartes Anki J+1",
+   "enonce": "Au moins un jour après le début de S4a-2, sans notes : `E8 = [r1, r2, r3, r4]`.",
+   "donnees": {
+    "cartes": [
+     "Les formes se diffusent alignées par la gauche ou par la droite ?",
+     "Méthode qui rend un tenseur rangé ligne par ligne, en copiant si besoin ?",
+     "Ordre de boucles du produit dont la boucle intérieure lit une ligne de B ?",
+     "Stride d'une dimension répétée par expand (diffusion) ?"
+    ],
+    "idx": [
+     8,
+     11,
+     13,
+     1
+    ]
+   },
+   "indices": [
+    "Révise companions/anki/S4a-2.csv.",
+    "La réponse attendue est le début du dos de la carte, avant le tiret long.",
+    "Les nombres sans guillemets ni espaces, les mots entre guillemets."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "JhqXVxDY2lu0opmBY6uceg==",
+    "nonce": "GmaiAJmmJNo6D919",
+    "aad": "S4a-2/E8",
+    "ct": "m8qKlE9g5S30KUUcZVYrzw1pqOjeRk9HiPFioX/5yo/5gAyVlP7CUf2CWXOqiT41X9fd9KmUMc/Gb6tV5l62zRw="
+   }
+  }
+ ],
+ "cle": {
+  "kdf": "pbkdf2-sha256",
+  "iter": 200000,
+  "salt": "KG/x8bjegUTtnHHDxWbBCA==",
+  "hash": "YBStyNUX9c0KLdSNF5gr8WBCPtU59yhrZXfy4FLKUUY="
+ }
+}
