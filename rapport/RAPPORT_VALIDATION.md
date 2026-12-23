@@ -721,3 +721,35 @@ test avant toute correction. (3) La reproductibilité du script compilé est vé
 de l'IA et en CI (Linux, Node 22) ; elle n'est pas vérifiée sous Windows, où l'élève n'a pas à
 recompiler. (4) Le portail ajoute 238 Ko à `guides/index.html`
 (262 Ko au total) ; la page reste un fichier unique.
+
+## Livraison 26 — S3-8 Qwen3-Next et Qwen3.5 (2026-12-23)
+
+| Exigence | Statut de preuve | Preuve / écart |
+|---|---|---|
+| Tests d'abord (types de couches, configurations, comptes, cache, normes, attention à porte, convolution, règle delta jeton par jeton et par blocs, Gated DeltaNet, disposition groupée, routeur et MoE, modèles, cache hybride, chargement, vrais fichiers) | EXÉCUTÉ ET VÉRIFIÉ | CAP-S3-029 : rouge (module absent, commit a7b281d) ; CAP-S3-030 : 80 tests PASS, 1 test GPU désélectionné ; après le commit des tests, aucune assertion changée (configurations de deux `parametrize` construites dans les tests, ERR-0034) |
+| Logits comparés à Hugging Face | EXÉCUTÉ ET VÉRIFIÉ (vrai Qwen3.5-0.8B ; miniatures) | Qwen3.5-0.8B (Apache-2.0, révision 2fc0636, 1,76 Go, SHA-256 vérifiés) : logits contre `Qwen3_5ForCausalLM` de transformers sur trois textes, écart relatif max 6,19e-07, génération gloutonne de 20 jetons identique ; `Qwen3_5ForCausalLM` et `Qwen3NextForCausalLM` sur des miniatures (écart max 2,99e-06), génération avec notre cache hybride égale à celle de transformers ; Qwen3-Next-80B (79,7 milliards de paramètres) n'a pas été exécuté : ses comptes, noms et formes sont vérifiés contre les en-têtes de ses 41 fichiers |
+| Tenseur doré S3-8 | EXÉCUTÉ ET VÉRIFIÉ | `golden/S3-8/hybride_mini.safetensors` calculé en float64 à la main, graine 3811 ; `verify.py` OK, régénération identique |
+| Comptes de paramètres et octets | EXÉCUTÉ ET VÉRIFIÉ | Qwen3.5-0.8B : 752 393 024 paramètres de texte (= compte du fichier, encodeur d'images et couche MTP à part) ; Qwen3-Next-80B : 79 674 391 296 paramètres, 3 874 929 408 actifs, 75 944 tenseurs dont la couche MTP (1 650 471 424) ; octets du cache : formule égale aux octets mesurés dans le cache d'une miniature après deux appels (KV qui grandit, état fixe) |
+| Règle delta par blocs | EXÉCUTÉ ET VÉRIFIÉ | égale à la forme jeton par jeton (blocs de 1, 3, 4 et 64 jetons, longueurs 1, 7 et 16), aux noyaux de référence de transformers ; T = 1 024, 16 têtes : écarts 5,96e-08 (sorties) et 6,85e-07 (état) |
+| Sources | EXÉCUTÉ ET VÉRIFIÉ (titres seulement) | titres, auteurs et années de « Gated Delta Networks » (2412.06464), « Parallelizing Linear Transformers with the Delta Rule over Sequence Length » (2406.06484) et « Gated Attention for Large Language Models » (2505.06708) vérifiés sur Hugging Face Papers ; articles non lus ; aucun chiffre ne leur est attribué ; les conventions sont lues dans transformers et dans les config.json, et vérifiées contre eux |
+| Mémoire et banc | EXÉCUTÉ ET VÉRIFIÉ (CPU) | pic de mémoire 6,92 Gio (tests) et 7,50 Gio (expériences) ; `benchmarks/results/s3_8_hybride_cpu.csv` (un seul passage, sans autre charge) |
+| Mutants | EXÉCUTÉ ET VÉRIFIÉ | CAP-S3-032 : 40/40 tués, avec le nom des tests qui tuent chacun ; au premier passage, 39/40 : le mutant « diagonale gardée dans L » était équivalent (`unitriangular=True` ne lit pas la diagonale), remplacé par un mutant qui la fait lire, tué ; aucun test retiré ni affaibli (ERR-0034) |
+| Porte S3-8, bloc scellé par la clé S3-7 | EXÉCUTÉ ET VÉRIFIÉ | ci-verify : S3-8 fragments=OK, mauvaises réponses et mauvaise clé refusées, aucun secret en clair ; CAP-LOCK-S3-8 (0/8 puis 8/8, fragments masqués) ; 30 tirages sur 30 : E1 recalculé par le module ; E2 accepte le module et l'attention de transformers, refuse 4 bogues ; E3 accepte le module et `causal_conv1d_update` de transformers, refuse 4 bogues ; E4 accepte le module (jeton par jeton et par blocs) et le noyau de transformers, refuse 4 bogues ; E5 accepte le module et `fix_query_key_value_ordering` de transformers, refuse 4 bogues ; E6 accepte le module et `Qwen3NextSparseMoeBlock` de transformers, refuse 4 bogues ; élève de référence complet ; génération la plus lente 0,99 s |
+| Guide, compagnons, page blanche | EXÉCUTÉ ET VÉRIFIÉ | 14 tests UI PASS ; contraste S3-8 4,86:1 (clair) et 6,41:1 (sombre) ; CAP-UI-S3-8-* dans le bloc (24 fichiers, aucun fichier compilé) ; Anki 21 cartes (les 13 cartes de la porte vérifiées) ; NotebookLM 6 sources ; squelette de page blanche : 74 échecs et 3 erreurs (la fixture des vrais poids appelle `from_pretrained`, à écrire), tous par `NotImplementedError`, et 3 réussites (le SHA-256 des fichiers et les deux tests de la RMSNorm (1 + w), donnée par S3-5), aucune erreur d'import |
+| Exécution GPU de S3-8 | EXÉCUTÉ PAR L'UTILISATEUR (à venir) / NON TESTÉ par l'IA | test marqué `gpu` (mini-Qwen3.5, GPU contre CPU, 1e-4), jamais supprimé ; l'IA n'a pas de GPU NVIDIA |
+| Épreuves de l'élève (page blanche, Anki J+1/J+7/J+30, oral, récitation) | PROPOSÉ | à réaliser par l'élève (Phase B) |
+
+Compte rendu QA : 778 tests pytest PASS (15 désélectionnés : tests GPU), 14 tests UI PASS, ruff propre, ci-verify OK, tenseurs dorés vérifiés (22 fichiers) et régénération identique, site et données des guides vérifiés, publications OK.
+Erreurs de la livraison (ERR-0034) : suite arrêtée à la collecte sur une page blanche (corrigée sans
+changer d'assertion) ; une carte Anki fausse avant scellement (1 609 au lieu de 1 608) ; un mutant
+équivalent remplacé par un vrai ; une capture lancée sous charge, arrêtée et reprise.
+
+Compte rendu de l'auditeur : (1) Seul Qwen3.5-0.8B est exécuté avec ses vrais poids ; Qwen3-Next-80B
+n'est vérifié que par ses comptes, ses noms et ses formes, et le guide le dit en tête. (2) La porte de
+l'attention et les vitesses d'oubli sont mesurées sur un seul texte de 200 jetons ; le guide les
+décrit, sans en tirer de loi. (3) L'expérience de mémoire associative utilise des clés aléatoires,
+β = 1 et aucun oubli : elle illustre la règle, pas le comportement du modèle entraîné ; le guide
+montre aussi le cas où la règle delta perd contre l'attention linéaire. (4) L'idée « sans puits
+d'attention » est attribuée au titre de l'article, non lu. (5) Les vitesses du banc viennent d'un
+seul passage et varient d'une exécution à l'autre ; le guide ne les présente pas comme celles de la
+machine de l'élève.

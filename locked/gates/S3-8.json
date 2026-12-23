@@ -1,0 +1,250 @@
+{
+ "format": 1,
+ "porte": "S3-8",
+ "titre": "S3-8 Qwen3-Next et Qwen3.5 : Gated DeltaNet, attention à porte, MoE à expert partagé",
+ "bloc_suivant": "S3-EXAM",
+ "genere_le": "2026-12-23",
+ "exercices": [
+  {
+   "id": "E1",
+   "type": "calcul",
+   "etape": "Configuration hybride et cache",
+   "titre": "Paramètres, actifs, octets du cache",
+   "enonce": "Un hybride de type Qwen3-Next : V jetons, dimension C, L blocs (L multiple de 4). Le dernier bloc de chaque groupe de 4 a une attention complète à porte : q_proj C -> h · 2 · hd (q ET porte), k_proj et v_proj C -> kv · hd, o_proj h · hd -> C, sans biais, et deux normes de hd gains (q_norm, k_norm). Les 3 autres ont un Gated DeltaNet : Hk têtes de clés de dk, Hv têtes de valeurs de dv ; in_proj_qkv C -> 2 · Hk · dk + Hv · dv (« largeur de la conv »), in_proj_z C -> Hv · dv, in_proj_b et in_proj_a C -> Hv, une convolution par canal de noyau K sur la largeur de la conv (sans biais), dt_bias et A_log (Hv chacun), une norme de dv gains, out_proj Hv · dv -> C. Chaque bloc : deux normes de C gains et un MoE : E experts SwiGLU de largeur Fm (3 matrices), un routeur E × C, un expert partagé SwiGLU de largeur Fs et sa porte (C nombres). Norme finale ; embedding et tête non liés. k experts routés par jeton. Cache en bfloat16 (2 octets), lot de 1, après T jetons : k et v des blocs d'attention, et pour chaque bloc DeltaNet les K − 1 dernières entrées de la conv et une mémoire de dk × dv par tête de valeurs. `E1 = [paramètres, actifs par jeton (sans les E − k experts non choisis de chaque bloc), octets du cache après T jetons, plus petit nombre de jetons pour lequel les octets du cache KV atteignent ceux de l'état fixe]`.",
+   "donnees": {
+    "V": 248320,
+    "C": 2048,
+    "L": 48,
+    "h": 32,
+    "kv": 4,
+    "hd": 256,
+    "Hk": 16,
+    "Hv": 48,
+    "dk": 128,
+    "dv": 128,
+    "K": 4,
+    "E": 256,
+    "k": 8,
+    "Fm": 768,
+    "Fs": 256,
+    "T": 32768
+   },
+   "indices": [
+    "L'attention : 2 · C · h · hd (q et porte) + 2 · C · kv · hd + h · hd · C + 2 · hd.",
+    "La conv a K poids par canal et voit q, k ET v : (2 · Hk · dk + Hv · dv) · K.",
+    "Vérifie ta formule sur Qwen3-Next-80B : 79 674 391 296 paramètres (CAP-S3-031, section 2)."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "heNN8/Glps5sDEqDmpfBXg==",
+    "nonce": "//pPEA9zrAmKfWjC",
+    "aad": "S3-8/E1",
+    "ct": "vVGRG5JzvJeiEWY9gs5t1x5Wgkb5nwh9QAbqubthGQjIwjMwUEkR0wXKlR3fZM0sM0h9uBfdfpfHupvSeyfHOQoEySIjCpnkc7t3FT2U"
+   }
+  },
+  {
+   "id": "E2",
+   "type": "code",
+   "etape": "Attention à porte",
+   "titre": "gated_attention",
+   "enonce": "Dans `exercises/S3-8/porte_s3_8.py`, écris `gated_attention(qg, k, v, wq, wk, rotary_dim, theta, eps)` : qg (T, h · 2 · hd) est la sortie de q_proj, rangée tête par tête [q_0 (hd), porte_0 (hd), q_1, porte_1, ...] ; k et v (kv, T, hd) ; wq et wk (hd,) les écarts à 1 des gains. Pour chaque tête : RMSNorm x / sqrt(moyenne(x²) + eps) · (1 + w), PUIS RoPE partiel sur les rotary_dim premières coordonnées (convention « moitiés » de S3-7, positions 0 .. T − 1). La tête q numéro i lit la tête kv i // (h / kv) ; scores × hd^(−1/2), causal, softmax, × v ; puis chaque sortie de tête multipliée par sigmoïde(sa porte). Rends (T, h · hd), tête 0 d'abord.",
+   "donnees": {
+    "seed": 291149,
+    "h": 4,
+    "kv": 2,
+    "T": 4,
+    "hd": 4,
+    "rotary_dim": 2,
+    "theta": 1000.0,
+    "eps": 1e-06
+   },
+   "indices": [
+    "qg.reshape(T, h, 2 · hd) : q dans la première moitié de chaque tête, la porte dans la seconde.",
+    "Les gains stockés sont des écarts : un poids nul garde la norme telle quelle.",
+    "La porte agit coordonnée par coordonnée, après le mélange des valeurs."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "isD8JVoIn8/WAveD+zHBgA==",
+    "nonce": "wyEZKN7uiCSNMqj+",
+    "aad": "S3-8/E2",
+    "ct": "wgvy7pVK5SXc8FH/celZXPtAxTiac2oy5OwJuW3h0zqISalsKxD+ac2eryzSQeILLjh/IZiS2RYRIA+3kFfbpu5X+OJZ"
+   }
+  },
+  {
+   "id": "E3",
+   "type": "code",
+   "etape": "Convolution causale",
+   "titre": "causal_conv",
+   "enonce": "Dans le même fichier, écris `causal_conv(x, w, state)` : x (T, C), w (C, K), state (K − 1, C), en float64. Avec u = [state ; x] (K − 1 + T lignes), y[t, c] = silu(Σ_j w[c, j] · u[t + j, c]) pour j = 0 .. K − 1 : chaque canal a son propre noyau et ne voit que le passé et le présent. Rends (y (T, C), nouvel état (K − 1, C) = les K − 1 dernières lignes de u).",
+   "donnees": {
+    "seed": 65308,
+    "T": 5,
+    "C": 3,
+    "K": 3
+   },
+   "indices": [
+    "w[c, K − 1] multiplie l'entrée du jeton t lui-même ; w[c, 0] la plus ancienne.",
+    "Si T < K − 1, le nouvel état contient encore des lignes de l'ancien.",
+    "silu(z) = z · sigmoïde(z), après la somme."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "YtvVLco7WF7Ym29GlZpduA==",
+    "nonce": "1i8Xx/rVK+vkBrL9",
+    "aad": "S3-8/E3",
+    "ct": "6+GAyNwF8wxauRmd70D740wBA3NBA/SKR3KlLKBXl8FphTKLDPjK9jCQzAgy7os+Cplp4TaaEJP8vrw/iNuXNOqKfQ=="
+   }
+  },
+  {
+   "id": "E4",
+   "type": "code",
+   "etape": "Règle delta à porte",
+   "titre": "gated_delta",
+   "enonce": "Dans le même fichier, écris `gated_delta(q, k, v, g, beta, S0)` pour UNE tête : q et k (T, dk) déjà unitaires (aucune échelle à ajouter), v (T, dv), g (T,) négatifs, beta (T,) dans (0, 1), S0 (dk, dv), en float64. Pour t = 0 .. T − 1 : la mémoire décroît, S <- exp(g_t) · S ; elle prédit pour k_t la valeur Sᵀ k_t ; elle écrit l'écart, S <- S + beta_t · k_t (v_t − Sᵀ k_t)ᵀ ; puis o_t = Sᵀ q_t (mémoire après l'écriture). Rends (o (T, dv), S final (dk, dv)).",
+   "donnees": {
+    "seed": 186511,
+    "T": 3,
+    "dk": 4,
+    "dv": 3
+   },
+   "indices": [
+    "La prédiction se lit sur la mémoire DÉJÀ décrue.",
+    "Avec beta = 1 et k unitaire, relire k_t juste après donne exactement v_t.",
+    "S est (dk, dv) : la lecture est Sᵀ k, l'écriture un produit extérieur k ⊗ écart."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "Cph648FYdBHsCzIiuhbSyQ==",
+    "nonce": "ncYofJ1o8FIsjpNf",
+    "aad": "S3-8/E4",
+    "ct": "IDDpjlKn8E9tpncyYWQsxZ4UJLtHKRWLpShReVahnWywwCRReqsgMc2TJXQO7lAVprd3Dd+c8+07Hju01tCWsQYMWo9TAYEb0INr2A=="
+   }
+  },
+  {
+   "id": "E5",
+   "type": "code",
+   "etape": "Disposition groupée du fichier",
+   "titre": "ungroup_qkvz",
+   "enonce": "Dans le même fichier, écris `ungroup_qkvz(w_qkvz, w_ba, Hk, r, dk, dv)` : le fichier de Qwen3-Next range in_proj_qkvz par groupe, un groupe par tête de clés i : [q_i (dk lignes), k_i (dk), v (r · dv), z (r · dv)], où les r têtes de valeurs du groupe sont i · r .. i · r + r − 1 ; et in_proj_ba par groupe : [b (r lignes), a (r)]. Rends (qkv, z, b, a) dans la disposition de Qwen3.5 : qkv = toutes les q (tête 0 d'abord), puis toutes les k, puis toutes les v ; z, b, a de même.",
+   "donnees": {
+    "seed": 584524,
+    "Hk": 2,
+    "r": 3,
+    "dk": 2,
+    "dv": 2,
+    "d": 3
+   },
+   "indices": [
+    "w_qkvz.reshape(Hk, 2 · dk + 2 · r · dv, d) met un groupe par ligne du premier axe.",
+    "Ce ne sont que des lignes déplacées : aucune valeur ne change.",
+    "Qwen3.5 : q | k | v, toutes les têtes de chaque sorte à la suite."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "Sntv5QUaYUx4k98SbPzepw==",
+    "nonce": "RxOFCMAwvFMvDmTq",
+    "aad": "S3-8/E5",
+    "ct": "a9tTSocR+I8Uz46qq7csuE3KIiIZw2LXi/nub730JcvlPehssmyXC6SXFrUaUW2igMiE9j9/dJe40JUPQzPjFekbx27B0Cd0ha/7UIAWtGkMxA=="
+   }
+  },
+  {
+   "id": "E6",
+   "type": "code",
+   "etape": "MoE de Qwen3-Next",
+   "titre": "moe_next",
+   "enonce": "Dans le même fichier, écris `moe_next(x, wr, wg, wu, wd, sg, su, sd, ws, k)` : x (N, C) ; routeur wr (E, C) ; experts SwiGLU wg, wu (E, F, C), wd (E, C, F) ; expert partagé sg, su (Fs, C), sd (C, Fs) ; porte ws (C,) ; float64. Pour chaque jeton : p = softmax(x · wrᵀ) sur les E experts, garde les k plus probables, divise leurs p par leur somme ; sortie = Σ poids · expert(x) + sigmoïde(x · ws) · partagé(x), avec expert(x) = (silu(x wgᵀ) ⊙ (x wuᵀ)) wdᵀ. Rends (N, C).",
+   "donnees": {
+    "seed": 13761,
+    "N": 4,
+    "C": 4,
+    "E": 6,
+    "k": 2,
+    "F": 3,
+    "Fs": 3
+   },
+   "indices": [
+    "Softmax sur TOUS les experts, puis top-k : le choix ne dépend pas de la fonction croissante, les poids si.",
+    "La porte de l'expert partagé est un seul nombre par jeton.",
+    "Les poids des k experts choisis somment à 1 après la division."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "BX2NF418l3oOVpHVxFkCyg==",
+    "nonce": "/0mqwQPXuWQ6B5Mf",
+    "aad": "S3-8/E6",
+    "ct": "X6Xxdh0T6HOSkMJ9F8wnQm3U/hSCXUPIlHltGcoa5ut8m0XXN6lUWcze7OIHqm/urygkfAHukuZ5MH3XXwMKBi79CQ=="
+   }
+  },
+  {
+   "id": "E7",
+   "type": "expliquer",
+   "etape": "Hybrides : ce que l'on gagne, ce que l'on perd",
+   "titre": "Explication notée",
+   "enonce": "Explique au tuteur (10 à 20 lignes) ce que Qwen3-Next et Qwen3.5 changent aux modules précédents : pourquoi trois blocs sur quatre sans attention (mémoire du cache contre longueur, CAP-S3-031 section 3), ce que fait la règle delta et ce qu'elle oublie (section 4 : récentes contre anciennes), pourquoi un calcul par blocs pour le préfixe et jeton par jeton pour la génération (section 5), à quoi sert la porte de sortie de l'attention (section 8), et le MoE (softmax, expert partagé à porte). Grille /20 : exactitude 8, pourquoi 6, limites 4, clarté 2. Note ≥ 16 -> jeton `E7 = \"...\"`.",
+   "donnees": {
+    "sel_tuteur": "16c228668569e337",
+    "note_min": 16
+   },
+   "indices": [
+    "CAP-S3-031 section 3 : à 262 144 jetons, le cache de Qwen3.5-0.8B pèse 3 082 Mio contre 12 288 si chaque bloc avait l'attention.",
+    "Section 4 : la règle delta garde les 16 dernières paires (cosinus 0,94) quel que soit N, et perd les anciennes ; l'attention linéaire brouille tout.",
+    "Section 7 : sur les vrais poids, nos logits sont à 6e-7 près de transformers."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "IzKy3i4kSeMQAPHk8Hdm4g==",
+    "nonce": "2WTkMh/X6AvQ9xFc",
+    "aad": "S3-8/E7",
+    "ct": "I4oMbph6hSrxXDw37Ht02CwxFw0i3THRUDqfM2QlhVs02moIe4eZs2U7Dv88wT+MD9pcqlWL0C1Vyr8pt8NGa3zFUjFOIRQMXH5/N0yPx9SiUZZS/Y4JRZe+jEQYjA=="
+   }
+  },
+  {
+   "id": "E8",
+   "type": "anki",
+   "etape": "Révision J+1",
+   "titre": "Cartes Anki J+1",
+   "enonce": "Au moins un jour après le début de S3-8, sans notes : `E8 = [r1, r2, r3, r4]`.",
+   "donnees": {
+    "cartes": [
+     "Experts choisis par jeton dans Qwen3-Next-80B ?",
+     "Paramètres actifs par jeton de Qwen3-Next-80B, en millions (arrondi à l'unité) ?",
+     "Nombres dans la mémoire S d'une tête DeltaNet de Qwen3.5-0.8B (dk × dv) ?",
+     "Coordonnées qui tournent dans une tête de 256 de Qwen3.5 ?"
+    ],
+    "idx": [
+     6,
+     9,
+     2,
+     3
+    ]
+   },
+   "indices": [
+    "Révise companions/anki/S3-8.csv.",
+    "La réponse attendue est le début du dos de la carte, avant le tiret long.",
+    "Les nombres sans guillemets ni espaces, les mots entre guillemets."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "d8aXn5SdI7GHD2xaCX/0Wg==",
+    "nonce": "VXlg71rZhaISEKgz",
+    "aad": "S3-8/E8",
+    "ct": "q1iPowZevdUStOZqHK3/AHuDdwRTgywRzPzpxROKqUHOaQ4xUjVfm1GIa6Co2v/ixCZFMOCyCbS1NCRkeZhMwNM="
+   }
+  }
+ ],
+ "cle": {
+  "kdf": "pbkdf2-sha256",
+  "iter": 200000,
+  "salt": "aIzkBmRSGjt0DozfSxjmAw==",
+  "hash": "Y9Ux4TXgNmPATAtARMCsy4VtzIIVJ6V2vN+AZD2h8ic="
+ }
+}

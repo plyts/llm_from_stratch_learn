@@ -1,0 +1,42 @@
+$ PORTE_MASQUER=1 uv run python scripts/demo_porte_reference.py S3-8
+# date 2026-12-23 00:07 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.10GHz, 4 vCPU, 15.7 Gio RAM)
+### 1. Porte S3-8 fermée : élève sans réponse
+SKIP  E1 Paramètres, actifs, octets du cache (pas de réponse ou exception)
+SKIP  E2 gated_attention (pas de réponse ou exception)
+SKIP  E3 causal_conv (pas de réponse ou exception)
+SKIP  E4 gated_delta (pas de réponse ou exception)
+SKIP  E5 ungroup_qkvz (pas de réponse ou exception)
+SKIP  E6 moe_next (pas de réponse ou exception)
+SKIP  E7 Explication notée (pas de réponse ou exception)
+SKIP  E8 Cartes Anki J+1 (pas de réponse ou exception)
+
+Fragments gagnés : 0/8 (présentés dans le désordre)
+
+### 2. Porte S3-8 avec les solutions de référence (fragments masqués)
+PASS  E1 Paramètres, actifs, octets du cache
+PASS  E2 gated_attention
+PASS  E3 causal_conv
+PASS  E4 gated_delta
+PASS  E5 ungroup_qkvz
+PASS  E6 moe_next
+PASS  E7 Explication notée
+PASS  E8 Cartes Anki J+1
+
+Fragments gagnés : 8/8 (présentés dans le désordre)
+  [MoE de Qwen3-Next] ■■■
+  [Configuration hybride et cache] ■■■
+  [Convolution causale] ■■■
+  [Disposition groupée du fichier] ■■■
+  [Hybrides : ce que l'on gagne, ce que l'on perd] ■■■
+  [Règle delta à porte] ■■■
+  [Attention à porte] ■■■
+  [Révision J+1] ■■■
+
+Tous les exercices sont réussis. Remets les fragments dans l'ordre logique du module,
+joins-les par des tirets, puis : python porte.py open S3-EXAM <clé>
+
+### 3. Mauvaise clé pour le bloc suivant
+Le bloc S3-EXAM n'est pas encore scellé dans le dépôt (pas encore produit).
+Clé : INCORRECTE
+
+# code de retour : 0

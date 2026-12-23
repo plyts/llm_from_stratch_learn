@@ -1,0 +1,84 @@
+$ uv run python python/s3/s3_8_experiences.py --bench
+# date 2026-12-23 00:17 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.10GHz, 4 vCPU, 15.7 Gio RAM)
+
+## 1. Qwen3.5-0.8B -> Qwen3-Next-80B, lu comme un diff (vrais config.json)
+  d_ff                                 3584 -> 5120
+  d_model                              1024 -> 2048
+  layer_types              6 attention / 24 -> 12 attention / 48
+  lin_v_heads                            16 -> 32
+  moe_d_ff                                0 -> 512
+  n_experts                               0 -> 512
+  n_heads                                 8 -> 16
+  n_layers                               24 -> 48
+  shared_d_ff                             0 -> 512
+  tie_embeddings                       True -> False
+  top_k                                   0 -> 10
+  vocab_size                         248320 -> 151936
+  inchangés : n_kv_heads, head_dim, partial_rotary_factor, rope_theta, lin_k_heads, lin_k_dim, lin_v_dim, conv_kernel, norm_topk_prob, full_attention_interval, rms_eps, context_length
+
+## 2. Comptes (formules vérifiées contre les fichiers)
+  Qwen3.5-0.8B        752 393 024 paramètres,    752 393 024 actifs par jeton (498 113 344 hors tables d'embedding et de sortie)
+  Qwen3-Next-80B   79 674 391 296 paramètres,  3 874 929 408 actifs par jeton (3 252 599 552 hors tables d'embedding et de sortie)
+  fichier de Qwen3-Next-80B : 75944 tenseurs, dont la couche MTP (1 650 471 424)
+
+## 3. Mémoire du cache en bfloat16 (calculée), lot de 1
+  Qwen3.5-0.8B : hybride (3 DeltaNet + 1 attention) contre attention dans chaque bloc
+    T =    1024 : hybride      21.6 Mio (KV     12.0 + état fixe   9.6)   tout attention      48.0 Mio   rapport 2.22
+    T =   32768 : hybride     393.6 Mio (KV    384.0 + état fixe   9.6)   tout attention    1536.0 Mio   rapport 3.90
+    T =  262144 : hybride    3081.6 Mio (KV   3072.0 + état fixe   9.6)   tout attention   12288.0 Mio   rapport 3.99
+  Qwen3-Next-80B : hybride (3 DeltaNet + 1 attention) contre attention dans chaque bloc
+    T =    1024 : hybride      61.7 Mio (KV     24.0 + état fixe  37.7)   tout attention      96.0 Mio   rapport 1.56
+    T =   32768 : hybride     805.7 Mio (KV    768.0 + état fixe  37.7)   tout attention    3072.0 Mio   rapport 3.81
+    T =  262144 : hybride    6181.7 Mio (KV   6144.0 + état fixe  37.7)   tout attention   24576.0 Mio   rapport 3.98
+
+## 4. Mémoire associative : règle delta contre attention linéaire (mesuré)
+  N paires (clé unitaire aléatoire, valeur aléatoire) écrites dans S de 128 × 128,
+  puis relues avec chaque clé : cosinus entre la valeur lue et la vraie, en moyenne
+  sur toutes les paires, sur les 16 dernières écrites et sur les 16 premières.
+    N =    16 : delta (tout, récentes, anciennes)  0.962  0.962  0.962   linéaire  0.939  0.939  0.939
+    N =    64 : delta (tout, récentes, anciennes)  0.832  0.962  0.698   linéaire  0.809  0.812  0.807
+    N =   128 : delta (tout, récentes, anciennes)  0.675  0.960  0.486   linéaire  0.713  0.713  0.735
+    N =   256 : delta (tout, récentes, anciennes)  0.448  0.947  0.153   linéaire  0.581  0.565  0.584
+    N =  1024 : delta (tout, récentes, anciennes)  0.123  0.944  0.020   linéaire  0.332  0.368  0.341
+
+## 5. Règle delta par blocs contre jeton par jeton (mesuré, float32)
+  T = 1024, 16 têtes de 128 : jeton par jeton   0.19 s, par blocs de 64   0.05 s
+  écart max des sorties 5.96e-08, des états 6.85e-07
+
+## 6. Miniatures contre transformers (poids aléatoires)
+  mini-Qwen3.5 (dense)   : écart relatif max des logits 9.88e-07
+                           génération gloutonne identique : True
+  mini-Qwen3-Next (MoE)  : écart relatif max des logits 2.99e-06
+                           génération gloutonne identique : True
+
+## 7. Qwen3.5-0.8B : vrais poids, comparés à transformers (float32, CPU)
+  chargement : le nôtre 6.3 s, transformers 0.6 s
+  'The capital of France is'   5 jetons : écart max 1.10e-05 (relatif 5.90e-07) ; suivants : ' Paris' 0.13, ' the' 0.10, ' located' 0.07, ':' 0.06, '\n' 0.06
+  'def fibonacci(n):'          4 jetons : écart max 9.78e-06 (relatif 4.27e-07) ; suivants : '\n' 0.97, '\r\n' 0.01, ' \n' 0.00, '\n\n' 0.00, ' #' 0.00
+  'Le chat dort sur le'        5 jetons : écart max 1.05e-05 (relatif 6.19e-07) ; suivants : ' sol' 0.14, ' lit' 0.11, ' dos' 0.10, ' tapis' 0.05, ' can' 0.02
+  glouton, 20 jetons : 'The capital of France is Paris.\nThe capital of France is Paris.\nThe capital of France is Paris.\nThe'
+  identique à transformers.generate : True
+
+## 8. Ce que le vrai modèle a appris : portes et oubli (mesuré sur un vrai texte)
+  200 jetons du corpus du projet
+  porte de sortie de l'attention, moyenne de sigmoïde(porte) par bloc d'attention :
+    bloc 3: 0.101  bloc 7: 0.205  bloc 11: 0.189  bloc 15: 0.159  bloc 19: 0.159  bloc 23: 0.226
+  β moyen (taux d'écriture de la règle delta) par bloc DeltaNet :
+    0: 0.46  1: 0.43  2: 0.41  4: 0.40  5: 0.44  6: 0.52  8: 0.49  9: 0.30  10: 0.52  12: 0.32  13: 0.43  14: 0.46  16: 0.47  17: 0.50  18: 0.62  20: 0.64  21: 0.59  22: 0.60
+  vitesse d'oubli exp(A_log), 288 têtes : min 0.00137, médiane 0.269, max 10.6
+
+## 9. Banc d'essai CPU : temps par jeton généré selon la longueur du contexte (float32)
+  contexte    64 : préfixe   0.61 s (  104.1 jetons/s), un jeton  134.6 ms ; cache KV    1.7 Mio, état fixe  19.3 Mio (float32)
+  contexte   512 : préfixe   3.14 s (  163.3 jetons/s), un jeton  142.3 ms ; cache KV   12.2 Mio, état fixe  19.3 Mio (float32)
+  contexte  2048 : préfixe  15.90 s (  128.8 jetons/s), un jeton  149.4 ms ; cache KV   48.2 Mio, état fixe  19.3 Mio (float32)
+  écrit : benchmarks/results/s3_8_hybride_cpu.csv
+
+pic de mémoire résidente du processus : 7.50 Gio
+
+[stderr]
+[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is either not installed or doesn't support the device or the arguments of the inputs. This is correct but much slower.
+[transformers] `chunk_gated_delta_rule` is falling back to its reference PyTorch implementation because `flash-linear-attention` is either not installed or doesn't support the device or the arguments of the inputs. This is correct but much slower.
+[transformers] `causal_conv1d_update` is falling back to its reference PyTorch implementation because `causal_conv1d` is either not installed or doesn't support the device or the arguments of the inputs. This is correct but much slower.
+[transformers] `fused_recurrent_gated_delta_rule` is falling back to its reference PyTorch implementation because `flash-linear-attention` is either not installed or doesn't support the device or the arguments of the inputs. This is correct but much slower.
+
+# code de retour : 0

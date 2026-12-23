@@ -1,0 +1,85 @@
+$ uv run python scripts/mutants_s3_8.py
+# date 2026-12-23 00:39 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.10GHz, 4 vCPU, 15.7 Gio RAM)
+tué     types de couches : l'attention en premier de chaque groupe     7 failed, 73 passed, 1 deselected in 34.02s
+        tué par : test_types_de_couches_un_bloc_sur_quatre, test_config_depuis_dict_qwen35_et_qwen3_next, test_noms_comme_le_fichier, test_tenseur_dore_mini, test_chargement_tout_ou_rien, test_vraie_config_et_compte_qwen35
+tué     config_from_hf : attention sans porte acceptée                 1 failed, 79 passed, 1 deselected in 33.37s
+        tué par : test_config_refuse_ce_qui_n_est_pas_construit[change4]
+tué     config_from_hf : RoPE mise à l'échelle acceptée                1 failed, 79 passed, 1 deselected in 30.44s
+        tué par : test_config_refuse_ce_qui_n_est_pas_construit[change0]
+tué     config_from_hf : RoPE partiel lu à 100 %                       3 failed, 77 passed, 1 deselected in 35.31s
+        tué par : test_config_depuis_dict_qwen35_et_qwen3_next, test_vraie_config_et_compte_qwen35, test_qwen35_logits_egaux_a_transformers
+tué     comptes : la porte de q oubliée                                5 failed, 75 passed, 1 deselected in 33.42s
+        tué par : test_comptes_mini_egaux_a_transformers[35], test_comptes_mini_egaux_a_transformers[lie], test_comptes_mini_egaux_a_transformers[next], test_vraie_config_et_compte_qwen35, test_vrai_qwen3_next_comptes_contre_le_fichier
+tué     comptes : conv sur v seulement                                 5 failed, 75 passed, 1 deselected in 30.09s
+        tué par : test_comptes_mini_egaux_a_transformers[35], test_comptes_mini_egaux_a_transformers[lie], test_comptes_mini_egaux_a_transformers[next], test_vraie_config_et_compte_qwen35, test_vrai_qwen3_next_comptes_contre_le_fichier
+tué     comptes : porte de l'expert partagé oubliée                    2 failed, 78 passed, 1 deselected in 33.04s
+        tué par : test_comptes_mini_egaux_a_transformers[next], test_vrai_qwen3_next_comptes_contre_le_fichier
+tué     actifs : expert partagé retiré aussi                           2 failed, 78 passed, 1 deselected in 29.90s
+        tué par : test_actifs_par_jeton, test_vrai_qwen3_next_comptes_contre_le_fichier
+tué     octets du cache : état de la conv sur K entrées                3 failed, 77 passed, 1 deselected in 34.44s
+        tué par : test_octets_du_cache_formule, test_octets_du_cache_mesures, test_qwen35_cache_a_etat_fixe
+tué     octets du cache : état compté par tête de clés                 1 failed, 79 passed, 1 deselected in 32.00s
+        tué par : test_octets_du_cache_mesures
+tué     norme à porte : silu remplacée par sigmoïde                    15 failed, 65 passed, 1 deselected in 33.87s
+        tué par : test_rmsnorm_a_porte_egale_a_transformers, test_rmsnorm_a_porte_z_nul_ferme_tout, test_gated_deltanet_egale_a_transformers[valeurs_groupees], test_gated_deltanet_egale_a_transformers[autant], test_gated_deltanet_qwen3_next_egale_a_transformers, test_mini_qwen35_logits_egaux_a_transformers[35]
+tué     q et porte : toutes les q puis toutes les portes               13 failed, 67 passed, 1 deselected in 33.64s
+        tué par : test_q_et_porte_separees_tete_par_tete, test_attention_a_porte_egale_a_transformers, test_porte_fermee_sortie_nulle, test_mini_qwen35_logits_egaux_a_transformers[35], test_mini_qwen35_logits_egaux_a_transformers[lie], test_mini_qwen35_logits_egaux_a_transformers[8blocs]
+tué     attention : porte oubliée                                      12 failed, 68 passed, 1 deselected in 31.54s
+        tué par : test_attention_a_porte_egale_a_transformers, test_porte_fermee_sortie_nulle, test_mini_qwen35_logits_egaux_a_transformers[35], test_mini_qwen35_logits_egaux_a_transformers[lie], test_mini_qwen35_logits_egaux_a_transformers[8blocs], test_mini_qwen3_next_logits_egaux_a_transformers
+tué     attention : QK-norm après RoPE                                 10 failed, 70 passed, 1 deselected in 31.00s
+        tué par : test_attention_a_porte_egale_a_transformers, test_mini_qwen35_logits_egaux_a_transformers[35], test_mini_qwen35_logits_egaux_a_transformers[lie], test_mini_qwen35_logits_egaux_a_transformers[8blocs], test_mini_qwen3_next_logits_egaux_a_transformers, test_tenseur_dore_mini
+tué     RoPE : fréquences calculées sur head_dim                       10 failed, 70 passed, 1 deselected in 31.49s
+        tué par : test_frequences_sur_le_quart_de_la_tete, test_mrope_du_texte_egale_rope_1d, test_mini_qwen35_logits_egaux_a_transformers[35], test_mini_qwen35_logits_egaux_a_transformers[lie], test_mini_qwen35_logits_egaux_a_transformers[8blocs], test_mini_qwen3_next_logits_egaux_a_transformers
+tué     conv : SiLU oubliée                                            15 failed, 65 passed, 1 deselected in 32.48s
+        tué par : test_conv_egale_au_tenseur_dore, test_conv_egale_a_transformers, test_gated_deltanet_egale_a_transformers[valeurs_groupees], test_gated_deltanet_egale_a_transformers[autant], test_gated_deltanet_qwen3_next_egale_a_transformers, test_mini_qwen35_logits_egaux_a_transformers[35]
+tué     conv : état d'entrée ignoré                                    8 failed, 72 passed, 1 deselected in 35.06s
+        tué par : test_conv_egale_au_tenseur_dore, test_conv_par_morceaux_egale_conv_entiere, test_gated_deltanet_decodage_pas_a_pas, test_cache_hybride_par_morceaux, test_generation_avec_cache_egale_sans_cache, test_generation_egale_a_transformers[35]
+tué     conv : noyau retourné                                          15 failed, 65 passed, 1 deselected in 28.40s
+        tué par : test_conv_egale_au_tenseur_dore, test_conv_egale_a_transformers, test_gated_deltanet_egale_a_transformers[valeurs_groupees], test_gated_deltanet_egale_a_transformers[autant], test_gated_deltanet_qwen3_next_egale_a_transformers, test_mini_qwen35_logits_egaux_a_transformers[35]
+tué     l2norm : eps hors de la racine                                 2 failed, 78 passed, 1 deselected in 34.00s
+        tué par : test_l2norm_comme_transformers, test_qwen35_logits_egaux_a_transformers
+tué     règle delta : pas d'oubli                                      23 failed, 57 passed, 1 deselected in 33.71s
+        tué par : test_regle_delta_egale_au_tenseur_dore, test_regle_delta_par_blocs_egale_jeton_par_jeton[1-1], test_regle_delta_par_blocs_egale_jeton_par_jeton[1-3], test_regle_delta_par_blocs_egale_jeton_par_jeton[1-4], test_regle_delta_par_blocs_egale_jeton_par_jeton[1-64], test_regle_delta_par_blocs_egale_jeton_par_jeton[7-1]
+tué     règle delta : attention linéaire (écrit v, pas l'écart)        21 failed, 59 passed, 1 deselected in 41.15s
+        tué par : test_regle_delta_egale_au_tenseur_dore, test_regle_delta_par_blocs_egale_jeton_par_jeton[1-1], test_regle_delta_par_blocs_egale_jeton_par_jeton[1-3], test_regle_delta_par_blocs_egale_jeton_par_jeton[1-4], test_regle_delta_par_blocs_egale_jeton_par_jeton[1-64], test_regle_delta_par_blocs_egale_jeton_par_jeton[7-1]
+tué     règle delta : sortie lue avant l'écriture                      22 failed, 58 passed, 1 deselected in 38.80s
+        tué par : test_regle_delta_egale_au_tenseur_dore, test_regle_delta_par_blocs_egale_jeton_par_jeton[1-1], test_regle_delta_par_blocs_egale_jeton_par_jeton[1-3], test_regle_delta_par_blocs_egale_jeton_par_jeton[1-4], test_regle_delta_par_blocs_egale_jeton_par_jeton[1-64], test_regle_delta_par_blocs_egale_jeton_par_jeton[7-1]
+tué     par blocs : diagonale de L lue (1 + β ‖k‖² au lieu de 1)       29 failed, 51 passed, 1 deselected in 37.04s
+        tué par : test_regle_delta_par_blocs_egale_jeton_par_jeton[1-1], test_regle_delta_par_blocs_egale_jeton_par_jeton[1-3], test_regle_delta_par_blocs_egale_jeton_par_jeton[1-4], test_regle_delta_par_blocs_egale_jeton_par_jeton[1-64], test_regle_delta_par_blocs_egale_jeton_par_jeton[7-1], test_regle_delta_par_blocs_egale_jeton_par_jeton[7-3]
+tué     par blocs : état d'entrée non décru dans la sortie             17 failed, 63 passed, 1 deselected in 38.14s
+        tué par : test_regle_delta_par_blocs_egale_jeton_par_jeton[1-1], test_regle_delta_par_blocs_egale_jeton_par_jeton[1-3], test_regle_delta_par_blocs_egale_jeton_par_jeton[1-4], test_regle_delta_par_blocs_egale_jeton_par_jeton[1-64], test_regle_delta_par_blocs_egale_jeton_par_jeton[7-1], test_regle_delta_par_blocs_egale_jeton_par_jeton[7-3]
+tué     par blocs : clés non décrues jusqu'à la fin du bloc            15 failed, 65 passed, 1 deselected in 33.92s
+        tué par : test_regle_delta_par_blocs_egale_jeton_par_jeton[7-3], test_regle_delta_par_blocs_egale_jeton_par_jeton[7-4], test_regle_delta_par_blocs_egale_jeton_par_jeton[7-64], test_regle_delta_par_blocs_egale_jeton_par_jeton[16-3], test_regle_delta_par_blocs_egale_jeton_par_jeton[16-4], test_regle_delta_par_blocs_egale_jeton_par_jeton[16-64]
+tué     décroissance : signe perdu (g > 0)                             17 failed, 63 passed, 1 deselected in 37.89s
+        tué par : test_decroissance_et_beta, test_gated_deltanet_egale_a_transformers[valeurs_groupees], test_gated_deltanet_egale_a_transformers[autant], test_gated_deltanet_causal, test_gated_deltanet_qwen3_next_egale_a_transformers, test_gated_deltanet_decodage_pas_a_pas
+tué     décroissance : dt_bias oublié                                  13 failed, 67 passed, 1 deselected in 33.12s
+        tué par : test_decroissance_et_beta, test_gated_deltanet_egale_a_transformers[valeurs_groupees], test_gated_deltanet_egale_a_transformers[autant], test_gated_deltanet_qwen3_next_egale_a_transformers, test_mini_qwen35_logits_egaux_a_transformers[35], test_mini_qwen35_logits_egaux_a_transformers[lie]
+tué     DeltaNet : q non mis à l'échelle                               11 failed, 69 passed, 1 deselected in 33.97s
+        tué par : test_gated_deltanet_egale_a_transformers[valeurs_groupees], test_gated_deltanet_egale_a_transformers[autant], test_gated_deltanet_qwen3_next_egale_a_transformers, test_mini_qwen35_logits_egaux_a_transformers[35], test_mini_qwen35_logits_egaux_a_transformers[lie], test_mini_qwen35_logits_egaux_a_transformers[8blocs]
+tué     DeltaNet : têtes de clés répétées en bloc (repeat) au lieu d'entrelacées 10 failed, 70 passed, 1 deselected in 33.96s
+        tué par : test_gated_deltanet_egale_a_transformers[valeurs_groupees], test_gated_deltanet_qwen3_next_egale_a_transformers, test_mini_qwen35_logits_egaux_a_transformers[35], test_mini_qwen35_logits_egaux_a_transformers[lie], test_mini_qwen35_logits_egaux_a_transformers[8blocs], test_mini_qwen3_next_logits_egaux_a_transformers
+tué     DeltaNet : état non rangé dans le cache                        8 failed, 72 passed, 1 deselected in 31.71s
+        tué par : test_gated_deltanet_decodage_pas_a_pas, test_cache_hybride_par_morceaux, test_generation_avec_cache_egale_sans_cache, test_generation_egale_a_transformers[35], test_generation_egale_a_transformers[next], test_octets_du_cache_mesures
+tué     disposition groupée : v et z échangés                          4 failed, 76 passed, 1 deselected in 27.64s
+        tué par : test_dispositions_groupee_et_separee, test_gated_deltanet_qwen3_next_egale_a_transformers, test_mini_qwen3_next_logits_egaux_a_transformers, test_generation_egale_a_transformers[next]
+tué     disposition groupée : b et a échangés                          4 failed, 76 passed, 1 deselected in 28.43s
+        tué par : test_dispositions_groupee_et_separee, test_gated_deltanet_qwen3_next_egale_a_transformers, test_mini_qwen3_next_logits_egaux_a_transformers, test_generation_egale_a_transformers[next]
+tué     routeur : top-k non renormalisés                               5 failed, 75 passed, 1 deselected in 27.75s
+        tué par : test_routeur_softmax_puis_topk_renormalise, test_routeur_egal_a_transformers, test_moe_egal_a_transformers, test_mini_qwen3_next_logits_egaux_a_transformers, test_generation_egale_a_transformers[next]
+tué     routeur : softmax sur les k choisis seulement                  2 failed, 78 passed, 1 deselected in 28.94s
+        tué par : test_routeur_softmax_puis_topk_renormalise, test_routeur_egal_a_transformers
+tué     expert partagé sans porte                                      4 failed, 76 passed, 1 deselected in 27.30s
+        tué par : test_moe_egal_a_transformers, test_porte_de_l_expert_partage, test_mini_qwen3_next_logits_egaux_a_transformers, test_generation_egale_a_transformers[next]
+tué     modèle : positions qui ne suivent pas le cache                 2 failed, 78 passed, 1 deselected in 27.08s
+        tué par : test_cache_hybride_par_morceaux, test_generation_avec_cache_egale_sans_cache
+tué     modèle : norme finale oubliée                                  10 failed, 70 passed, 1 deselected in 26.81s
+        tué par : test_mini_qwen35_logits_egaux_a_transformers[35], test_mini_qwen35_logits_egaux_a_transformers[lie], test_mini_qwen35_logits_egaux_a_transformers[8blocs], test_mini_qwen3_next_logits_egaux_a_transformers, test_tenseur_dore_mini, test_generation_egale_a_transformers[35]
+tué     conversion : couche MTP gardée                                 1 failed, 79 passed, 1 deselected in 27.09s
+        tué par : test_chargement_du_fichier_composite
+tué     conversion : experts empilés, gate et up échangés              3 failed, 77 passed, 1 deselected in 27.15s
+        tué par : test_moe_egal_a_transformers, test_mini_qwen3_next_logits_egaux_a_transformers, test_generation_egale_a_transformers[next]
+tué     chargement : clés manquantes tolérées                          1 failed, 79 passed, 1 deselected in 26.69s
+        tué par : test_chargement_tout_ou_rien
+40/40 mutants tués
+
+# code de retour : 0

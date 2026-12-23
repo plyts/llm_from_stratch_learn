@@ -306,10 +306,15 @@ def test_config_refuse_ce_qui_n_est_pas_construit(change):
         H.config_from_hf(d)
 
 
+# Les configurations sont construites DANS le test (pas à la collecte) : sur une page blanche,
+# chaque test échoue seul au lieu d'arrêter toute la suite.
 @pytest.mark.parametrize(
-    "c", [hcfg(), hcfg(tie_embeddings=True), ncfg()], ids=["35", "lie", "next"]
+    "make",
+    [hcfg, lambda: hcfg(tie_embeddings=True), ncfg],
+    ids=["35", "lie", "next"],
 )
-def test_comptes_mini_egaux_a_transformers(c):
+def test_comptes_mini_egaux_a_transformers(make):
+    c = make()
     hf = hf_model(c)
     assert H.count_params(c) == sum(p.numel() for p in hf.parameters())
     assert H.count_params(c) == sum(p.numel() for p in H.HybridModel(c).parameters())
@@ -333,7 +338,7 @@ def test_octets_du_cache_formule():
     assert b2["kv"] == 6 * b["kv"] and b2["delta"] == 3 * b["delta"]  # T et lot ; état : lot
 
 
-# ------------------------------------------------------------------ 4.2 normes
+# ------------------------------------------------------------------ 4.2 normes et attention à porte
 
 
 def test_rmsnorm_centree_poids_nuls_rms_pure():
@@ -374,9 +379,6 @@ def test_rmsnorm_a_porte_z_nul_ferme_tout():
     big = torch.full((4, 5), 30.0)  # silu(z) ≈ z pour z grand
     ref = x / torch.sqrt(x.pow(2).mean(-1, keepdim=True) + 1e-6) * 30.0
     assert torch.allclose(n(x, big), ref, rtol=1e-5)
-
-
-# ------------------------------------------------------------------ 4.3 attention complète à porte
 
 
 def test_q_et_porte_separees_tete_par_tete():
@@ -459,7 +461,7 @@ def test_attention_causale():
         assert torch.allclose(a(x, cos, sin)[:, :5], a(y, cos, sin)[:, :5], atol=1e-6)
 
 
-# ------------------------------------------------------------------ 4.4 convolution causale
+# ------------------------------------------------------------------ 4.3 convolution causale
 
 
 @pytest.fixture(scope="module")
@@ -501,7 +503,7 @@ def test_conv_egale_a_transformers():
     assert torch.allclose(H.causal_conv1d(x, w)[0], ref, atol=1e-6)
 
 
-# ------------------------------------------------------------------ 4.5 règle delta à porte
+# ------------------------------------------------------------------ 4.4 et 4.5 règle delta à porte, jeton par jeton et par blocs
 
 
 def test_l2norm_comme_transformers():
@@ -711,7 +713,7 @@ def test_gated_deltanet_decodage_pas_a_pas():
     assert close(torch.cat(parts, 1), whole)
 
 
-# ------------------------------------------------------------------ 4.7 MoE de Qwen3-Next
+# ------------------------------------------------------------------ 4.7 MoE de Qwen3-Next, modèle, cache, chargement
 
 
 def test_routeur_softmax_puis_topk_renormalise():
@@ -763,13 +765,13 @@ def test_porte_de_l_expert_partage():
         assert torch.allclose(m(x), 0.5 * m.shared_expert(x), atol=1e-6)
 
 
-# ------------------------------------------------------------------ 4.8 modèle, cache, chargement
-
-
 @pytest.mark.parametrize(
-    "c", [hcfg(), hcfg(tie_embeddings=True), hcfg(n_layers=8)], ids=["35", "lie", "8blocs"]
+    "make",
+    [hcfg, lambda: hcfg(tie_embeddings=True), lambda: hcfg(n_layers=8)],
+    ids=["35", "lie", "8blocs"],
 )
-def test_mini_qwen35_logits_egaux_a_transformers(c):
+def test_mini_qwen35_logits_egaux_a_transformers(make):
+    c = make()
     ours, hf = twins(c)
     x = ids(c)
     with torch.no_grad():

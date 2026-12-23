@@ -184,6 +184,7 @@ PAGE_BLANCHE = {
     ),
     "S3-6": (["tests/test_s3_6_gpt_oss.py"], "exercises/S3-6/s3_6_gpt_oss.py"),
     "S3-7": (["tests/test_s3_7_glm_kimi.py"], "exercises/S3-7/s3_7_glm_kimi.py"),
+    "S3-8": (["tests/test_s3_8_hybride.py"], "exercises/S3-8/s3_8_hybride.py"),
 }
 
 
