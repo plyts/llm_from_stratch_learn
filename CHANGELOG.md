@@ -1,5 +1,13 @@
 # Journal des modifications
 
+## [0.28.0] — 2026-12-23
+### Ajouté
+- Examen S3 (S3-EXAM) : porte de 8 exercices sans notion nouvelle. Le cache de cinq dispositions (MHA, GQA, MLA, motif 5:1, hybride 3:1) à la main ; `qk_attention` (S3-2), `route` (S3-3), `sink_attention` (S3-6) et `gated_delta` (S3-8) à écrire, avec les données des générateurs de ces modules ; `ring_update` (S3-5) à corriger, les quatre bugs possibles égaux à ceux de S3-5 ; oral de synthèse ; Anki J+7 sur les huit paquets. Bloc S3-EXAM scellé avec la clé de S3-8 ; sa clé ouvrira S4a-1.
+- Compagnons de l'examen : fiche de synthèse NotebookLM (chiffres des captures CAP-S3-003 à CAP-S3-031), examen blanc, carte mentale, dialogue audio, fiche de récitation de 15 questions.
+- Copie de secours du scénario S3 (`porte.py secours-ecrire s3`), démontrée dans CAP-SECOURS-S3.
+### Modifié
+- `scripts/reproduce.sh` : page blanche de S3-8 sur la référence, mutants de S3-8 et téléchargement de Qwen3.5-0.8B mentionné (oubliés à la livraison de S3-8).
+
 ## [0.27.0] — 2026-12-23
 ### Ajouté
 - S3-8 Qwen3-Next et Qwen3.5 : `python/s3/s3_8_hybride.py` (tests d'abord : 80 tests sur CPU dont 7 sur de vrais fichiers ; 1 test GPU marqué, exclu de la CI), qui réutilise RoPE, SwiGLU et `repeat_kv` de S3-1, la RMSNorm (1 + w) de S3-5 et le RoPE partiel de S3-7 : `hybrid_layer_types` (un bloc d'attention sur quatre), `HybridConfig` et `config_from_hf` (configurations composite et plate ; RoPE mise à l'échelle, blocs denses dans un MoE et attention sans porte refusés), comptes de paramètres, d'actifs et d'octets du cache, normes (1 + w) et à porte, attention à porte (q et porte tête par tête, QK-norm avant un RoPE sur 25 % de la tête), convolution causale par canal, règle delta à porte jeton par jeton et par blocs (système triangulaire), couche Gated DeltaNet, conversion de la disposition groupée de Qwen3-Next, routeur softmax puis top-k, MoE à expert partagé à porte, `HybridCache` (KV des blocs d'attention, état de la conv et mémoire S des blocs DeltaNet), `HybridModel`, chargement tout ou rien (encodeur d'images et couche MTP écartés), génération avec cache.

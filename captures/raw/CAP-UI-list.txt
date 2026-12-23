@@ -106,3 +106,7 @@ CAP-UI-S3-8-clair-bureau.png
 CAP-UI-S3-8-clair-mobile.png
 CAP-UI-S3-8-sombre-bureau.png
 CAP-UI-S3-8-sombre-mobile.png
+CAP-UI-S3-EXAM-clair-bureau.png
+CAP-UI-S3-EXAM-clair-mobile.png
+CAP-UI-S3-EXAM-sombre-bureau.png
+CAP-UI-S3-EXAM-sombre-mobile.png

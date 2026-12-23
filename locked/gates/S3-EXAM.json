@@ -1,0 +1,328 @@
+{
+ "format": 1,
+ "porte": "S3-EXAM",
+ "titre": "Examen S3 : lire, comparer et vérifier les architectures modernes",
+ "bloc_suivant": "S4a-1",
+ "genere_le": "2026-12-23",
+ "exercices": [
+  {
+   "id": "E1",
+   "type": "calcul",
+   "etape": "Partie 1 : le cache de cinq dispositions",
+   "titre": "Cinq caches pour un même modèle",
+   "enonce": "Un modèle de L blocs, h têtes de requête de hd, bfloat16 (2 octets), lot de 1, après T jetons (T > W). Donne la taille du cache en octets pour cinq dispositions. (1) MHA : k et v de chaque tête dans chaque bloc. (2) GQA : kv têtes de clés et de valeurs. (3) MLA : par bloc et par jeton, un latent de r nombres et une clé RoPE partagée de rope nombres. (4) Motif 5:1 de Gemma 3 avec la GQA du (2) : le bloc i (à partir de 0) est global si (i + 1) est un multiple de 6 et garde les T jetons ; les autres ont une fenêtre de W clés et un cache circulaire de W − 1 positions (S3-5). (5) Hybride 3:1 de Qwen3-Next : le bloc i a l'attention (GQA du (2), T jetons) si (i + 1) est un multiple de 4 ; chaque autre bloc est un Gated DeltaNet qui garde les K − 1 dernières entrées de sa convolution, de largeur 2 · Hk · dk + Hv · dv, et une mémoire de dk × dv par tête de valeurs. `E1 = [mha, gqa, mla, fenetre_5_1, hybride_3_1]`.",
+   "donnees": {
+    "L": 36,
+    "h": 16,
+    "kv": 4,
+    "hd": 128,
+    "r": 512,
+    "rope": 64,
+    "W": 512,
+    "Hk": 16,
+    "dk": 128,
+    "Hv": 16,
+    "dv": 128,
+    "K": 4,
+    "T": 131072
+   },
+   "indices": [
+    "Écris d'abord les octets par jeton et par bloc de chaque disposition, puis multiplie.",
+    "L est un multiple de 12 : L / 6 blocs globaux, L / 4 blocs d'attention.",
+    "Le cache du motif 5:1 et l'état des blocs DeltaNet ne dépendent plus de T."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "i4pyJBZfrmCXMVelQ/sxFQ==",
+    "nonce": "fJFg6Gv/PQfDm23s",
+    "aad": "S3-EXAM/E1",
+    "ct": "obpzY0i8rO81QrRbVIDJ+CUmz734hu/PuE0TqROissTm7xzXDj4mhw5X3Yc9apaT+UV6u5hxRTOx7IH39Uz684gQrvGJo1M08tVlY8TZoHHyJzhh5op14Q=="
+   }
+  },
+  {
+   "id": "E2",
+   "type": "code",
+   "etape": "Partie 2 : l'attention de Qwen3 (S3-1, S3-2)",
+   "titre": "qk_attention",
+   "enonce": "Dans `exercises/S3-EXAM/porte_s3exam.py`, écris `qk_attention(x, wq, wk, wv, wo, gq, gk, theta)` : x (1, T, C) ; wq (h·hd, C), wk et wv (kv·hd, C), wo (C, h·hd) ; gq et gk (hd,) les gains de q_norm et k_norm. hd = taille de gq (PAS C / h) ; h et kv s'en déduisent. Comme Qwen3 : projeter, découper en têtes, RMSNorm de chaque tête (eps = 1e-6, gain gq ou gk), puis RoPE aux positions 0 .. T − 1 (convention rotate_half, fréquences theta^(−2i/hd)), attention causale groupée (la tête q i lit la tête kv i // (h / kv)), échelle 1/√hd, puis wo. Sortie (1, T, C).",
+   "donnees": {
+    "seed": 815026,
+    "C": 8,
+    "h": 2,
+    "kv": 1,
+    "hd": 6,
+    "T": 4,
+    "theta": 1000000.0
+   },
+   "indices": [
+    "La norme se fait sur le dernier axe de (1, T, têtes, hd) : une tête à la fois.",
+    "Norme d'abord, rotation ensuite : les gains ne commutent pas avec RoPE.",
+    "q_proj fait h·hd lignes, qui n'est pas C ici : lis hd dans gq.shape."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "liHWminXGyIn5BVTCqj4nQ==",
+    "nonce": "ofyyvkFbBhzhbe63",
+    "aad": "S3-EXAM/E2",
+    "ct": "yLY0bjdzXDbo0hPbiskGRg2j/VUd58VlbD1hLXzKwvppy+6IC954ZzhTpKFsUX8v2tDeiN9nK5wJw04AKx5JVZxwqxcZiczqysVbc7U4VwU3TI0Y/oUk31gthso="
+   }
+  },
+  {
+   "id": "E3",
+   "type": "code",
+   "etape": "Partie 3 : le routeur de DeepSeek-V3 (S3-3)",
+   "titre": "route",
+   "enonce": "Dans le même fichier, écris `route(logits, bias, top_k, n_group, topk_group, norm_topk_prob, scaling)` : logits (N, E), bias (E,). Rends (poids (N, top_k), indices (N, top_k)) comme le routeur de DeepSeek-V3 : scores = sigmoïde des logits ; scores de choix = scores + biais ; experts rangés en n_group groupes consécutifs ; score d'un groupe = somme de ses 2 meilleurs scores de choix ; garder les topk_group meilleurs groupes, les autres experts sont exclus ; choisir les top_k meilleurs scores de choix restants ; poids = scores SANS biais des experts choisis, divisés par leur somme si norm_topk_prob, puis multipliés par scaling. La porte trie chaque jeton par numéro d'expert.",
+   "donnees": {
+    "logits": [
+     [
+      0.66,
+      -1.8,
+      2.02,
+      -3.15,
+      -3.2,
+      0.26
+     ],
+     [
+      1.71,
+      -0.38,
+      -1.0,
+      -0.2,
+      -0.12,
+      -0.66
+     ],
+     [
+      -2.2,
+      0.7,
+      -0.73,
+      -2.0,
+      0.47,
+      0.71
+     ],
+     [
+      1.19,
+      0.19,
+      -1.14,
+      2.49,
+      0.83,
+      -1.89
+     ],
+     [
+      -0.35,
+      1.2,
+      -0.48,
+      -1.72,
+      -0.41,
+      0.08
+     ],
+     [
+      -1.31,
+      -1.15,
+      -1.59,
+      -0.18,
+      -1.25,
+      -1.4
+     ],
+     [
+      0.32,
+      -0.58,
+      -1.16,
+      -1.37,
+      1.69,
+      -0.82
+     ],
+     [
+      -0.85,
+      -2.86,
+      -0.47,
+      -1.81,
+      2.61,
+      -1.15
+     ]
+    ],
+    "biais": [
+     -0.93,
+     -0.22,
+     0.2,
+     -0.2,
+     -0.71,
+     -0.78
+    ],
+    "K": 2,
+    "G": 2,
+    "TG": 1,
+    "reglages": [
+     [
+      true,
+      1.5
+     ],
+     [
+      false,
+      1.0
+     ]
+    ]
+   },
+   "indices": [
+    "Un score biaisé peut être négatif : un expert exclu doit valoir −inf, pas 0.",
+    "Le biais sert à choisir (groupes et experts) ; jamais à peser.",
+    "Groupe g : experts g·E/n_group à (g+1)·E/n_group − 1."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "vc2e5bduraXr/8omsB2XyA==",
+    "nonce": "g4L3us99HSO4BjiN",
+    "aad": "S3-EXAM/E3",
+    "ct": "Eoo6gi1TB2D2gElV2gIdQdDjeSgj06dYB4T1MDONuePQ71Ntyt/+woPCdnmZGz16t1+T8TdgsAPi964/sXVHg+lqrHGo34E+Y3S/a8G11MgwbqraMdGQf+nj"
+   }
+  },
+  {
+   "id": "E4",
+   "type": "code",
+   "etape": "Partie 4 : les puits de GPT-OSS (S3-6)",
+   "titre": "sink_attention",
+   "enonce": "Dans le même fichier, écris `sink_attention(q, k, v, sinks)` : q, k, v de forme (h, T, d), sinks de forme (h,), en float64 ; chaque tête est déjà séparée (pas de têtes groupées). Scores q·kᵀ × d^(−1/2), masque causal ; ajoute à chaque ligne de la tête i une colonne de plus, de valeur sinks[i] ; softmax sur la ligne ainsi allongée ; jette la colonne du puits ; multiplie par v. Sortie (h, T, d).",
+   "donnees": {
+    "seed": 997474,
+    "h": 2,
+    "T": 4,
+    "d": 4
+   },
+   "indices": [
+    "Une ligne de poids ne somme plus à 1 : le puits garde exp(s) / (exp(s) + Σ exp).",
+    "Le puits n'a pas de valeur : jeter sa colonne revient à lui donner un vecteur nul.",
+    "Une case masquée vaut −∞ avant le softmax ; le puits, lui, n'est jamais masqué."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "vE4+KnDelbhdcsz2hjMEaQ==",
+    "nonce": "Wa0UCmM9vGRVn1Zf",
+    "aad": "S3-EXAM/E4",
+    "ct": "51BenHMWnCEZcMA4NfQBctuWycC0U4XXW1RyvyBQTsIdmJMMXd6yKAG+oQYv4MQJVz5NCZeOoHFTTkzgEN+b0NkSaFcjhjTi5sYEOjw5syHf5mxEEDE="
+   }
+  },
+  {
+   "id": "E5",
+   "type": "code",
+   "etape": "Partie 5 : la règle delta de Qwen3-Next (S3-8)",
+   "titre": "gated_delta",
+   "enonce": "Dans le même fichier, écris `gated_delta(q, k, v, g, beta, S0)` pour UNE tête : q et k (T, dk) déjà unitaires (aucune échelle à ajouter), v (T, dv), g (T,) négatifs, beta (T,) dans (0, 1), S0 (dk, dv), en float64. Pour t = 0 .. T − 1 : la mémoire décroît, S <- exp(g_t) · S ; elle prédit pour k_t la valeur Sᵀ k_t ; elle écrit l'écart, S <- S + beta_t · k_t (v_t − Sᵀ k_t)ᵀ ; puis o_t = Sᵀ q_t (mémoire après l'écriture). Rends (o (T, dv), S final (dk, dv)).",
+   "donnees": {
+    "seed": 697685,
+    "T": 4,
+    "dk": 4,
+    "dv": 3
+   },
+   "indices": [
+    "La prédiction se lit sur la mémoire DÉJÀ décrue.",
+    "Avec beta = 1 et k unitaire, relire k_t juste après donne exactement v_t.",
+    "S est (dk, dv) : la lecture est Sᵀ k, l'écriture un produit extérieur k ⊗ écart."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "LBecowszU5gGIxbaBSNTJA==",
+    "nonce": "e6Mqcp8VBI09ltQb",
+    "aad": "S3-EXAM/E5",
+    "ct": "F+r1Fj0S3ElG8UKKDh8/73d/pWLNERLOlvg2JbQcVwOZfyYQzOwALMRMNWNFnS6z4OU1wKf2Je86Xb8vLViIry6bWKPCq+ucOcRpByj7baDmxXa2dwjQgZr+4GxEUXtHw2U="
+   }
+  },
+  {
+   "id": "E6",
+   "type": "bug",
+   "etape": "Partie 6 : le cache circulaire (S3-4, S3-5)",
+   "titre": "ring_update bogue",
+   "enonce": "Le cache d'UNE couche glissante, sans tenseurs : buf est une liste de W − 1 cases (−1 = vide) modifiée en place, positions les positions absolues du morceau (consécutives, croissantes). La fonction rend ce que voit ce pas : les positions des cases pleines dans l'ordre des cases, puis celles du morceau ; ensuite seulement, elle écrit la position p dans la case p mod (W − 1), et seules les W − 1 dernières positions du morceau restent. Cette fonction contient exactement un bug. Copie-la dans `exercises/S3-EXAM/porte_s3exam.py` (même nom) et corrige-la. La porte envoie plusieurs morceaux de suite à un anneau vide et compare ce que voit chaque pas, puis l'anneau final.\n\n```python\ndef ring_update(buf, positions):\n    cap = len(buf)\n    visible = [p for p in buf if p >= 0] + list(positions)\n    for p in positions[:cap]:\n        buf[p % cap] = p\n    return visible\n```",
+   "donnees": {
+    "code_bogue": "def ring_update(buf, positions):\n    cap = len(buf)\n    visible = [p for p in buf if p >= 0] + list(positions)\n    for p in positions[:cap]:\n        buf[p % cap] = p\n    return visible\n",
+    "cap": 3,
+    "morceaux": [
+     5,
+     5,
+     3,
+     2
+    ]
+   },
+   "indices": [
+    "Lis d'abord, écris ensuite : le morceau voit le passé gardé, puis lui-même.",
+    "Une case à −1 n'a jamais été écrite ; l'ordre rendu est celui des cases.",
+    "Morceau plus long que l'anneau : seules ses W − 1 dernières positions restent."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "2HNvFlRREsWEqTfkOdt64w==",
+    "nonce": "fD1IzMYv43LYS11Z",
+    "aad": "S3-EXAM/E6",
+    "ct": "7fwMG02F9XTOebboX8cEzTBQI6bE7tXPBMrQ74QmM74s2wIh3G8nLGh5lBGZ29rUfjTJQU6MvAuop6bWwNeeJ/dPILg5NDgRhCN83ai4Z1FyLfcxNkoybyKNpw=="
+   }
+  },
+  {
+   "id": "E7",
+   "type": "expliquer",
+   "etape": "Partie 7 : oral de synthèse",
+   "titre": "Oral de synthèse",
+   "enonce": "Explique au tuteur (15 à 25 lignes), sans notes, comment tu lis une architecture nouvelle comme un diff de Llama 3, et comment tu vérifies ton code : les axes qui changent (attention : GQA, QK-norm, MLA, puits, porte ; positions : RoPE partiel, YaRN ; cache : fenêtre, anneau, MLA, état fixe ; MLP : SwiGLU, GeGLU, MoE et ses routeurs ; placement des normes ; formats des fichiers), puis les preuves (logits contre transformers, tenseurs dorés, comptes contre les fichiers, mutants), avec des chiffres de tes captures et les limites. Grille /20 : exactitude 8, liens entre modules 6, limites 4, clarté 2. Note ≥ 16 -> jeton `E7 = \"...\"`.",
+   "donnees": {
+    "sel_tuteur": "d170596c9b660676",
+    "note_min": 16
+   },
+   "indices": [
+    "Pars d'un config.json : chaque clé qui change renvoie à un module (S3-1 à S3-8).",
+    "Chiffres mesurés : vrai Qwen3.5-0.8B à 6,19e-07 relatif de transformers ; cache à 262 144 jetons : 3 081,6 contre 12 288 Mio (CAP-S3-031).",
+    "Limites : des modèles géants vérifiés par leurs comptes, leurs en-têtes ou un seul bloc ; aucune étape GPU exécutée par l'IA."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "+gic6UXJNhuP4YOlcL9P+w==",
+    "nonce": "E/GyqBKHC/hJA6Ww",
+    "aad": "S3-EXAM/E7",
+    "ct": "uHK85qHQMt0OIEt/ZP0Xu6hH4i9s/hXOkkEDshMeI/xCQU5OL8Q8FjZONBYY82oSgev1cMZTzo+4h7BP6yWZtNU0FqCHdtY2nYzj+Vayd2zQ3ts="
+   }
+  },
+  {
+   "id": "E8",
+   "type": "anki",
+   "etape": "Révision J+7",
+   "titre": "Cartes Anki J+7",
+   "enonce": "Au moins 7 jours après le début de S3-1, sans notes : `E8 = [r1, r2, r3, r4]`.",
+   "donnees": {
+    "cartes": [
+     "Qwen3 a-t-il des biais sur q, k, v ? (oui/non)",
+     "n_group de GLM-4.5 et de Kimi K2 ?",
+     "La règle delta écrit-elle v ou l'écart v − prédiction ? (v/ecart)",
+     "Cases de l'anneau d'une couche glissante de fenêtre 4096 ?"
+    ],
+    "idx": [
+     18,
+     68,
+     85,
+     41
+    ]
+   },
+   "indices": [
+    "Révise les paquets companions/anki/S3-1.csv à S3-8.csv.",
+    "La réponse attendue est le début du dos de la carte, avant le tiret long.",
+    "Les nombres sans guillemets ni espaces, les mots entre guillemets."
+   ],
+   "fragment": {
+    "kdf": "pbkdf2-sha256",
+    "iter": 200000,
+    "salt": "88vVaaFwU4owpoXNUyQ3ww==",
+    "nonce": "3RQgNEJv9Fr0Bzff",
+    "aad": "S3-EXAM/E8",
+    "ct": "OOBWQ9l2VY/evFia6P1WqattdLN00FLRAMH4nU/sg9TnYRNZbQMOC9UOQIO7Nu8F47jF4cCj9yIMWbqYu/PVtm4="
+   }
+  }
+ ],
+ "cle": {
+  "kdf": "pbkdf2-sha256",
+  "iter": 200000,
+  "salt": "c43EcEDtIm01mihLesMg6A==",
+  "hash": "HJ0zOezcMk4D6SNCtbkcgQBzZN8ZDC4PIEglnMvLCOk="
+ }
+}

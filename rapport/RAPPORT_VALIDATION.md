@@ -754,3 +754,17 @@ montre aussi le cas où la règle delta perd contre l'attention linéaire. (4) L
 d'attention » est attribuée au titre de l'article, non lu. (5) Les vitesses du banc viennent d'un
 seul passage et varient d'une exécution à l'autre ; le guide ne les présente pas comme celles de la
 machine de l'élève.
+
+## Livraison 27 — Examen S3 (2026-12-23)
+
+| Exigence | Statut de preuve | Preuve / écart |
+|---|---|---|
+| Porte S3-EXAM, bloc scellé par la clé S3-8 | EXÉCUTÉ ET VÉRIFIÉ | ci-verify : S3-EXAM fragments=OK, mauvaises réponses et mauvaise clé refusées, aucun secret en clair ; CAP-LOCK-S3-EXAM (0/8 puis 8/8, fragments masqués) ; 30 tirages sur 30 : E1 égal aux fonctions de cache de S3-3, S3-5 et au `cache_bytes` du module S3-8 ; E2 à E5 refusent tous les bugs des modules (5, 8, 4 et 4) ; E6 : chaque bug du code donne le même résultat que le bug de même nom de S3-5 et est refusé (30 anneaux distincts) ; élève de référence 8/8 ; génération la plus lente 0,16 s |
+| Copie de secours du scénario S3 | EXÉCUTÉ ET VÉRIFIÉ | CAP-SECOURS-S3 : dossier temporaire, phrase factice ; mauvaise clé et phrases différentes refusées ; clé absente du fichier chiffré ; lecture masquée ; journal sans secret ; rien écrit dans le dépôt |
+| Guide, compagnons | EXÉCUTÉ ET VÉRIFIÉ | 14 tests UI PASS ; contraste S3-EXAM 5,47:1 (clair) et 8,70:1 (sombre) ; CAP-UI-S3-EXAM-* dans le bloc ; fiche de synthèse : chaque chiffre relu dans sa capture (CAP-S3-003 à CAP-S3-031) ; 273 mutants écrits et tous tués sur les huit modules (dernière ligne de chaque capture CAP-S3-004 à CAP-S3-032) ; pic de mémoire cité dans le guide : 7,76 Gio (tests de S3-6), le plus haut mesuré pendant des tests |
+| Reproduction depuis un clone neuf | voir livraison 28 | `scripts/reproduce.sh` complété (page blanche et mutants de S3-8) avant le rejeu |
+| Épreuves de l'élève (pages blanches, Anki J+1/J+7/J+30, oral, récitation) | PROPOSÉ | à réaliser par l'élève (Phase B) |
+
+Compte rendu QA : 69 tests des portes PASS (dont S3-EXAM : génération, élève de référence, mauvaises réponses), 14 tests UI PASS, ruff propre, ci-verify OK, données des guides et site vérifiés, publications OK.
+
+Compte rendu de l'auditeur : (1) Le premier jet du guide disait que la page blanche la plus gourmande était celle de S3-8 (6,92 Gio) ; le rapport de S3-6 donne 7,76 Gio pour ses tests : corrigé avant le scellement. (2) Les pics de mémoire des tests de S3-1, S3-2 et S3-4 n'ont pas été mesurés séparément ; le guide parle du « plus haut pic mesuré ». (3) La médiane des puits citée en partie 4 (0,99 à 4,09) porte sur les dix premières couches affichées par CAP-S3-023, et le guide le dit.

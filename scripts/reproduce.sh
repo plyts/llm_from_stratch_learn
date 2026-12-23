@@ -11,7 +11,7 @@ uv run python scripts/check_env.py
 echo "== 3. Lint"
 uv run ruff check .
 uv run ruff format --check .
-echo "== 3b. Poids publiés de GPT-2 124M (548 Mo), SmolLM2-135M (271 Mo), Qwen3-0.6B (1,5 Go), biais de routage de DeepSeek-V3 (61 Ko), OLMo-2-0425-1B (5,9 Go), extraits de gpt-oss-20b (0,99 Go), de GLM-4.5-Air et de Kimi K2 (1,35 Go) et jeu SMS (478 Ko), SHA-256 vérifiés ; rien si déjà présents"
+echo "== 3b. Poids publiés de GPT-2 124M (548 Mo), SmolLM2-135M (271 Mo), Qwen3-0.6B (1,5 Go), biais de routage de DeepSeek-V3 (61 Ko), OLMo-2-0425-1B (5,9 Go), extraits de gpt-oss-20b (0,99 Go), de GLM-4.5-Air et de Kimi K2 (1,35 Go), Qwen3.5-0.8B et en-têtes de Qwen3-Next-80B (1,77 Go) et jeu SMS (478 Ko), SHA-256 vérifiés ; rien si déjà présents"
 uv run python scripts/telecharger_gpt2.py
 uv run python scripts/telecharger_smollm2.py
 uv run python scripts/telecharger_qwen3.py
@@ -46,6 +46,7 @@ uv run python porte.py test S3-4 --fichier python/s3/s3_4_olmo.py
 uv run python porte.py test S3-5 --fichier python/s3/s3_5_mistral_gemma3.py
 uv run python porte.py test S3-6 --fichier python/s3/s3_6_gpt_oss.py
 uv run python porte.py test S3-7 --fichier python/s3/s3_7_glm_kimi.py
+uv run python porte.py test S3-8 --fichier python/s3/s3_8_hybride.py
 uv run python python/s2/s2_2_vocab_corpus.py
 uv run python python/s2/s2_3_memoire.py
 uv run python scripts/mutants_s2_3.py
@@ -59,6 +60,7 @@ uv run python scripts/mutants_s3_4.py
 uv run python scripts/mutants_s3_5.py
 uv run python scripts/mutants_s3_6.py
 uv run python scripts/mutants_s3_7.py
+uv run python scripts/mutants_s3_8.py
 uv run python python/s2/s2_6_distant.py carnet --check
 uv run python scripts/build_guides_data.py --check
 echo "== 4c. Tenseurs dorés : régénération identique"

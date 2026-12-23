@@ -1,0 +1,42 @@
+$ PORTE_MASQUER=1 uv run python scripts/demo_porte_reference.py S3-EXAM
+# date 2026-12-23 01:11 UTC | IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.10GHz, 4 vCPU, 15.7 Gio RAM)
+### 1. Porte S3-EXAM fermée : élève sans réponse
+SKIP  E1 Cinq caches pour un même modèle (pas de réponse ou exception)
+SKIP  E2 qk_attention (pas de réponse ou exception)
+SKIP  E3 route (pas de réponse ou exception)
+SKIP  E4 sink_attention (pas de réponse ou exception)
+SKIP  E5 gated_delta (pas de réponse ou exception)
+SKIP  E6 ring_update bogue (pas de réponse ou exception)
+SKIP  E7 Oral de synthèse (pas de réponse ou exception)
+SKIP  E8 Cartes Anki J+7 (pas de réponse ou exception)
+
+Fragments gagnés : 0/8 (présentés dans le désordre)
+
+### 2. Porte S3-EXAM avec les solutions de référence (fragments masqués)
+PASS  E1 Cinq caches pour un même modèle
+PASS  E2 qk_attention
+PASS  E3 route
+PASS  E4 sink_attention
+PASS  E5 gated_delta
+PASS  E6 ring_update bogue
+PASS  E7 Oral de synthèse
+PASS  E8 Cartes Anki J+7
+
+Fragments gagnés : 8/8 (présentés dans le désordre)
+  [Partie 3 : le routeur de DeepSeek-V3 (S3-3)] ■■■
+  [Révision J+7] ■■■
+  [Partie 4 : les puits de GPT-OSS (S3-6)] ■■■
+  [Partie 7 : oral de synthèse] ■■■
+  [Partie 6 : le cache circulaire (S3-4, S3-5)] ■■■
+  [Partie 1 : le cache de cinq dispositions] ■■■
+  [Partie 2 : l'attention de Qwen3 (S3-1, S3-2)] ■■■
+  [Partie 5 : la règle delta de Qwen3-Next (S3-8)] ■■■
+
+Tous les exercices sont réussis. Remets les fragments dans l'ordre logique du module,
+joins-les par des tirets, puis : python porte.py open S4a-1 <clé>
+
+### 3. Mauvaise clé pour le bloc suivant
+Le bloc S4a-1 n'est pas encore scellé dans le dépôt (pas encore produit).
+Clé : INCORRECTE
+
+# code de retour : 0

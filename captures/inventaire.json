@@ -408,6 +408,18 @@
   "origine": "IA"
  },
  {
+  "id": "CAP-LOCK-S3-EXAM",
+  "fichiers": [
+   "raw/CAP-LOCK-S3-EXAM.txt",
+   "CAP-LOCK-S3-EXAM.png"
+  ],
+  "date": "2026-12-23 01:11",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.10GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "PORTE_MASQUER=1 uv run python scripts/demo_porte_reference.py S3-EXAM",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
   "id": "CAP-S1-001",
   "fichiers": [
    "raw/CAP-S1-001.txt",
@@ -1424,6 +1436,18 @@
   "date": "2026-12-10 16:16",
   "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.10GHz, 4 vCPU, 15.7 Gio RAM)",
   "commande": "uv run python scripts/demo_secours.py s2",
+  "statut": "EXÉCUTÉ ET VÉRIFIÉ",
+  "origine": "IA"
+ },
+ {
+  "id": "CAP-SECOURS-S3",
+  "fichiers": [
+   "raw/CAP-SECOURS-S3.txt",
+   "CAP-SECOURS-S3.png"
+  ],
+  "date": "2026-12-23 01:11",
+  "machine": "IA — cloud Linux CPU (Intel(R) Xeon(R) Processor @ 2.10GHz, 4 vCPU, 15.7 Gio RAM)",
+  "commande": "uv run python scripts/demo_secours.py s3",
   "statut": "EXÉCUTÉ ET VÉRIFIÉ",
   "origine": "IA"
  },
