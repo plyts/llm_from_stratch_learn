@@ -98,7 +98,10 @@ jobs:
       - name: Toolchain Rust (rust-toolchain.toml) et crates de Cargo.lock, pour S4 (pages blanches, porte-rs)
         working-directory: rust
         run: |
-          rustup show active-toolchain || rustup toolchain install
+          # Un runner a gardé une 1.97.0 incomplète : l'ajout de clippy y a buté sur un
+          # bin/cargo-clippy déjà là (ERR-0049). Dans ce cas, toolchain désinstallée puis réinstallée.
+          rustup show active-toolchain || rustup toolchain install \
+            || { rustup toolchain uninstall 1.97.0 && rustup toolchain install; }
           cargo fetch --locked
       - name: Tests CPU (les tests GPU sont exclus par marqueur, jamais supprimés)
         run: uv run pytest -q -m "not gpu"

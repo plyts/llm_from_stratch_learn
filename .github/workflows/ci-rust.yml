@@ -16,7 +16,10 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: Toolchain (rust-toolchain.toml)
-        run: rustup show active-toolchain || rustup toolchain install
+        # Si une 1.97.0 incomplète bloque l'ajout d'un composant (ERR-0049) : désinstallée, réinstallée.
+        run: |
+          rustup show active-toolchain || rustup toolchain install \
+            || { rustup toolchain uninstall 1.97.0 && rustup toolchain install; }
       - name: rustfmt
         run: cargo fmt --all -- --check
       - name: clippy
